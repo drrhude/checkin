@@ -25,11 +25,11 @@ const CLINIC = {
 
 /**
  * Who can sign notes. Each computer picks "Signing as" in waiting.html ⚙ settings.
- * ✏️ Fill in the massage therapist's name + Texas license # below.
+ * To add another provider later, copy a line and give it a new id.
  */
 const PROVIDERS = [
   { id: 'dc-rudy', name: 'Jonathan Urrutia, DC', role: 'DC', license: '' },
-  { id: 'lmt-1', name: 'Massage Therapist', role: 'LMT', license: 'TX LMT # ______' }
+  { id: 'lmt-1', name: 'Arwen Boyer Earll, LMT', role: 'LMT', license: 'TX Lic# MT01' }
 ];
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',

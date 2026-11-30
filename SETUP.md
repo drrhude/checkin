@@ -3,7 +3,7 @@
 ## Updating from v3 to v4 (5 minutes, do this BEFORE merging v4)
 1. Open your **CVC Check-In** Apps Script project.
 2. Select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`.
-3. ✏️ At the top, in `PROVIDERS`, fill in the massage therapist's name and license number. Then press ⌘S.
+3. Press ⌘S to save. Arwen is already set up as a signer.
 4. Go to **Deploy → Manage deployments → ✏️ pencil → Version: New version → Deploy**. The URL and keys stay the same.
 5. Once that's done, merge v4. The old iPad page keeps working with the new script, so the order is safe.
 6. On each room computer, open ⚙ in the waiting room page, click **Test**, pick **Signing as**, and click **Save**.

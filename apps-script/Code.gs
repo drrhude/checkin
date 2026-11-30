@@ -169,15 +169,19 @@ function setCells_(name, rowNum, obj) {
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   Object.keys(obj).forEach(k => {
     const col = head.indexOf(k);
-    if (col > -1) sh.getRange(rowNum, col + 1).setValue(obj[k]);
+    if (col > -1) sh.getRange(rowNum, col + 1).setNumberFormat('@').setValue(obj[k] == null ? '' : String(obj[k]));
   });
 }
 
 function appendObj_(name, obj) {
   const sh = sheet_(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  sh.appendRow(head.map(h => obj[h] === undefined ? '' : obj[h]));
+  // Write as plain text so Sheets never turns DOBs into dates or PINs like 0123 into 123.
+  const row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, head.length).setNumberFormat('@')
+    .setValues([head.map(h => obj[h] === undefined || obj[h] === null ? '' : String(obj[h]))]);
 }
+function pinOf_(v) { const s = String(v == null ? '' : v).trim(); return /^\d{1,4}$/.test(s) ? s.padStart(4, '0') : ''; }
 
 function norm_(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function normDob_(v) {
@@ -218,7 +222,7 @@ function patientSummary_(p) {
     found: true,
     patientId: p.patientId,
     firstName: p.firstName,
-    hasPin: validPin_(p.pin),
+    hasPin: !!pinOf_(p.pin),
     carePrefs: p.carePrefs || '',
     prefs: parse_(p.prefsJson, null),
     last: s ? {
@@ -242,7 +246,7 @@ function pinLookup_(req) {
   const fails = Number(cache.get('pinfail') || 0);
   if (fails >= 25) throw new Error('Too many tries — please see the front desk.');
   if (!validPin_(req.pin)) return { found: false };
-  const p = rows_('Patients').find(r => String(r.pin) === String(req.pin));
+  const p = rows_('Patients').find(r => pinOf_(r.pin) === String(req.pin));
   if (!p) { cache.put('pinfail', String(fails + 1), 300); return { found: false }; }
   return patientSummary_(p);
 }
@@ -252,7 +256,7 @@ function pinAvailable_(req) {
   if (!validPin_(pin)) return { available: false, reason: 'Please use exactly 4 numbers.' };
   if (/^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876'].indexOf(pin) > -1)
     return { available: false, reason: 'That one is too easy to guess — try a different 4 numbers.' };
-  const taken = rows_('Patients').some(r => String(r.pin) === pin && r.patientId !== req.patientId);
+  const taken = rows_('Patients').some(r => pinOf_(r.pin) === pin && r.patientId !== req.patientId);
   return taken ? { available: false, reason: 'That PIN is already taken — please pick a different one.' } : { available: true };
 }
 
@@ -375,7 +379,7 @@ function queue_() {
       const p = patients[v.patientId] || {};
       return {
         visitId: v.visitId, patientId: v.patientId, name: v.patientName, firstName: p.firstName || '', lastName: p.lastName || '',
-        dob: normDob_(p.dob), pin: p.pin || '', checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
+        dob: normDob_(p.dob), pin: pinOf_(p.pin), checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
         subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefs: parse_(p.prefsJson, null), prefsUpdatedBy: p.prefsUpdatedBy || '',
         newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),

@@ -1,18 +1,16 @@
 /**
- * CVC Check-In — Google Apps Script backend
+ * CVC Check-In — Google Apps Script backend (v4)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
- * which is covered by the practice's Google Workspace BAA. The GitHub pages
+ * covered by the practice's Google Workspace BAA. The GitHub pages
  * (checkin.html kiosk + waiting.html) store nothing — they just talk to this script.
  *
- * SETUP (one time — see SETUP.md):
- *   1. Paste this file into a new Apps Script project (script.google.com) while
- *      signed in to the practice Google Workspace account.
- *   2. Run  setup()  once from the editor and approve permissions.
- *   3. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
- *   4. Run  showKeys()  and copy the Kiosk key / Doctor key + the web-app URL
- *      into the settings (⚙) of checkin.html and waiting.html.
+ * UPDATING FROM v3: paste this whole file over the old one, Save, then
+ *   Deploy → Manage deployments → ✏️ → Version: New version → Deploy.
+ * The URL and keys stay the same. New sheet columns are added automatically.
+ *
+ * FIRST-TIME SETUP: see SETUP.md (run setup(), deploy as Web app, Anyone).
  */
 
 // ───────────────────────────── CLINIC CONFIG ─────────────────────────────
@@ -21,13 +19,24 @@ const CLINIC = {
   sub: 'CVC Spine',
   address: '1001 Glade Rd, Suite 120, Colleyville, TX 76034',
   phone: '(817) 420-7696',
-  provider: 'Jonathan Urrutia, DC',
   logoUrl: 'https://drrhude.github.io/checkin/cvc-logo-olive.png',
   tz: 'America/Chicago'
 };
 
-const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy'];
-const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions','redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded'];
+/**
+ * Who can sign notes. Each computer picks "Signing as" in waiting.html ⚙ settings.
+ * ✏️ Fill in the massage therapist's name + Texas license # below.
+ */
+const PROVIDERS = [
+  { id: 'dc-rudy', name: 'Jonathan Urrutia, DC', role: 'DC', license: '' },
+  { id: 'lmt-1', name: 'Massage Therapist', role: 'LMT', license: 'TX LMT # ______' }
+];
+
+const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',
+  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl'];
+const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
+  'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
+  'newPatient','outcomesJson','signerName'];
 
 // ───────────────────────────── SETUP ─────────────────────────────
 function setup() {
@@ -41,6 +50,7 @@ function setup() {
   }
   if (!props.getProperty('NOTES_FOLDER_ID')) props.setProperty('NOTES_FOLDER_ID', root.createFolder('Signed Notes').getId());
   if (!props.getProperty('SIG_FOLDER_ID')) props.setProperty('SIG_FOLDER_ID', root.createFolder('Patient Signatures').getId());
+  if (!props.getProperty('INTAKE_FOLDER_ID')) props.setProperty('INTAKE_FOLDER_ID', root.createFolder('New Patient Packets').getId());
 
   if (!props.getProperty('SHEET_ID')) {
     const ss = SpreadsheetApp.create('CVC Check-In Data (PHI)');
@@ -57,6 +67,7 @@ function setup() {
   }
   if (!props.getProperty('KIOSK_KEY')) props.setProperty('KIOSK_KEY', 'k-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('DOCTOR_KEY')) props.setProperty('DOCTOR_KEY', 'd-' + Utilities.getUuid().replace(/-/g, '').slice(0, 24));
+  ensureSchema_(true);
   showKeys();
 }
 
@@ -75,9 +86,30 @@ function rotateKeys() {
   setup();
 }
 
+/** Adds any new columns / folders that later versions need. Safe to run any time. */
+function ensureSchema_(force) {
+  const cache = CacheService.getScriptCache();
+  if (!force && cache.get('schema_v4')) return;
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('INTAKE_FOLDER_ID')) {
+    const root = DriveApp.getFolderById(props.getProperty('ROOT_FOLDER_ID'));
+    props.setProperty('INTAKE_FOLDER_ID', root.createFolder('New Patient Packets').getId());
+  }
+  [['Patients', PATIENT_HEADERS], ['Visits', VISIT_HEADERS]].forEach(function (pair) {
+    const sh = sheet_(pair[0]);
+    const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+    let col = have.filter(Boolean).length;
+    pair[1].forEach(h => {
+      if (have.indexOf(h) === -1) { col++; sh.getRange(1, col).setValue(h).setFontWeight('bold'); }
+    });
+    sh.getRange('A:AZ').setNumberFormat('@');
+  });
+  cache.put('schema_v4', '1', 3600);
+}
+
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 3 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 4 });
 }
 
 function doPost(e) {
@@ -92,10 +124,15 @@ function doPost(e) {
   const isKiosk = isDoc || (!!kioskKey && req.key === kioskKey);
   if (!isKiosk) return json_({ ok: false, error: 'Not authorized — check the key in ⚙ Settings.' });
 
-  const kioskActions = { ping: () => ({ role: isDoc ? 'doctor' : 'kiosk' }), lookup: lookup_, checkin: checkin_ };
+  const kioskActions = {
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 4, providers: isDoc ? PROVIDERS : undefined }),
+    forms: () => ({ forms: FORMS }),
+    lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
+  };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_ };
 
   try {
+    ensureSchema_();
     if (kioskActions[req.action]) return json_(Object.assign({ ok: true }, kioskActions[req.action](req)));
     if (docActions[req.action]) {
       if (!isDoc) return json_({ ok: false, error: 'Doctor key required.' });
@@ -136,8 +173,10 @@ function setCells_(name, rowNum, obj) {
   });
 }
 
-function appendObj_(name, headers, obj) {
-  sheet_(name).appendRow(headers.map(h => obj[h] === undefined ? '' : obj[h]));
+function appendObj_(name, obj) {
+  const sh = sheet_(name);
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  sh.appendRow(head.map(h => obj[h] === undefined ? '' : obj[h]));
 }
 
 function norm_(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
@@ -154,6 +193,7 @@ function withLock_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function clip_(s, n) { return String(s == null ? '' : s).slice(0, n || 500); }
+function validPin_(p) { return /^\d{4}$/.test(String(p || '')); }
 
 function findPatient_(first, last, dob) {
   const f = norm_(first), l = norm_(last), d = normDob_(dob);
@@ -165,25 +205,69 @@ function visitsFor_(patientId) {
     .sort((a, b) => String(b.checkedInAt).localeCompare(String(a.checkedInAt)));
 }
 
+/** Old (v3) visits stored regions as plain strings — normalize to objects. */
+function regions_(s) {
+  return (s.regions || []).map(r => typeof r === 'string' ? { name: r, side: '', pain: s.pain } : r);
+}
+
 // ───────────────────────────── KIOSK ACTIONS ─────────────────────────────
-/** Patient types first, last, DOB. Exact match only — no browsing other patients. */
-function lookup_(req) {
-  const p = findPatient_(req.firstName, req.lastName, req.dob);
-  if (!p) return { found: false };
+function patientSummary_(p) {
   const last = visitsFor_(p.patientId)[0];
   const s = last ? parse_(last.subjectiveJson, {}) : null;
   return {
     found: true,
     patientId: p.patientId,
     firstName: p.firstName,
+    hasPin: validPin_(p.pin),
     carePrefs: p.carePrefs || '',
+    prefs: parse_(p.prefsJson, null),
     last: s ? {
       dos: normDob_(last.dos), services: s.services || [], overall: s.overall || '', pain: s.pain || 0,
-      regions: s.regions || [], otherReg: s.otherReg || '', symptoms: s.symptoms || [],
+      regions: regions_(s), otherReg: s.otherReg || '', symptoms: s.symptoms || [],
       funcImpact: s.funcImpact || '', rom: s.rom || '', adl: s.adl || '', goals: s.goals || [],
-      wlGoalWeight: s.wlGoalWeight || ''
+      massage: s.massage || null, wlGoalWeight: s.wlGoalWeight || ''
     } : null
   };
+}
+
+/** First time / forgot PIN: first, last, DOB — exact match only. */
+function lookup_(req) {
+  const p = findPatient_(req.firstName, req.lastName, req.dob);
+  return p ? patientSummary_(p) : { found: false };
+}
+
+/** Returning patient: 4-digit PIN. Throttled so nobody can sit there guessing. */
+function pinLookup_(req) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinfail') || 0);
+  if (fails >= 25) throw new Error('Too many tries — please see the front desk.');
+  if (!validPin_(req.pin)) return { found: false };
+  const p = rows_('Patients').find(r => String(r.pin) === String(req.pin));
+  if (!p) { cache.put('pinfail', String(fails + 1), 300); return { found: false }; }
+  return patientSummary_(p);
+}
+
+function pinAvailable_(req) {
+  const pin = String(req.pin || '');
+  if (!validPin_(pin)) return { available: false, reason: 'Please use exactly 4 numbers.' };
+  if (/^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876'].indexOf(pin) > -1)
+    return { available: false, reason: 'That one is too easy to guess — try a different 4 numbers.' };
+  const taken = rows_('Patients').some(r => String(r.pin) === pin && r.patientId !== req.patientId);
+  return taken ? { available: false, reason: 'That PIN is already taken — please pick a different one.' } : { available: true };
+}
+
+function prefsText_(pr) {
+  if (!pr) return '';
+  const bits = [];
+  if (pr.neck) bits.push('Neck: ' + pr.neck);
+  if (pr.back) bits.push('Back: ' + pr.back);
+  if (pr.audible) bits.push('Audible release: ' + pr.audible);
+  if (pr.pressure) bits.push('Soft-tissue pressure: ' + pr.pressure);
+  const avoid = (pr.avoid || []).filter(a => a && a !== 'Nothing');
+  if (avoid.length || pr.avoidOther) bits.push('Avoid: ' + avoid.concat(pr.avoidOther ? [pr.avoidOther] : []).join(', '));
+  if (pr.experience) bits.push('Chiro experience: ' + pr.experience);
+  if (pr.notes) bits.push('Notes: ' + pr.notes);
+  return bits.join(' · ');
 }
 
 function checkin_(req) {
@@ -191,19 +275,40 @@ function checkin_(req) {
     const pt = req.patient || {};
     let p = null;
     if (pt.patientId) p = rows_('Patients').find(r => r.patientId === pt.patientId) || null;
-    if (!p) p = findPatient_(pt.firstName, pt.lastName, pt.dob);
+    if (!p && pt.firstName) p = findPatient_(pt.firstName, pt.lastName, pt.dob);
+
+    if (req.newPin != null && req.newPin !== '') {
+      const chk = pinAvailable_({ pin: String(req.newPin), patientId: p ? p.patientId : '' });
+      if (!chk.available) throw new Error(chk.reason);
+    }
+    const prefs = req.prefs || null;
+    const intake = req.intake || null;
+
     if (!p) {
       if (!pt.firstName || !pt.lastName || !pt.dob) throw new Error('First name, last name and date of birth are required.');
-      p = {
+      const np = {
         patientId: 'P' + Utilities.getUuid().slice(0, 8).toUpperCase(),
         firstName: clip_(pt.firstName, 60).trim(), lastName: clip_(pt.lastName, 60).trim(),
-        dob: normDob_(pt.dob), createdAt: now_(),
-        carePrefs: clip_(req.carePrefs, 500), prefsUpdatedAt: req.carePrefs ? now_() : '', prefsUpdatedBy: req.carePrefs ? 'patient' : ''
+        dob: normDob_(pt.dob), createdAt: now_(), pin: req.newPin ? String(req.newPin) : ''
       };
-      appendObj_('Patients', PATIENT_HEADERS, p);
-    } else if (req.carePrefs != null && clip_(req.carePrefs, 500) !== String(p.carePrefs || '')) {
-      setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 500), prefsUpdatedAt: now_(), prefsUpdatedBy: 'patient' });
+      appendObj_('Patients', np);
+      p = rows_('Patients').find(r => r.patientId === np.patientId);
+    } else if (req.newPin) {
+      setCells_('Patients', p._row, { pin: String(req.newPin) });
     }
+
+    const upd = {};
+    if (prefs) {
+      upd.prefsJson = JSON.stringify(prefs).slice(0, 5000);
+      upd.carePrefs = clip_(prefsText_(prefs), 800);
+      upd.prefsUpdatedAt = now_(); upd.prefsUpdatedBy = 'patient';
+    }
+    if (intake) {
+      upd.intakeJson = JSON.stringify(intake).slice(0, 45000);
+      if (intake.phone) upd.phone = clip_(intake.phone, 30);
+      if (intake.email) upd.email = clip_(intake.email, 120);
+    }
+    if (Object.keys(upd).length) setCells_('Patients', p._row, upd);
 
     // Patient signature → Drive (PNG)
     let sigId = '';
@@ -216,14 +321,30 @@ function checkin_(req) {
 
     const s = req.subjective || {};
     s.services = (req.services || []).slice(0, 6);
+    const regs = regions_(s);
+    const maxPain = regs.reduce((m, r) => Math.max(m, Number(r.pain) || 0), 0);
+    s.pain = maxPain;
     const visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
-    appendObj_('Visits', VISIT_HEADERS, {
+    appendObj_('Visits', {
       visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName,
       checkedInAt: now_(), dos: today_(), status: 'waiting', room: '',
-      services: s.services.join(', '), pain: s.pain, overall: s.overall || '',
-      regions: (s.regions || []).join(', '), redFlags: s.redFlags || 'No', oneTap: s.isOneTap ? 'Yes' : '',
-      subjectiveJson: JSON.stringify(s).slice(0, 45000), ptSigFileId: sigId
+      services: s.services.join(', '), pain: maxPain, overall: s.overall || '',
+      regions: regs.map(r => r.name + (r.side ? ' (' + r.side + ')' : '') + (r.pain !== '' && r.pain != null ? ' ' + r.pain + '/10' : '')).join(', '),
+      redFlags: s.redFlags || 'No', oneTap: s.isOneTap ? 'Yes' : '',
+      subjectiveJson: JSON.stringify(s).slice(0, 45000), ptSigFileId: sigId,
+      newPatient: req.isNewPatient ? 'Yes' : '', outcomesJson: req.outcomes ? JSON.stringify(req.outcomes).slice(0, 20000) : ''
     });
+
+    // New patient packet → signed PDF in Drive
+    if (req.isNewPatient && intake) {
+      try {
+        const html = buildPacketHtml_(p, intake, req.forms || {}, req.outcomes || {}, s, sigId, prefs);
+        const fname = [p.lastName, p.firstName, today_(), 'NewPatientPacket'].join('_').replace(/[^\w\-]/g, '') + '.pdf';
+        const pdf = Utilities.newBlob(html, 'text/html', 'packet.html').getAs('application/pdf').setName(fname);
+        const file = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('INTAKE_FOLDER_ID')).createFile(pdf);
+        setCells_('Patients', p._row, { intakeFileId: file.getId(), intakeUrl: file.getUrl() });
+      } catch (err) { console.error('packet pdf failed', err); }
+    }
     return { visitId: visitId, firstName: p.firstName };
   });
 }
@@ -241,10 +362,12 @@ function queue_() {
 
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
     .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 4)
-    .map(v => {
-      const pr = parse_(v.providerJson, {});
-      return { dos: normDob_(v.dos), visitType: v.visitType, assessment: pr.dx || '', provider: pr, noteUrl: v.noteUrl };
-    });
+    .map(v => ({ dos: normDob_(v.dos), visitType: v.visitType, provider: parse_(v.providerJson, {}), noteUrl: v.noteUrl, signer: v.signerName }));
+  const baseline = id => {
+    const first = visits.filter(v => v.patientId === id && v.outcomesJson)
+      .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))[0];
+    return first ? { dos: normDob_(first.dos), outcomes: parse_(first.outcomesJson, {}) } : null;
+  };
 
   return {
     now: now_(),
@@ -252,8 +375,10 @@ function queue_() {
       const p = patients[v.patientId] || {};
       return {
         visitId: v.visitId, patientId: v.patientId, name: v.patientName, firstName: p.firstName || '', lastName: p.lastName || '',
-        dob: normDob_(p.dob), checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
-        subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefsUpdatedBy: p.prefsUpdatedBy || '',
+        dob: normDob_(p.dob), pin: p.pin || '', checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
+        subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefs: parse_(p.prefsJson, null), prefsUpdatedBy: p.prefsUpdatedBy || '',
+        newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
+        outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
         history: history(v.patientId)
       };
@@ -291,27 +416,29 @@ function savePrefs_(req) {
   return withLock_(() => {
     const p = rows_('Patients').find(r => r.patientId === req.patientId);
     if (!p) throw new Error('Patient not found');
-    setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 500), prefsUpdatedAt: now_(), prefsUpdatedBy: 'provider' });
+    setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 800), prefsUpdatedAt: now_(), prefsUpdatedBy: 'provider' });
     return {};
   });
 }
 
-/** Doctor hits "Sign & Complete": build the PDF note server-side, save to Drive, mark complete. */
+/** "Sign & Complete": build the PDF note server-side, save to Drive, mark complete. */
 function complete_(req) {
   return withLock_(() => {
     const v = visitRow_(req.visitId);
     if (v.status === 'completed') throw new Error('This visit is already signed.');
+    const signer = PROVIDERS.filter(x => x.id === req.signerId)[0];
+    if (!signer) throw new Error('Pick who is signing in ⚙ Settings.');
     const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
     const s = parse_(v.subjectiveJson, {});
     const pr = req.provider || {};
     const signedAt = Utilities.formatDate(new Date(), CLINIC.tz, "MMM d, yyyy 'at' h:mm a");
 
-    if (req.carePrefs != null && clip_(req.carePrefs, 500) !== String(p.carePrefs || '')) {
-      setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 500), prefsUpdatedAt: now_(), prefsUpdatedBy: 'provider' });
+    if (req.carePrefs != null && clip_(req.carePrefs, 800) !== String(p.carePrefs || '')) {
+      setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 800), prefsUpdatedAt: now_(), prefsUpdatedBy: 'provider' });
       p.carePrefs = req.carePrefs;
     }
 
-    const html = buildNoteHtml_(v, p, s, pr, signedAt);
+    const html = buildNoteHtml_(v, p, s, pr, req.summary || [], signer, signedAt);
     const fname = [p.lastName, p.firstName, normDob_(v.dos), (pr.visitType || 'Visit').replace(/\s+/g, '')].join('_').replace(/[^\w\-]/g, '') + '.pdf';
     const pdf = Utilities.newBlob(html, 'text/html', 'note.html').getAs('application/pdf').setName(fname);
     const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
@@ -319,13 +446,13 @@ function complete_(req) {
 
     setCells_('Visits', v._row, {
       status: 'completed', visitType: pr.visitType || '', providerJson: JSON.stringify(pr).slice(0, 45000),
-      completedAt: now_(), noteFileId: file.getId(), noteUrl: file.getUrl()
+      completedAt: now_(), noteFileId: file.getId(), noteUrl: file.getUrl(), signerName: signer.name
     });
     return { noteUrl: file.getUrl(), fileName: fname };
   });
 }
 
-// ───────────────────────────── NOTE PDF ─────────────────────────────
+// ───────────────────────────── PDF HELPERS ─────────────────────────────
 function esc_(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -347,114 +474,282 @@ function sigData_(fileId) {
   try { return Utilities.base64Encode(DriveApp.getFileById(fileId).getBlob().getBytes()); } catch (e) { return ''; }
 }
 
-const SVC_NAMES = { chiro: 'Chiropractic', sw: 'Shockwave', wl: 'Weight Loss', np: 'NeuroPath' };
+const SVC_NAMES = { chiro: 'Chiropractic', sw: 'Shockwave', wl: 'Weight Loss', np: 'NeuroPath', mt: 'Massage' };
+
+const PDF_CSS = 'body{font-family:Helvetica,Arial,sans-serif;font-size:10.5px;color:#1c1d19;margin:0;}' +
+  'table{font-size:10.5px;}' +
+  '.hd{border-bottom:3px solid #6b6e4f;padding:4px 0 10px;}' +
+  '.cn{font-family:Georgia,serif;font-size:19px;color:#3e4032;}' +
+  '.ca{font-size:9px;color:#7c7e72;}' +
+  '.tag{font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:#b08d57;font-weight:bold;}' +
+  '.pt{background:#eef0e8;padding:8px 10px;margin:10px 0;}' +
+  '.pn{font-family:Georgia,serif;font-size:15px;color:#1c1d19;}' +
+  '.rf{background:#f6e3df;color:#9e3b2f;font-weight:bold;padding:7px 10px;margin-bottom:8px;}' +
+  'h3{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#6b6e4f;border-bottom:1px solid #dce0d2;padding-bottom:3px;margin:14px 0 6px;}' +
+  'h2{font-family:Georgia,serif;font-size:15px;color:#3e4032;margin:16px 0 4px;font-weight:normal;}' +
+  'table.d{width:100%;border-collapse:collapse;}table.d td{padding:3px 0;vertical-align:top;border-bottom:1px solid #f0f1ea;}' +
+  'td.k{width:160px;color:#6a6c57;font-weight:bold;font-size:9.5px;padding-right:8px;}' +
+  '.nar{background:#f7f8f4;border-left:3px solid #a9af98;padding:8px 10px;line-height:1.6;}' +
+  '.pref{background:#f5eddf;border-left:3px solid #b08d57;padding:6px 10px;margin-top:6px;}' +
+  '.sig{margin-top:6px;font-size:9.5px;color:#4a4c3c;}' +
+  '.legal{font-size:8.8px;color:#3e4032;line-height:1.5;margin-bottom:3px;}' +
+  '.pb{page-break-before:always;}' +
+  '.esig{border-top:1px solid #6b6e4f;margin-top:16px;padding-top:6px;font-size:10px;}';
+
+function header_(tag, date) {
+  const logo = logoData_();
+  return '<table style="width:100%" class="hd"><tr>' +
+    '<td style="width:70px">' + (logo ? '<img src="data:image/png;base64,' + logo + '" style="width:62px">' : '') + '</td>' +
+    '<td><div class="cn">' + esc_(CLINIC.name) + '</div><div class="ca">' + esc_(CLINIC.sub) + ' · ' + esc_(CLINIC.address) + ' · ' + esc_(CLINIC.phone) + '</div></td>' +
+    '<td style="text-align:right"><div class="tag">' + esc_(tag) + '</div><div style="font-size:13px;font-weight:bold">' + esc_(date) + '</div></td>' +
+    '</tr></table>';
+}
+function row_(k, v) { return v ? '<tr><td class="k">' + esc_(k) + '</td><td class="v">' + v + '</td></tr>' : ''; }
+
+function regionsText_(s) {
+  return regions_(s).map(r => r.name + (r.side ? ' (' + r.side + ')' : '') + (r.pain !== '' && r.pain != null ? ' ' + r.pain + '/10' : '')).join('; ');
+}
 
 function subjectiveNarrative_(s) {
   const svcs = (s.services || []).map(k => SVC_NAMES[k] || k).join(' + ') || 'care';
-  const clinical = (s.services || []).some(k => k !== 'wl');
+  const clinical = (s.services || []).some(k => ['chiro', 'sw', 'np'].indexOf(k) > -1);
   let t = 'Patient presents for ' + svcs + ' visit' + (s.isOneTap ? ' and confirmed no changes since last visit' : '') + '. ';
-  if (clinical) {
-    const regs = (s.regions || []).length ? s.regions.join(', ') + (s.otherReg ? ' (' + s.otherReg + ')' : '') : 'no specific region';
-    const sy = (s.symptoms || []).filter(x => x && x !== 'none');
-    t += (s.overall === 'First Visit' ? 'Initial visit. ' : 'Reports feeling ' + (s.overall || '—').toLowerCase() + ' compared to last visit. ') + 'Pain rated ' + (s.pain || 0) + '/10 (NRS) in ' + regs + '. ';
-    t += sy.length ? 'Describes ' + sy.join(', ') + '. ' : 'Denies associated symptoms. ';
+  const regs = regions_(s);
+  if (regs.length) {
+    if (s.overall && s.overall !== 'First Visit') t += 'Reports feeling ' + s.overall.toLowerCase() + ' compared to last visit. ';
+    t += 'Pain (NRS 0–10): ' + regionsText_(s) + (s.otherReg ? ' (' + s.otherReg + ')' : '') + '. ';
+    if (s.vas) t += 'Past week: worst ' + (s.vas.worst !== '' ? s.vas.worst : '—') + '/10, best ' + (s.vas.best !== '' ? s.vas.best : '—') + '/10, average ' + (s.vas.avg !== '' ? s.vas.avg : '—') + '/10. ';
+    const sy = (s.symptoms || []).filter(x => x && x !== 'None');
+    if (sy.length) t += 'Describes ' + sy.join(', ').toLowerCase() + '. ';
     if (s.funcImpact) t += 'Functional impact ' + s.funcImpact.toLowerCase() + '; ROM ' + String(s.rom || '—').toLowerCase() + '; ADLs ' + String(s.adl || '—').toLowerCase() + '. ';
-    t += s.redFlags === 'Yes' ? 'REPORTS new or worsening numbness, weakness, or bowel/bladder changes. ' : 'Denies new neurological symptoms or bowel/bladder changes. ';
+  } else if (clinical) {
+    t += 'Reports no pain today. ';
   }
-  if ((s.services || []).indexOf('wl') > -1 && !s.isOneTap) {
-    t += 'Weight-loss check-in: weight ' + (s.wlWeight ? s.wlWeight + ' lbs' : 'not recorded') + ', goal ' + (s.wlGoalWeight ? s.wlGoalWeight + ' lbs' : 'not set') + ', progress ' + (s.wlProgress || '—') + ', nutrition ' + (s.wlNutrition || '—') + ', exercise ' + (s.wlExercise || '—') + '. ';
+  if (s.overall === 'First Visit' && s.redFlags) t += s.redFlags === 'Yes' ? 'Red flag screen POSITIVE (see intake packet). ' : 'Red flag screen negative. ';
+  else if (s.redFlags) t += s.redFlags === 'Yes' ? 'REPORTS new or worsening numbness, weakness, or bowel/bladder changes. ' : 'Denies new neurological symptoms or bowel/bladder changes. ';
+  if (s.massage) {
+    const m = s.massage;
+    t += 'Massage request: focus ' + ((m.focus || []).join(', ') || 'full body') + ', pressure ' + (m.pressure || '—') + ((m.avoid || []).length ? ', avoid ' + m.avoid.join(', ') : '') + (m.notes ? ' ("' + m.notes + '")' : '') + '. ';
   }
-  t += s.newInjury === 'Yes' ? 'Reports new injury: ' + (s.injuryTxt || 'unspecified') + '. ' : 'Denies new injury. ';
-  t += s.medChg === 'Yes' ? 'Medication change: ' + (s.medTxt || 'unspecified') + '. ' : 'No medication changes. ';
-  t += s.newCond === 'Yes' ? 'New condition: ' + (s.condTxt || 'unspecified') + '. ' : 'No new health conditions. ';
-  if ((s.goals || []).length) t += 'Goals today: ' + s.goals.join(', ') + '. ';
+  if ((s.services || []).indexOf('wl') > -1 && s.wlWeight) {
+    t += 'Weight-loss check-in: weight ' + s.wlWeight + ' lbs, goal ' + (s.wlGoalWeight || '—') + ', progress ' + (s.wlProgress || '—') + '. ';
+  }
+  if (s.newInjury) t += s.newInjury === 'Yes' ? 'Reports new injury: ' + (s.injuryTxt || 'unspecified') + '. ' : 'Denies new injury. ';
+  if (s.medChg) t += s.medChg === 'Yes' ? 'Medication change: ' + (s.medTxt || 'unspecified') + '. ' : 'No medication changes. ';
+  if (s.newCond) t += s.newCond === 'Yes' ? 'New condition: ' + (s.condTxt || 'unspecified') + '. ' : 'No new health conditions. ';
+  if ((s.goals || []).length) t += 'Goals: ' + s.goals.join(', ') + '. ';
   if (s.ptNotes) t += 'Patient comment: "' + s.ptNotes + '"';
   return esc_(t);
 }
 
-function row_(k, v) { return v ? '<tr><td class="k">' + esc_(k) + '</td><td class="v">' + v + '</td></tr>' : ''; }
+/** summary = [{h:'Objective', rows:[['Palpation','...'], ...], text:''}, ...] built by waiting.html (plain text; escaped here). */
+function summaryHtml_(summary) {
+  return (summary || []).slice(0, 40).map(sec => {
+    const rows = (sec.rows || []).slice(0, 120).filter(r => r && r[1]);
+    if (!rows.length && !sec.text) return '';
+    return '<h3>' + esc_(sec.h) + '</h3>' + (sec.text ? '<div style="line-height:1.6">' + esc_(sec.text).replace(/\n/g, '<br>') + '</div>' : '') +
+      (rows.length ? '<table class="d">' + rows.map(r => row_(String(r[0]), esc_(r[1]).replace(/\n/g, '<br>'))).join('') + '</table>' : '');
+  }).join('');
+}
 
-function buildNoteHtml_(v, p, s, pr, signedAt) {
-  const logo = logoData_();
+function buildNoteHtml_(v, p, s, pr, summary, signer, signedAt) {
   const sig = sigData_(v.ptSigFileId);
   const rf = s.redFlags === 'Yes';
-  const isExam = pr.visitType === 'New Exam' || pr.visitType === 'Re-Exam';
-  const ex = pr.exam || {};
-
-  let objective = '';
-  objective += row_('Palpation', list_(pr.palpation));
-  objective += row_('Areas', list_(pr.palpationAreas));
-  if (isExam) {
-    objective += row_('Vitals', esc_([ex.bp ? 'BP ' + ex.bp : '', ex.hr ? 'HR ' + ex.hr : '', ex.ht ? 'Ht ' + ex.ht : '', ex.wt ? 'Wt ' + ex.wt : ''].filter(Boolean).join(' · ')));
-    objective += row_('Posture', esc_(ex.posture));
-    objective += row_('Cervical ROM', esc_(ex.romC));
-    objective += row_('Thoracic ROM', esc_(ex.romT));
-    objective += row_('Lumbar ROM', esc_(ex.romL));
-    objective += row_('Extremity ROM', esc_(ex.romX));
-    const ortho = (ex.ortho || []).filter(o => o.r);
-    if (ortho.length) objective += row_('Orthopedic', ortho.map(o => esc_(o.t) + ' <b>' + esc_(o.r) + '</b>' + (o.side ? ' (' + esc_(o.side) + ')' : '')).join('; '));
-    objective += row_('Reflexes (DTR)', esc_(ex.dtr));
-    objective += row_('Sensation', esc_(ex.derm));
-    objective += row_('Motor', esc_(ex.motor));
-    objective += row_('Outcome measure', esc_(ex.outcome));
-  }
-  objective += row_('Other findings', esc_(pr.objectiveNotes));
-
-  const tx = [];
-  if ((pr.segments || []).length) tx.push('<b>CMT</b> — ' + list_(pr.segments) + (pr.technique && pr.technique.length ? ' · Technique: ' + list_(pr.technique) : ''));
-  if ((pr.extremity || []).length) tx.push('<b>Extremity adjusting</b> — ' + list_(pr.extremity));
-  if ((pr.modalities || []).length) tx.push('<b>Therapies</b> — ' + list_(pr.modalities) + (pr.modalityNotes ? ' (' + esc_(pr.modalityNotes) + ')' : ''));
-  if ((pr.response || []).length) tx.push('<b>Response</b> — ' + list_(pr.response));
-
-  const css = 'body{font-family:Helvetica,Arial,sans-serif;font-size:10.5px;color:#1c1d19;margin:0;}' +
-    '.hd{border-bottom:3px solid #6b6e4f;padding:4px 0 10px;}' +
-    '.cn{font-family:Georgia,serif;font-size:19px;color:#3e4032;}' +
-    '.ca{font-size:9px;color:#7c7e72;}' +
-    '.tag{font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:#b08d57;font-weight:bold;}' +
-    '.pt{background:#eef0e8;padding:8px 10px;margin:10px 0;}' +
-    '.pn{font-family:Georgia,serif;font-size:15px;color:#1c1d19;}' +
-    '.rf{background:#f6e3df;color:#9e3b2f;font-weight:bold;padding:7px 10px;margin-bottom:8px;}' +
-    'h3{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#6b6e4f;border-bottom:1px solid #dce0d2;padding-bottom:3px;margin:14px 0 6px;}' +
-    'table{font-size:10.5px;}table.d{width:100%;border-collapse:collapse;}table.d td{padding:3px 0;vertical-align:top;border-bottom:1px solid #f0f1ea;}' +
-    'td.k{width:130px;color:#6a6c57;font-weight:bold;font-size:9.5px;}' +
-    '.nar{background:#f7f8f4;border-left:3px solid #a9af98;padding:8px 10px;line-height:1.6;}' +
-    '.pref{background:#f5eddf;border-left:3px solid #b08d57;padding:6px 10px;margin-top:6px;}' +
-    '.sig{margin-top:6px;font-size:9.5px;color:#4a4c3c;}' +
-    '.esig{border-top:1px solid #6b6e4f;margin-top:16px;padding-top:6px;font-size:10px;}';
-
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
-    '<table style="width:100%" class="hd"><tr>' +
-    '<td style="width:70px">' + (logo ? '<img src="data:image/png;base64,' + logo + '" style="width:62px">' : '') + '</td>' +
-    '<td><div class="cn">' + esc_(CLINIC.name) + '</div><div class="ca">' + esc_(CLINIC.sub) + ' · ' + esc_(CLINIC.address) + ' · ' + esc_(CLINIC.phone) + '</div></td>' +
-    '<td style="text-align:right"><div class="tag">' + esc_(pr.visitType || 'Visit') + ' Note</div><div style="font-size:13px;font-weight:bold">' + esc_(normDob_(v.dos)) + '</div></td>' +
-    '</tr></table>' +
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + PDF_CSS + '</style></head><body>' +
+    header_((pr.visitType || 'Visit') + ' Note', normDob_(v.dos)) +
     '<div class="pt"><span class="pn">' + esc_(p.firstName + ' ' + p.lastName) + '</span> &nbsp; DOB ' + esc_(normDob_(p.dob)) +
     ' &nbsp;·&nbsp; Services: ' + esc_((s.services || []).map(k => SVC_NAMES[k] || k).join(', ')) +
-    ' &nbsp;·&nbsp; Pain <b>' + esc_(s.pain || 0) + '/10</b>' + (s.isOneTap ? ' &nbsp;·&nbsp; One-tap: no changes' : '') + '</div>' +
+    (s.pain ? ' &nbsp;·&nbsp; Max pain <b>' + esc_(s.pain) + '/10</b>' : '') + (s.isOneTap ? ' &nbsp;·&nbsp; One-tap: no changes' : '') + '</div>' +
     (rf ? '<div class="rf">RED FLAG: patient reports new or worsening neurological symptoms.</div>' : '') +
-
     '<h3>Subjective</h3><div class="nar">' + subjectiveNarrative_(s) + (pr.subjectiveAddendum ? '<br><b>Provider addendum:</b> ' + esc_(pr.subjectiveAddendum) : '') + '</div>' +
     (p.carePrefs ? '<div class="pref"><b>Patient care preferences:</b> ' + esc_(p.carePrefs) + '</div>' : '') +
-
-    (objective ? '<h3>Objective</h3><table class="d">' + objective + '</table>' : '') +
-
-    '<h3>Assessment</h3><table class="d">' +
-    row_('Diagnoses', esc_(pr.dx).replace(/\n/g, '<br>')) +
-    row_('Progress', esc_(pr.progress)) +
-    row_('Notes', esc_(pr.assessmentNotes)) + '</table>' +
-
-    '<h3>Plan / Treatment Rendered</h3>' + (tx.length ? '<div style="line-height:1.7">' + tx.join('<br>') + '</div>' : '') +
-    '<table class="d">' +
-    row_('Suggested CPT', esc_(pr.cpt)) +
-    row_('Plan', list_(pr.plan)) +
-    row_('Frequency', esc_(pr.frequency)) +
-    row_('Next visit', esc_(pr.nextVisit)) +
-    row_('Provider notes', esc_(pr.providerNotes).replace(/\n/g, '<br>')) + '</table>' +
-
-    '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided, acknowledged the Notice of Privacy Practices, and consented to today\'s care' +
+    summaryHtml_(summary) +
+    '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
     (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
     (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:46px;margin-top:4px">' : '') +
+    '<div class="esig">Electronically signed by <b>' + esc_(signer.name) + '</b>' + (signer.license ? ' (' + esc_(signer.license) + ')' : '') +
+    ' on ' + esc_(signedAt) + ' (CT).</div></body></html>';
+}
 
-    '<div class="esig">Electronically signed by <b>' + esc_(CLINIC.provider) + '</b> on ' + esc_(signedAt) + ' (CT).</div>' +
+// ───────────────────────────── NEW PATIENT PACKET PDF ─────────────────────────────
+function buildPacketHtml_(p, ix, forms, om, s, sigId, prefs) {
+  const sig = sigData_(sigId);
+  const signedAt = Utilities.formatDate(new Date(), CLINIC.tz, "MMM d, yyyy 'at' h:mm a");
+  const sigBlock = '<div class="esig">Patient signature: ' + (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:42px;vertical-align:middle">' : '(on file)') +
+    ' &nbsp; ' + esc_(p.firstName + ' ' + p.lastName) + ' · signed electronically ' + esc_(signedAt) + ' (CT)</div>';
+  const who = '<div class="pt"><span class="pn">' + esc_(p.firstName + ' ' + (ix.mi ? ix.mi + '. ' : '') + p.lastName) + '</span> &nbsp; DOB ' + esc_(normDob_(p.dob)) + ' &nbsp;·&nbsp; ' + esc_(today_()) + '</div>';
+  const page = (tag, title, body, first) => (first ? '' : '<div class="pb"></div>') + header_(tag, today_()) + '<h2>' + esc_(title) + '</h2>' + who + body + sigBlock;
+  const agree = (ok, txt) => '<div class="legal">' + (ok ? '☑' : '☐') + ' ' + esc_(txt) + '</div>';
+
+  const i1 = '<table class="d">' +
+    row_('Sex / Marital status', esc_([ix.sex, ix.marital].filter(Boolean).join(' · '))) +
+    row_('Preferred language', esc_(ix.language)) +
+    row_('Address', esc_([ix.address, ix.apt, ix.city, ix.state, ix.zip].filter(Boolean).join(', '))) +
+    row_('Mobile / Email', esc_([ix.phone, ix.email].filter(Boolean).join(' · '))) +
+    row_('Contact preference', esc_([list_(ix.contactPref), ix.voicemail ? 'Voicemail OK: ' + ix.voicemail : ''].filter(Boolean).join(' · '))) +
+    row_('Emergency contact', esc_([ix.emName, ix.emRel, ix.emPhone].filter(Boolean).join(' · '))) +
+    row_('Employment', esc_([ix.employer, ix.occupation, ix.workPhone, ix.empStatus].filter(Boolean).join(' · '))) +
+    row_('Heard about us', esc_([list_(ix.heardFrom), ix.referredBy ? 'Referred by ' + ix.referredBy : ''].filter(Boolean).join(' · '))) + '</table>';
+
+  const cc = ix.cc || {};
+  const rfq = ix.redFlagScreen || {};
+  const i2 = '<h3>Chief Complaint</h3><table class="d">' +
+    row_('In their words', esc_(cc.describe)) +
+    row_('Areas & pain now', esc_(regionsText_(s))) +
+    row_('Pain worst / best / avg', esc_(s.vas ? [s.vas.worst, s.vas.best, s.vas.avg].map(x => (x === '' || x == null ? '—' : x) + '/10').join(' · ') : '')) +
+    row_('Started', esc_([cc.onset, cc.mechanism, cc.trend].filter(Boolean).join(' · '))) +
+    row_('Better with', esc_(list_(cc.better))) +
+    row_('Worse with', esc_(list_(cc.worse))) +
+    row_('Daily-life impact', esc_(cc.impact)) +
+    row_('Pain character', list_(s.symptoms)) + '</table>' +
+    '<h3>Medical History</h3><table class="d">' +
+    row_('Diagnosed with', esc_([list_(ix.medHx), ix.medOther].filter(Boolean).join(', ') || 'None reported')) +
+    row_('Surgeries', esc_(ix.surgeries || 'None reported')) +
+    row_('Prior injuries', esc_(ix.injuries || 'None reported')) +
+    row_('Medications', esc_(ix.meds || 'None reported')) +
+    row_('Allergies', esc_('Drug: ' + (ix.allergiesDrug || 'None') + ' · Food/env: ' + (ix.allergiesEnv || 'None'))) + '</table>' +
+    '<h3>Red Flag Screen</h3><table class="d">' + Object.keys(rfq).map(k => row_(k, rfq[k] === 'Yes' ? '<b style="color:#9e3b2f">YES</b>' : esc_(rfq[k]))).join('') + '</table>' +
+    '<h3>Lifestyle & Family</h3><table class="d">' +
+    row_('Exercise / Tobacco / Alcohol', esc_([ix.exercise, ix.tobacco, ix.alcohol].filter(Boolean).join(' · '))) +
+    row_('Sleep / Caffeine / Water', esc_([ix.sleep, ix.caffeine, ix.water].filter(Boolean).join(' · '))) +
+    row_('Occupation demands', list_(ix.occDemands)) +
+    row_('Family history', esc_(list_(ix.familyHx) || 'None reported')) +
+    row_('Goals for care', esc_(ix.careGoals)) + '</table>' +
+    (prefs ? '<h3>Adjustment Preferences</h3><div class="pref">' + esc_(prefsText_(prefs)) + '</div>' : '') +
+    agree(forms.history, 'I certify that the information provided above is accurate and complete to the best of my knowledge. I understand that omissions or inaccuracies may affect the safety and effectiveness of my care. I agree to notify Colleyville Chiropractic of any changes to my health status during the course of care.');
+
+  const omHtml = Object.keys(om || {}).map(k => {
+    const o = om[k]; if (!o || o.score == null) return '';
+    return '<h3>' + esc_(o.name) + ' — ' + esc_(o.display) + '</h3><table class="d">' +
+      (o.items || []).map((it, i) => it.a == null ? '' : row_(String(i + 1) + '. ' + it.q, esc_(it.label) + ' (' + esc_(it.a) + ')')).join('') + '</table>';
+  }).join('');
+
+  const fh = FORMS.hipaa, fp = FORMS.policies, fc = FORMS.consent, fi = FORMS.insurance;
+  const i3 = '<div class="legal">' + fh.body.map(esc_).join('<br><br>') + '</div><h3>Communication Authorization</h3>' +
+    '<div class="legal">' + (list_(ix.comm) || 'None selected') + '</div>' +
+    (ix.authorized ? '<div class="legal"><b>Authorized to receive PHI on my behalf:</b> ' + esc_(ix.authorized) + '</div>' : '') +
+    '<h3>Acknowledgment</h3>' + agree(forms.hipaa, fh.ack);
+  const i4 = fp.sections.map((sec, i) => '<h3>' + esc_(sec.h) + '</h3><div class="legal">' + sec.items.map(esc_).join('<br>') + '</div>' +
+    agree((forms.policies || [])[i], 'Patient acknowledged this section')).join('') +
+    '<h3>Acknowledgment</h3>' + agree(forms.policiesAck, fp.ack);
+  const i5 = fc.sections.map(sec => '<h3>' + esc_(sec.h) + '</h3><div class="legal">' + sec.items.map(esc_).join('<br>') + '</div>').join('') +
+    '<h3>Acknowledgment of Understanding</h3>' + fc.acks.map((a, i) => agree((forms.consentAcks || [])[i], a)).join('') +
+    '<h3>Consent to Treatment</h3>' + agree(forms.consent, fc.consent);
+  const ins = ix.insurance || {};
+  const i6 = ins.use === 'Yes' ? '<table class="d">' +
+    row_('Carrier', esc_(ins.carrier === 'Other' ? ins.other : ins.carrier)) +
+    row_('Member ID / Group', esc_([ins.memberId, ins.group].filter(Boolean).join(' · '))) +
+    row_('Plan / Carrier phone', esc_([ins.plan, ins.carrierPhone].filter(Boolean).join(' · '))) +
+    row_('Policyholder', esc_(ins.isHolder === 'Yes' ? 'Self' : [ins.relation, ins.holderName, ins.holderDob, ins.holderEmployer].filter(Boolean).join(' · '))) +
+    row_('Secondary', esc_([ins.secCarrier, ins.secMember, ins.secGroup].filter(Boolean).join(' · '))) + '</table>' +
+    '<div class="legal" style="margin-top:8px">' + fi.body.map(esc_).join('<br><br>') + '</div>' +
+    '<h3>Acknowledgment</h3>' + fi.acks.map((a, i) => agree((forms.insuranceAcks || [])[i], a)).join('')
+    : '<div class="legal">Patient indicated they are <b>not</b> using insurance (cash / membership). Form not applicable.</div>';
+
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + PDF_CSS + '</style></head><body>' +
+    page('I-1 · Intake', 'New Patient Intake', i1, true) +
+    page('I-2 · Intake', 'Patient Health Questionnaire', i2) +
+    (omHtml ? page('Outcome Measures', 'Outcome Measures — Baseline', omHtml) : '') +
+    page('I-3 · Intake', 'HIPAA Privacy Acknowledgment', i3) +
+    page('I-4 · Intake', 'Clinic Policies Acknowledgment', i4) +
+    page('I-5 · Intake', 'Informed Consent for Chiropractic Care', i5) +
+    page('I-6 · Intake', 'Insurance Authorization & Assignment of Benefits', i6) +
     '</body></html>';
 }
+
+// ───────────────────────────── FORM TEXT (single source for kiosk + PDF) ─────────────────────────────
+const FORMS = {
+  hipaa: {
+    title: 'HIPAA Privacy Acknowledgment',
+    body: [
+      'Your Health Information is Protected. Colleyville Chiropractic is committed to protecting the privacy of your protected health information ("PHI") in accordance with the Health Insurance Portability and Accountability Act of 1996 (HIPAA) and applicable Texas state law.',
+      'How We May Use Your Information. We may use and disclose your PHI without your authorization for the following purposes: Treatment — to provide, coordinate, or manage your healthcare and related services (e.g., sharing with referring providers, imaging facilities, or supervising physicians). Payment — to obtain payment for the services we provide (e.g., billing your insurance carrier, verifying coverage, collecting payment). Healthcare Operations — to support business activities (e.g., quality assurance, staff training, audits, legal services). Required by Law — when disclosure is required by federal, state, or local law (e.g., reporting abuse, public health activities, court orders).',
+      'Other Uses Require Your Written Authorization. Any use or disclosure of your PHI not described above will be made only with your written authorization, which you may revoke at any time.',
+      'Your Rights. You have the right to: (1) request restrictions on certain uses and disclosures; (2) request confidential communications; (3) inspect and copy your PHI; (4) amend your PHI; (5) receive an accounting of disclosures; (6) receive a paper copy of this notice; and (7) file a complaint with us or with the U.S. Department of Health and Human Services without retaliation.',
+      'Communication Preferences. By providing your phone number and email address, you authorize Colleyville Chiropractic to contact you regarding appointments, treatment, billing, and health-related communications. You may opt out at any time.',
+      'Effective Date. This notice is effective as of the date below and remains in effect until replaced. The full Notice of Privacy Practices is available at the front desk and on our website.'
+    ],
+    ack: 'I acknowledge that I have received and reviewed the Notice of Privacy Practices of Colleyville Chiropractic. I understand my rights under HIPAA and consent to the use and disclosure of my health information for treatment, payment, and healthcare operations.'
+  },
+  policies: {
+    title: 'Clinic Policies Acknowledgment',
+    sections: [
+      { h: 'Appointment & Scheduling', items: [
+        'Arrival. Please arrive 10 minutes early for your first visit and 5 minutes early for follow-ups. Late arrivals may need to be rescheduled to respect other patients\' time.',
+        'Cancellations. We require 24 hours notice to cancel or reschedule an appointment. Cancellations with less than 24 hours notice may incur a 50% fee.',
+        'No-Shows. Missed appointments without notice will be charged a 50% no-show fee. Repeated no-shows may result in discharge from the practice.',
+        'Care Plan Commitment. Treatment plans are designed to deliver clinical outcomes. Consistency is essential. Missing scheduled visits may affect your results and recovery timeline.'] },
+      { h: 'Payment & Financial Policies', items: [
+        'Payment at Time of Service. Co-pays, deductibles, cash visits, and patient responsibility amounts are due at the time of service. We accept cash, credit/debit, HSA/FSA, and ACH.',
+        'Insurance Verification. While we verify benefits as a courtesy, you are ultimately responsible for understanding your coverage. Verification is not a guarantee of payment by your insurance carrier.',
+        'Denied Claims. If your insurance denies a claim, you remain responsible for the balance. We will provide documentation to support appeals.',
+        'Membership / Care Programs. Monthly memberships are billed automatically on the same date each month. Cancellations require 30 days written notice. Refer to your enrollment agreement for full terms.',
+        'Returned Payments. Returned checks or declined auto-payments may incur a $35 processing fee.'] },
+      { h: 'In-Office Conduct', items: [
+        'Cell Phones. Please silence phones in treatment areas. Calls may be taken in the lobby. Photography or video recording inside the clinic is not permitted without staff approval.',
+        'Children. For safety, children must be supervised at all times. Treatment rooms are not appropriate for unsupervised children.',
+        'Respectful Environment. We are committed to a respectful, inclusive environment for patients and staff. Abusive, threatening, or discriminatory behavior may result in discharge from the practice.'] },
+      { h: 'Communication & Records', items: [
+        'Appointment Reminders. We send reminders by text and/or email. Standard message rates may apply. You may opt out at any time.',
+        'Records Requests. Records requests are processed within 15 business days. A reasonable fee may apply per Texas law.',
+        'Reviews & Referrals. Your honest feedback helps us improve. If you\'ve had a great experience, sharing it with friends, family, or online means a great deal to our team.'] },
+      { h: 'Weather & Office Closures', items: [
+        'Inclement Weather. In the event of office closure, you will be notified by text and/or email. Closures will also be posted to our Google Business Profile and website.'] }
+    ],
+    ack: 'I acknowledge that I have read, understood, and agree to the policies of Colleyville Chiropractic. I understand that these policies are in place to provide quality care to all patients and that violation of these policies may affect my care or result in discharge from the practice.'
+  },
+  consent: {
+    title: 'Informed Consent for Chiropractic Care',
+    sections: [
+      { h: 'Nature of Chiropractic Care', items: [
+        'Chiropractic care at Colleyville Chiropractic may include, but is not limited to:',
+        '• Spinal manipulation / adjustments — manual or instrument-assisted movement of joints to restore motion and reduce pain',
+        '• Soft tissue therapies — including instrument-assisted soft tissue mobilization, myofascial release, and stretching',
+        '• Therapeutic exercises — corrective rehabilitation and movement-based treatment',
+        '• Modalities — including electrical stimulation, ultrasound, thermal therapies, and cryotherapy',
+        '• Shockwave therapy (ESWT) — focused or radial pressure wave therapy for soft tissue conditions',
+        '• Peripheral nerve wellness (NeuroPath) — sensory and rehabilitative protocols for peripheral nerve health',
+        '• Lifestyle counseling — nutrition, ergonomics, posture, and home care recommendations'] },
+      { h: 'Expected Benefits', items: [
+        'Chiropractic care is intended to reduce pain, restore function, and improve overall musculoskeletal health. Common benefits reported by patients include reduction in pain and stiffness; improved range of motion and joint function; improved posture and body mechanics; reduction in muscle tension and headache frequency; enhanced athletic performance and recovery; and improved quality of life and daily activity tolerance.',
+        'No specific outcome can be guaranteed. Individual response to care varies based on condition, severity, chronicity, age, lifestyle, and adherence to the recommended treatment plan.'] },
+      { h: 'Alternatives to Chiropractic Care', items: [
+        'You have the right to consider alternatives to chiropractic care, including but not limited to: medical management (medications, injections, surgery); physical therapy; acupuncture or massage therapy; home exercise and self-management; watchful waiting (no treatment).',
+        'The risks and benefits of each alternative should be discussed with the appropriate provider. You are not obligated to receive chiropractic care and may withdraw consent at any time.'] },
+      { h: 'Material Risks', items: [
+        'As with any healthcare procedure, chiropractic care carries certain risks. While serious complications are rare, you should be aware of the following:',
+        'Common (typically mild and short-term): temporary soreness, stiffness, fatigue, or mild headache following treatment, generally resolving within 24–48 hours.',
+        'Uncommon: rib or other minor fracture in patients with underlying bone weakness (e.g., osteoporosis); aggravation of pre-existing disc herniation; muscle strain; bruising.',
+        'Rare: nerve injury, disc injury requiring further treatment.',
+        'Very rare: vertebrobasilar artery injury or stroke associated with upper cervical (neck) manipulation. Current research suggests the incidence of such events is estimated between approximately 1 in 400,000 and 1 in several million cervical manipulations. Patients with certain vascular risk factors may be at higher risk and will be screened accordingly.',
+        'Your provider will perform a thorough examination and screening to identify any contraindications or red flags before initiating care. If risk factors are identified, imaging or co-management with another provider may be recommended before treatment proceeds.'] }
+    ],
+    acks: [
+      'I have read and understand the nature of chiropractic care described above.',
+      'I understand the expected benefits and material risks of chiropractic care, including the rare but serious risks associated with cervical (neck) manipulation.',
+      'I understand that no specific outcome is guaranteed and that individual response to care varies.',
+      'I have been informed of reasonable alternatives to chiropractic care.',
+      'I have had the opportunity to ask questions, and my questions have been answered to my satisfaction.',
+      'I understand I may withdraw consent and discontinue care at any time.',
+      'I have disclosed all relevant medical history, medications, and conditions to the best of my knowledge.'
+    ],
+    consent: 'Having been fully informed, I voluntarily consent to chiropractic examination and treatment by the doctors and staff of Colleyville Chiropractic | CVC Spine. I authorize the use of any treatments, modalities, or procedures that may be deemed clinically appropriate during the course of my care.'
+  },
+  insurance: {
+    title: 'Insurance Authorization & Assignment of Benefits',
+    body: [
+      'Authorization to Release Information. I authorize Colleyville Chiropractic | CVC Spine ("the Practice") to release any medical, billing, or treatment information necessary to process insurance claims, verify benefits, obtain pre-authorizations, or appeal denied claims with my insurance carrier(s), Medicare, Medicaid, or any other third-party payer.',
+      'Assignment of Benefits. I hereby assign to the Practice all rights, title, and interest to medical benefits payable to me by my insurance carrier(s) for services rendered. I authorize and direct my insurance carrier(s) to make payment directly to the Practice for services provided, in an amount not to exceed the regular charges for those services.',
+      'Authorization to Sign Claims. I authorize the Practice to sign on my behalf any documents required to submit claims, appeal denials, or otherwise pursue payment from my insurance carrier(s).',
+      'Verification of Benefits Is Not a Guarantee. I understand that benefit verification performed by the Practice is a courtesy estimate based on information provided by my insurance carrier. It is not a guarantee of payment. Actual payment is determined when the claim is processed and adjudicated by my carrier.',
+      'Patient Responsibility. I understand and agree that I am ultimately responsible for all charges for services provided, including deductibles, co-payments, co-insurance, and any patient responsibility amounts; services determined to be non-covered, not medically necessary, or otherwise denied by my insurance carrier; services rendered after my insurance benefits have been exhausted; and services rendered if my coverage has lapsed, been terminated, or is otherwise not in effect.',
+      'Photocopy Equivalence. A photocopy, scan, or electronic version of this authorization shall be considered as effective and valid as the original.'
+    ],
+    acks: [
+      'I authorize the release of my health information for billing and claims processing.',
+      'I assign my insurance benefits directly to Colleyville Chiropractic.',
+      'I understand that benefit verification is not a guarantee of payment.',
+      'I accept responsibility for any charges not paid by my insurance carrier.'
+    ]
+  }
+};

@@ -1,4 +1,16 @@
-# CVC Check-In v3: Setup (about 10 minutes, one time)
+# CVC Check-In: Setup
+
+## Updating from v3 to v4 (5 minutes, do this BEFORE merging v4)
+1. Open your **CVC Check-In** Apps Script project.
+2. Select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`.
+3. ✏️ At the top, in `PROVIDERS`, fill in the massage therapist's name and license number. Then press ⌘S.
+4. Go to **Deploy → Manage deployments → ✏️ pencil → Version: New version → Deploy**. The URL and keys stay the same.
+5. Once that's done, merge v4. The old iPad page keeps working with the new script, so the order is safe.
+6. On each room computer, open ⚙ in the waiting room page, click **Test**, pick **Signing as**, and click **Save**.
+
+New Sheet columns and a **New Patient Packets** folder are created automatically the first time v4 runs.
+
+# First-time setup (about 10 minutes, one time)
 
 **How it works:**
 - **iPad (`checkin.html`)** → **Google Apps Script (your account)** → **Google Sheet + Drive**.

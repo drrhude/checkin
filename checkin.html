@@ -3,1053 +3,837 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
 <title>Patient Check-In — Colleyville Chiropractic | CVC Spine</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CVC Check-In">
 <link rel="apple-touch-icon" href="cvc-logo-olive.png">
+<link rel="icon" href="cvc-logo-olive.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
-:root {
-  /* CVC brand — olive/sage/bone, brass accent */
-  --sage:#6b6e4f;--sage-dk:#55583f;--sage-lt:#dce0d2;--sage-xl:#eef0e8;
-  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#7c7e72;
-  --cream:#f7f8f4;--white:#ffffff;
-  --border:#d6d9cb;--border-lt:#e8eae0;
-  --gold:#b08d57;--gold-lt:#f5eddf;--gold-dk:#8a6c3e;
-  --red:#9e3b2f;--red-lt:#f6e3df;
-  --blue:#3e4032;--blue-lt:#eef0e8;
-  --purple:#3e4032;--purple-lt:#e6e8de;
-  --teal:#7d8466;--teal-lt:#eef0e8;
-  --radius:13px;--radius-sm:8px;
-  --shadow:0 2px 10px rgba(28,29,25,.05);
-  --shadow-md:0 6px 24px rgba(28,29,25,.09);
+:root{
+  --olive:#6b6e4f;--olive-dk:#55583f;--deep:#3e4032;--sage:#a9af98;--sage-lt:#dce0d2;--mist:#eef0e8;--bg:#f7f8f4;--white:#fff;
+  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#7c7e72;--border:#d6d9cb;--border-lt:#e8eae0;
+  --brass:#b08d57;--brass-lt:#f5eddf;--brass-dk:#8a6c3e;--red:#9e3b2f;--red-lt:#f6e3df;
+  --r:14px;--shadow:0 2px 10px rgba(28,29,25,.05);--shadow-md:0 8px 26px rgba(28,29,25,.1);
 }
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{font-size:16px;}
-body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;font-size:16px;line-height:1.5;}
+button,input,select,textarea{font-family:inherit;}
+.watermark{position:fixed;right:-70px;bottom:-50px;width:360px;opacity:.05;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:760px;margin:0 auto;min-height:100vh;padding-bottom:40px;}
 
-/* MODAL */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
-.modal-overlay.open{display:flex;}
-.modal{background:var(--white);border-radius:var(--radius);padding:28px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-md);}
-.modal h2{font-family:'DM Serif Display',serif;font-size:1.4rem;margin-bottom:18px;}
-.modal .close-btn{float:right;background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--ink-sm);margin-top:-4px;}
+/* TOP */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:var(--white);border-bottom:1px solid var(--border-lt);position:sticky;top:0;z-index:20;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand img{height:44px;}
+.brand-t{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--ink-md);line-height:1.05;}
+.brand-t em{color:var(--brass);}
+.brand-s{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-sm);font-weight:600;}
+.top-r{display:flex;align-items:center;gap:10px;}
+.dot{width:10px;height:10px;border-radius:50%;background:#cfd2c2;}
+.dot.ok{background:var(--olive);} .dot.err,.dot.off{background:var(--red);}
+.gear{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--white);color:var(--ink-sm);font-size:1rem;cursor:pointer;}
+.prog{height:4px;background:var(--border-lt);}
+.prog i{display:block;height:100%;background:var(--olive);width:0;transition:width .35s ease;}
 
-/* TOP BAR */
-.topbar{background:var(--white);border-bottom:2px solid var(--sage-lt);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--shadow);}
-.brand{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--sage-dk);line-height:1.1;}
-.brand em{color:var(--sage);font-style:italic;}
-.brand-sub{font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-sm);margin-top:2px;font-weight:500;}
-.topbar-right{display:flex;align-items:center;gap:10px;}
-.settings-btn{background:none;border:1.5px solid var(--border);border-radius:8px;padding:6px 10px;font-size:.8rem;cursor:pointer;color:var(--ink-sm);font-family:'DM Sans',sans-serif;transition:all .2s;}
-.settings-btn:hover{border-color:var(--sage);color:var(--sage-dk);}
-
-/* SERVICE BADGES IN TOPBAR */
-.svc-pills{display:flex;gap:5px;flex-wrap:wrap;}
-.svc-pill{font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:100px;letter-spacing:.04em;}
-.svc-pill.chiro{background:var(--sage-xl);color:var(--sage-dk);border:1px solid var(--sage-lt);}
-.svc-pill.sw{background:var(--gold-lt);color:var(--gold-dk);border:1px solid #e2cfa8;}
-.svc-pill.wl{background:var(--teal-lt);color:var(--teal);border:1px solid #d6d9cb;}
-.svc-pill.np{background:var(--purple-lt);color:var(--purple);border:1px solid #cfd2c2;}
-
-/* PROGRESS */
-.progress-strip{background:var(--white);border-bottom:1px solid var(--border-lt);padding:10px 20px 12px;}
-.psteps{display:flex;gap:4px;margin-bottom:5px;}
-.ps{flex:1;height:3px;background:var(--border-lt);border-radius:2px;transition:background .3s;}
-.ps.done{background:var(--sage-dk);}
-.ps.active{background:var(--sage);}
-.phase-lbl{font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage-dk);}
-
-/* LAYOUT */
-.app{max-width:680px;margin:0 auto;padding:0 0 160px;}
-.step{display:none;}
-.step.active{display:block;animation:fadeUp .3s ease;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
-.inner{padding:22px 18px 16px;}
-
-/* TYPO */
-h1{font-family:'DM Serif Display',serif;font-size:clamp(1.5rem,4vw,2rem);color:var(--ink);margin-bottom:5px;}
-h2{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--ink);margin-bottom:4px;}
-.sec-desc{color:var(--ink-sm);font-size:.9rem;margin-bottom:18px;line-height:1.6;}
-
-/* CARDS */
-.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:13px;box-shadow:var(--shadow);}
-.card.sage{background:var(--sage-xl);border-color:var(--sage-lt);}
-.card.gold{background:var(--gold-lt);border-color:#e2cfa8;}
-.card.red{background:var(--red-lt);border-color:#e2b8b0;}
-.card.blue{background:var(--blue-lt);border-color:#d6d9cb;}
-.card.teal{background:var(--teal-lt);border-color:#d6d9cb;}
-.clabel{font-size:.64rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage-dk);margin-bottom:13px;display:flex;align-items:center;gap:8px;}
-.clabel::after{content:'';flex:1;height:1px;background:var(--border-lt);}
-.clabel.red{color:var(--red);}
-.clabel.gold{color:var(--gold);}
-.clabel.blue{color:var(--blue);}
-.clabel.teal{color:var(--teal);}
-.clabel.purple{color:var(--purple);}
-
-/* FORM */
-.fg{margin-bottom:14px;}
-label.fl{font-size:.86rem;font-weight:600;color:var(--ink-md);display:block;margin-bottom:7px;}
-input[type=text],input[type=number],input[type=date],input[type=password],textarea,select{
-  width:100%;background:var(--cream);border:1.5px solid var(--border);
-  border-radius:var(--radius-sm);padding:11px 14px;
-  font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);
-  outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;
-}
-input:focus,textarea:focus,select:focus{border-color:var(--sage);background:var(--white);box-shadow:0 0 0 3px rgba(107,110,79,.14);}
-input::placeholder,textarea::placeholder{color:#b3b6a6;}
-textarea{resize:vertical;min-height:70px;}
-.char-ct{font-size:.74rem;color:var(--ink-sm);text-align:right;margin-top:3px;}
-.field-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+/* SCREEN */
+.screen{padding:28px 22px 0;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:2.1rem;line-height:1.1;color:var(--ink);margin-bottom:6px;}
+h1.center,.center{text-align:center;}
+.lead{color:var(--ink-sm);font-size:1rem;margin-bottom:20px;}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow);}
+.card.soft{background:var(--mist);border-color:var(--sage-lt);}
+.card.warn{background:var(--brass-lt);border-color:#e2cfa8;}
+.cl{font-size:.68rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.cl::after{content:'';flex:1;height:1px;background:var(--border-lt);}
+.q{font-weight:600;font-size:.98rem;color:var(--ink-md);margin:14px 0 8px;}
+.q:first-child{margin-top:0;}
+.q small{font-weight:400;color:var(--ink-sm);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.f label{display:block;font-size:.8rem;font-weight:600;color:var(--ink-md);margin-bottom:5px;}
+.f{margin-bottom:12px;}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;font-size:1.02rem;background:var(--bg);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink-sm) 50%),linear-gradient(135deg,var(--ink-sm) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 12px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px;}
+input:focus,select:focus,textarea:focus{border-color:var(--olive);background:#fff;box-shadow:0 0 0 3px rgba(107,110,79,.13);}
+textarea{min-height:84px;resize:vertical;}
 
 /* CHIPS */
-.chips{display:flex;flex-wrap:wrap;gap:7px;}
-.chips input[type=radio],.chips input[type=checkbox]{display:none;}
-.chips label{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:9px 15px;border-radius:100px;
-  border:1.5px solid var(--border);background:var(--white);
-  color:var(--ink-md);font-size:.87rem;font-weight:500;
-  cursor:pointer;transition:all .18s;margin:0;line-height:1;white-space:nowrap;
-}
-.chips input:checked+label{background:var(--sage-dk);border-color:var(--sage-dk);color:var(--white);}
-.chips label:hover{border-color:var(--sage);color:var(--sage-dk);}
-.chips.lg label{font-size:.98rem;padding:13px 22px;}
-.chips.red input:checked+label{background:var(--red);border-color:var(--red);color:white;}
-.chips.gold input:checked+label{background:var(--gold);border-color:var(--gold);color:white;}
-.chips.teal input:checked+label{background:var(--teal);border-color:var(--teal);color:white;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{border:1.5px solid var(--border);background:var(--white);border-radius:100px;padding:10px 16px;font-size:.95rem;cursor:pointer;user-select:none;color:var(--ink-md);font-weight:500;transition:all .12s;}
+.chip.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
+.chip.y.on{background:var(--red);border-color:var(--red);}
+.stack .chip{display:block;width:100%;border-radius:12px;text-align:left;margin-bottom:7px;padding:12px 16px;}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer;font-size:.95rem;color:var(--ink-md);line-height:1.5;}
+.check input{width:24px;height:24px;flex-shrink:0;accent-color:var(--olive);margin-top:1px;}
+.legal{font-size:.86rem;color:var(--ink-md);line-height:1.6;background:var(--bg);border:1px solid var(--border-lt);border-radius:10px;padding:12px 14px;max-height:280px;overflow-y:auto;margin-bottom:10px;}
+.legal p{margin-bottom:8px;}
+.legal h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--olive);margin:10px 0 4px;}
 
-/* ═══ SERVICE SELECTION CARDS (Welcome Page) ═══ */
-.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-@media(max-width:580px){.svc-grid{grid-template-columns:1fr;}}
-.svc-card{
-  position:relative;background:var(--white);border:2.5px solid var(--border);
-  border-radius:var(--radius);padding:22px 18px;cursor:pointer;transition:all .2s;
-  text-align:left;font-family:'DM Sans',sans-serif;
-}
-.svc-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
-.svc-card.sel{border-width:2.5px;box-shadow:var(--shadow-md);}
-.svc-card .svc-icon{font-size:2rem;display:block;margin-bottom:10px;}
-.svc-card .svc-name{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--ink);margin-bottom:4px;line-height:1.2;}
-.svc-card .svc-desc{font-size:.78rem;color:var(--ink-sm);line-height:1.5;}
-.svc-card .svc-check{
-  position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;
-  background:var(--border);display:flex;align-items:center;justify-content:center;
-  color:var(--white);font-size:.9rem;font-weight:700;transition:all .2s;opacity:0;
-}
-.svc-card.sel .svc-check{opacity:1;}
-.svc-card.chiro.sel{border-color:var(--sage-dk);background:var(--sage-xl);}
-.svc-card.chiro.sel .svc-check{background:var(--sage-dk);}
-.svc-card.sw.sel{border-color:var(--gold);background:var(--gold-lt);}
-.svc-card.sw.sel .svc-check{background:var(--gold);}
-.svc-card.wl.sel{border-color:var(--teal);background:var(--teal-lt);}
-.svc-card.wl.sel .svc-check{background:var(--teal);}
-.svc-card.np.sel{border-color:var(--purple);background:var(--purple-lt);}
-.svc-card.np.sel .svc-check{background:var(--purple);}
+/* BIG CHOICES */
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px;}
+.bigbtn{background:var(--white);border:2px solid var(--border);border-radius:18px;padding:30px 20px;text-align:center;cursor:pointer;transition:all .15s;box-shadow:var(--shadow);}
+.bigbtn:active{transform:scale(.98);}
+.bigbtn .ic{font-size:2.4rem;margin-bottom:10px;}
+.bigbtn .t{font-family:'DM Serif Display',serif;font-size:1.45rem;color:var(--ink);line-height:1.15;}
+.bigbtn .s{font-size:.86rem;color:var(--ink-sm);margin-top:6px;}
+.bigbtn.primary{background:var(--olive-dk);border-color:var(--olive-dk);}
+.bigbtn.primary .t,.bigbtn.primary .s,.bigbtn.primary .ic{color:#fff;}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.svc .bigbtn{padding:20px 16px;text-align:left;}
+.svc .bigbtn.on{border-color:var(--olive);background:var(--mist);box-shadow:0 0 0 3px rgba(107,110,79,.18);}
+.svc .bigbtn .t{font-size:1.2rem;}
 
-/* PAIN SLIDER */
-.pain-row{display:flex;align-items:center;gap:12px;margin:10px 0;}
-.pain-row span{font-size:.78rem;color:var(--ink-sm);white-space:nowrap;}
-input[type=range]{
-  flex:1;-webkit-appearance:none;appearance:none;
-  background:linear-gradient(to right,var(--sage-dk) 0%,var(--sage-dk) var(--pct,0%),var(--sage-lt) var(--pct,0%));
-  height:6px;border-radius:3px;border:none;padding:0;outline:none;cursor:pointer;
-}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--sage-dk);box-shadow:0 2px 8px rgba(85,88,63,.35);cursor:pointer;border:3px solid white;}
-.pain-val{background:var(--sage-dk);color:white;border-radius:9px;min-width:42px;height:38px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;flex-shrink:0;transition:background .2s;}
-.pain-val.hi{background:var(--red);}
-.pq{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;}
-.pq button{flex:1;min-width:38px;padding:8px 4px;border-radius:7px;border:1.5px solid var(--border);background:var(--white);font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .15s;color:var(--ink-md);}
-.pq button:hover,.pq button.sel{background:var(--sage-dk);border-color:var(--sage-dk);color:white;}
+/* KEYPAD */
+.pindots{display:flex;justify-content:center;gap:18px;margin:16px 0 22px;}
+.pindots i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--olive);display:block;}
+.pindots i.f{background:var(--olive);}
+.pindots.shake{animation:shake .4s;}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,96px);gap:14px;justify-content:center;}
+.key{height:76px;border-radius:18px;border:1.5px solid var(--border);background:var(--white);font-size:1.8rem;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:var(--shadow);}
+.key:active{background:var(--mist);}
+.key.sm{font-size:.95rem;color:var(--ink-sm);}
+.msg{text-align:center;min-height:1.5em;color:var(--red);font-weight:600;margin-top:12px;}
+.msg.ok{color:var(--olive-dk);}
 
-/* BUTTONS */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:.93rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;}
-.btn-green{background:var(--sage-dk);color:white;box-shadow:0 3px 14px rgba(85,88,63,.28);}
-.btn-green:hover{background:#45482f;transform:translateY(-1px);}
+/* REGION PAIN */
+.reg{border:1px solid var(--border-lt);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--bg);}
+.reg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-weight:700;}
+.sides{display:flex;gap:6px;}
+.sides .chip{padding:6px 12px;font-size:.85rem;}
+.pain{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;}
+.pain button{border:1.5px solid var(--border);background:#fff;border-radius:9px;height:44px;font-weight:700;font-size:1rem;cursor:pointer;color:var(--ink-md);}
+.pain button.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
+.pain button.on.hi{background:var(--red);border-color:var(--red);}
+.painlbl{display:flex;justify-content:space-between;font-size:.72rem;color:var(--ink-sm);margin-top:4px;}
+
+/* OM */
+.omq{margin-bottom:16px;}
+.omq .n{font-weight:700;color:var(--ink-md);margin-bottom:8px;}
+.scale5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.scale5 .chip{text-align:center;padding:10px 4px;font-size:.82rem;border-radius:10px;}
+
+/* NAV */
+.nav{display:flex;gap:12px;padding:8px 22px 0;margin-top:6px;}
+.btn{border:none;border-radius:14px;padding:17px 22px;font-size:1.05rem;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-go{flex:1;background:var(--olive-dk);color:#fff;box-shadow:0 4px 16px rgba(85,88,63,.28);}
+.btn-go:disabled{opacity:.5;}
 .btn-ghost{background:var(--white);border:1.5px solid var(--border);color:var(--ink-md);}
-.btn-ghost:hover{border-color:var(--sage);color:var(--sage-dk);}
-.btn-gold{background:var(--gold);color:white;box-shadow:0 3px 14px rgba(176,141,87,.28);}
-.btn-gold:hover{background:#8a6c3e;transform:translateY(-1px);}
-.btn-blue{background:var(--blue);color:white;}
-.btn-blue:hover{background:#2c2e24;transform:translateY(-1px);}
-.btn-full{width:100%;padding:16px;font-size:1rem;border-radius:12px;}
-.btn-row{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap;}
-.btn-lg{padding:16px 30px;font-size:1.05rem;}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.link{background:none;border:none;color:var(--olive-dk);font-weight:700;font-size:1rem;text-decoration:underline;cursor:pointer;padding:12px;}
+.err{background:var(--red-lt);border:1px solid #e2b8b0;color:var(--red);border-radius:12px;padding:12px 16px;font-weight:600;margin:0 22px 8px;display:none;}
+.err.on{display:block;}
+.onetap{width:100%;background:linear-gradient(135deg,var(--olive-dk),var(--deep));color:#fff;border:none;border-radius:16px;padding:22px;cursor:pointer;text-align:center;box-shadow:0 6px 20px rgba(62,64,50,.3);margin-bottom:10px;}
+.onetap b{display:block;font-family:'DM Serif Display',serif;font-weight:400;font-size:1.5rem;}
+.onetap span{font-size:.88rem;opacity:.85;}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:.92rem;}
+.kv dt{color:var(--ink-sm);font-weight:600;font-size:.82rem;}
+.sigwrap{border:2px dashed var(--sage);border-radius:12px;background:#fff;position:relative;height:160px;}
+.sigwrap canvas{width:100%;height:160px;display:block;touch-action:none;}
+.sigwrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-sm);pointer-events:none;}
+.done{text-align:center;padding-top:40px;}
+.done .ok{width:90px;height:90px;border-radius:50%;background:var(--olive-dk);color:#fff;font-size:2.6rem;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+.pinshow{display:inline-block;margin:18px 0 6px;background:var(--brass-lt);border:2px solid #e2cfa8;border-radius:16px;padding:14px 26px;}
+.pinshow b{display:block;font-size:2.6rem;letter-spacing:.3em;color:var(--brass-dk);font-family:'DM Sans';}
+.pill{display:inline-block;background:var(--mist);border:1px solid var(--sage-lt);color:var(--olive-dk);border-radius:100px;padding:6px 14px;font-weight:600;font-size:.9rem;margin-top:10px;}
+.rfdone{margin-top:14px;background:var(--red-lt);border:1px solid #e2b8b0;color:var(--red);padding:12px 18px;border-radius:12px;font-weight:700;}
 
-/* ONE-TAP */
-.onetap{background:linear-gradient(135deg,var(--sage-dk),#3e4032);color:white;border-radius:15px;padding:22px 20px;text-align:center;cursor:pointer;border:none;width:100%;font-family:'DM Sans',sans-serif;margin-bottom:12px;box-shadow:0 6px 22px rgba(85,88,63,.3);transition:all .2s;position:relative;overflow:hidden;}
-.onetap:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(85,88,63,.4);}
-.onetap .ot-icon{font-size:1.9rem;display:block;margin-bottom:5px;}
-.onetap .ot-title{font-family:'DM Serif Display',serif;font-size:1.35rem;display:block;margin-bottom:3px;}
-.onetap .ot-sub{font-size:.82rem;opacity:.8;display:block;}
-
-/* RED FLAG */
-.rf-alert{background:var(--red-lt);border:2px solid #e2b8b0;border-radius:11px;padding:14px 16px;margin:10px 0;display:none;}
-.rf-alert.show{display:block;}
-.rf-alert strong{color:var(--red);}
-
-/* CONSENT */
-.consent-box{background:var(--cream);border:1.5px solid var(--border);border-radius:9px;padding:13px;font-size:.83rem;color:var(--ink-sm);line-height:1.7;}
-.consent-check{display:flex;align-items:flex-start;gap:9px;margin-top:11px;cursor:pointer;}
-.consent-check input{width:18px;height:18px;accent-color:var(--sage-dk);margin-top:1px;flex-shrink:0;cursor:pointer;}
-.consent-check span{font-size:.87rem;color:var(--ink-md);font-weight:500;}
-
-/* SIGNATURE */
-.sig-wrap{border:2px solid var(--border);border-radius:11px;overflow:hidden;background:var(--white);position:relative;}
-.sig-bar{padding:9px 15px;border-bottom:1px solid var(--border-lt);background:var(--sage-xl);font-size:.74rem;color:var(--ink-sm);font-weight:600;display:flex;justify-content:space-between;align-items:center;}
-.sig-bar button{background:none;border:none;color:var(--sage-dk);font-size:.74rem;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700;}
-.sig-canvas{display:block;width:100%;height:140px;touch-action:none;cursor:crosshair;background:#fbfbf8;}
-.sig-hint{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);font-size:.84rem;color:#ccc;pointer-events:none;white-space:nowrap;border-bottom:1px dashed #ddd;padding-bottom:3px;}
-
-/* WAIT / SUCCESS */
-.wait{display:none;min-height:55vh;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 20px;}
-.wait.on{display:flex;animation:fadeUp .4s ease;}
-.wait-icon{width:86px;height:86px;border-radius:50%;background:var(--sage-xl);border:3px solid var(--sage-lt);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:2.2rem;}
-.wait-title{font-family:'DM Serif Display',serif;font-size:2rem;margin-bottom:10px;}
-.wait-sub{color:var(--ink-sm);font-size:.95rem;line-height:1.7;max-width:360px;}
-.wait-pill{margin-top:16px;display:inline-block;background:var(--sage-xl);border:1px solid var(--sage-lt);color:var(--sage-dk);padding:6px 18px;border-radius:100px;font-size:.82rem;font-weight:600;}
-.drive-status{margin-top:14px;font-size:.86rem;padding:8px 18px;border-radius:100px;font-weight:600;}
-.drive-status.uploading{background:#eaf1fc;color:var(--blue);border:1px solid #d6d9cb;}
-.drive-status.success{background:var(--sage-xl);color:var(--sage-dk);border:1px solid var(--sage-lt);}
-.drive-status.error{background:var(--red-lt);color:var(--red);border:1px solid #e2b8b0;}
-.countdown{margin-top:22px;font-size:.82rem;color:var(--ink-sm);}
-.countdown strong{color:var(--sage-dk);font-size:1.1rem;}
-.reset-btn{margin-top:18px;background:var(--white);border:1.5px solid var(--border);color:var(--ink-sm);border-radius:var(--radius-sm);padding:11px 22px;font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:600;cursor:pointer;transition:all .2s;}
-.reset-btn:hover{border-color:var(--sage);color:var(--sage-dk);}
-
-/* INDICATORS */
-.divider{height:1px;background:var(--border-lt);margin:14px 0;}
-.badge{display:inline-block;padding:2px 9px;border-radius:100px;font-size:.73rem;font-weight:700;}
-.badge-green{background:var(--sage-xl);color:var(--sage-dk);}
-.badge-red{background:var(--red-lt);color:var(--red);}
-.badge-gold{background:var(--gold-lt);color:var(--gold);}
-.prow{display:flex;gap:8px;margin-bottom:4px;font-size:.86rem;}
-.pkey{font-weight:700;color:var(--ink-sm);min-width:110px;font-size:.8rem;flex-shrink:0;}
-
-/* WELCOME LARGE SCREEN HEADER */
-.welcome-hero{text-align:center;padding:12px 6px 22px;}
-.welcome-hero h1{font-size:clamp(1.7rem,4.5vw,2.3rem);margin-bottom:10px;}
-.welcome-hero p{color:var(--ink-sm);font-size:.95rem;max-width:480px;margin:0 auto;line-height:1.6;}
-.svc-count-pill{display:inline-flex;align-items:center;gap:6px;background:var(--sage-xl);border:1px solid var(--sage-lt);color:var(--sage-dk);padding:6px 14px;border-radius:100px;font-size:.82rem;font-weight:600;margin-top:12px;opacity:0;transition:opacity .3s;}
-.svc-count-pill.show{opacity:1;}
-
-/* RESPONSIVE */
-@media(max-width:580px){
-  .field-row-2{grid-template-columns:1fr;}
-  .inner{padding:16px 14px;}
-  .topbar{padding:11px 14px;}
-}
-
-
-/* v3 additions */
-.brand-logo{height:44px;width:auto;display:block;}
-.brand-wrap{display:flex;align-items:center;gap:12px;}
-.brand-txt{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--ink-md);line-height:1.1;}
-.brand-txt em{color:var(--gold);font-style:italic;}
-.conn-dot{width:10px;height:10px;border-radius:50%;background:#cfd2c2;display:inline-block;}
-.conn-dot.ok{background:var(--sage);}
-.conn-dot.err,.conn-dot.off{background:var(--red);}
-.cfg-status{font-size:.84rem;margin:4px 0 12px;color:var(--ink-sm);min-height:1.2em;}
-.cfg-status.ok{color:var(--sage-dk);font-weight:600;}
-.cfg-status.err{color:var(--red);font-weight:600;}
-.dob-row{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;}
-.dob-row input{text-align:center;font-size:1.1rem;letter-spacing:.04em;}
-.nf-box{background:var(--gold-lt);border:1px solid #e2cfa8;color:var(--gold-dk);border-radius:10px;padding:12px 14px;font-size:.9rem;line-height:1.55;margin-top:12px;}
-.nf-box.err{background:var(--red-lt);border-color:#e2b8b0;color:var(--red);}
-.wb-title{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--ink);margin-bottom:8px;}
-.who{display:flex;align-items:center;gap:10px;background:var(--sage-xl);border:1px solid var(--sage-lt);border-radius:var(--radius);padding:12px 16px;margin-bottom:13px;font-size:.9rem;color:var(--ink-md);}
-.who strong{font-family:'DM Serif Display',serif;font-size:1.15rem;font-weight:400;color:var(--ink);}
-.onetap-note{display:none;background:var(--sage-xl);border:1px solid var(--sage-lt);border-radius:10px;padding:10px 14px;font-size:.86rem;color:var(--sage-dk);margin-bottom:13px;font-weight:600;}
-.wait-rf{display:none;margin-top:14px;background:var(--red-lt);border:1px solid #e2b8b0;color:var(--red);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.9rem;}
-.watermark{position:fixed;right:-60px;bottom:-40px;width:340px;opacity:.05;pointer-events:none;z-index:0;}
-.app{position:relative;z-index:1;}
-
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(28,29,25,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.ov.open{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:26px;width:520px;max-width:100%;position:relative;}
+.modal h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.6rem;margin-bottom:6px;}
+.x{position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.4rem;color:var(--ink-sm);cursor:pointer;}
+.cfgmsg{font-size:.88rem;min-height:1.3em;margin:6px 0 12px;font-weight:600;}
+.cfgmsg.ok{color:var(--olive-dk);} .cfgmsg.err{color:var(--red);}
+@media (max-width:600px){.grid3{grid-template-columns:1fr 1fr;}.big2,.svc{grid-template-columns:1fr;}.keypad{grid-template-columns:repeat(3,80px);}.pain{grid-template-columns:repeat(6,1fr);}}
 </style>
 </head>
 <body>
-
 <img class="watermark" src="cvc-logo-olive.png" alt="">
 
-<!-- SETTINGS MODAL (staff only) -->
-<div class="modal-overlay" id="settings-modal">
+<div class="ov" id="settings">
   <div class="modal">
-    <button class="close-btn" onclick="closeSettings()">✕</button>
+    <button class="x" onclick="closeSettings()">✕</button>
     <h2>⚙ Check-In Setup</h2>
-    <p style="font-size:.84rem;color:var(--ink-sm);margin-bottom:16px;line-height:1.6;">Staff only. Paste the Apps Script web-app URL and the <strong>kiosk key</strong> from the setup log. Patient info is never saved on this iPad.</p>
-    <div class="fg"><label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-    <div class="fg"><label class="fl">Kiosk key</label><input type="password" id="cfg-key" placeholder="k-…" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-    <div class="cfg-status" id="cfg-status"></div>
-    <button class="btn btn-green btn-full" onclick="saveSettings()">Test &amp; Save</button>
+    <p style="font-size:.86rem;color:var(--ink-sm);margin-bottom:16px;">Staff only. Paste the Apps Script web-app URL and the <strong>kiosk key</strong>. Patient info is never saved on this iPad.</p>
+    <div class="f"><label>Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="f"><label>Kiosk key</label><input type="text" id="cfg-key" placeholder="k-…" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc;"></div>
+    <div class="cfgmsg" id="cfg-msg"></div>
+    <button class="btn btn-go" style="width:100%" onclick="saveSettings()">Test &amp; Save</button>
   </div>
 </div>
 
-<!-- APP -->
 <div class="app">
-  <div class="topbar">
-    <div class="brand-wrap">
-      <img class="brand-logo" src="cvc-logo-olive.png" alt="Colleyville Chiropractic">
-      <div>
-        <div class="brand-txt">Patient <em>Check-In</em></div>
-        <div class="brand-sub">Colleyville Chiropractic | CVC Spine</div>
-      </div>
+  <div class="top">
+    <div class="brand">
+      <img src="cvc-logo-olive.png" alt="Colleyville Chiropractic">
+      <div><div class="brand-t">Patient <em>Check-In</em></div><div class="brand-s">Colleyville Chiropractic | CVC Spine</div></div>
     </div>
-    <div class="topbar-right">
-      <div id="svc-pills-container" class="svc-pills"></div>
-      <span class="conn-dot" id="conn-dot"></span>
-      <button class="settings-btn" onclick="openSettings()" aria-label="Settings">⚙</button>
-    </div>
+    <div class="top-r"><span class="dot" id="dot"></span><button class="gear" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </div>
-
-  <div class="progress-strip">
-    <div class="psteps">
-      <div class="ps active" id="ps0"></div>
-      <div class="ps" id="ps1"></div>
-      <div class="ps" id="ps2"></div>
-      <div class="ps" id="ps3"></div>
-    </div>
-    <div class="phase-lbl" id="phase-lbl">Select Service</div>
-  </div>
-
-  <!-- ═══ STEP 0: SERVICE SELECTION ═══ -->
-  <div class="step active" id="step-0">
-    <div class="inner">
-      <div class="welcome-hero">
-        <h1>Welcome!</h1>
-        <p>What are you here for today? Select all that apply — you can pick more than one.</p>
-      </div>
-
-      <div class="svc-grid" style="margin-bottom:14px;">
-        <button type="button" class="svc-card chiro" id="svc-chiro" onclick="toggleSvc('chiro')">
-          <div class="svc-check">✓</div>
-          <span class="svc-icon">🦴</span>
-          <div class="svc-name">Chiropractic</div>
-          <div class="svc-desc">Adjustment, spine &amp; joint care</div>
-        </button>
-        <button type="button" class="svc-card sw" id="svc-sw" onclick="toggleSvc('sw')">
-          <div class="svc-check">✓</div>
-          <span class="svc-icon">⚡</span>
-          <div class="svc-name">Shockwave</div>
-          <div class="svc-desc">ESWT soft-tissue therapy</div>
-        </button>
-        <button type="button" class="svc-card wl" id="svc-wl" onclick="toggleSvc('wl')">
-          <div class="svc-check">✓</div>
-          <span class="svc-icon">⚖️</span>
-          <div class="svc-name">Weight Loss</div>
-          <div class="svc-desc">Nutrition &amp; body composition</div>
-        </button>
-        <button type="button" class="svc-card np" id="svc-np" onclick="toggleSvc('np')">
-          <div class="svc-check">✓</div>
-          <span class="svc-icon">🧠</span>
-          <div class="svc-name">NeuroPath</div>
-          <div class="svc-desc">Peripheral nerve wellness</div>
-        </button>
-      </div>
-
-      <div style="text-align:center;">
-        <div class="svc-count-pill" id="svc-count-pill">
-          <span id="svc-count-text">0 services selected</span>
-        </div>
-      </div>
-
-      <div class="btn-row" style="justify-content:center;margin-top:22px;">
-        <button class="btn btn-green btn-lg" id="svc-continue-btn" onclick="goStep(1)" disabled>Continue →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ STEP 1: FIND YOUR RECORD ═══ -->
-  <div class="step" id="step-1">
-    <div class="inner">
-      <h1>Find Your Record</h1>
-      <p class="sec-desc">Enter your name and birthday. If you've been here before, we'll pull up your last visit so you can breeze through.</p>
-      <div class="card">
-        <div class="clabel">Your Info</div>
-        <div class="field-row-2">
-          <div class="fg"><label class="fl">First Name</label><input type="text" id="lk-first" placeholder="First" autocomplete="off" autocorrect="off" style="font-size:1.05rem;"></div>
-          <div class="fg"><label class="fl">Last Name</label><input type="text" id="lk-last" placeholder="Last" autocomplete="off" autocorrect="off" style="font-size:1.05rem;"></div>
-        </div>
-        <div class="fg">
-          <label class="fl">Date of Birth</label>
-          <div class="dob-row">
-            <input type="text" id="dob-m" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dobJump(this,'dob-d',2)">
-            <input type="text" id="dob-d" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dobJump(this,'dob-y',2)">
-            <input type="text" id="dob-y" inputmode="numeric" maxlength="4" placeholder="YYYY">
-          </div>
-        </div>
-        <button class="btn btn-green btn-full" id="find-btn" onclick="findMe()">Find Me →</button>
-        <div id="lookup-results"></div>
-      </div>
-      <div class="card sage" id="returning-card" style="display:none;">
-        <div class="wb-title" id="welcome-back">Welcome back!</div>
-        <div id="last-visit-summary"></div>
-        <div style="margin-top:14px;">
-          <button class="onetap" id="onetap-btn" onclick="oneTap()">
-            <span class="ot-icon">✓</span>
-            <span class="ot-title">Nothing's Changed</span>
-            <span class="ot-sub">Same as last time? Tap here — just answer 4 quick questions &amp; sign</span>
-          </button>
-          <button class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="continueWithUpdates()">Something's Different — Update My Answers →</button>
-        </div>
-      </div>
-      <div class="btn-row" style="justify-content:flex-start;">
-        <button class="btn btn-ghost" onclick="goStep(0)">← Back</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ STEP 2: SUBJECTIVE (dynamic based on services selected) ═══ -->
-  <div class="step" id="step-2">
-    <div class="inner">
-      <h1 id="step2-title">How are you feeling?</h1>
-      <p class="sec-desc" id="step2-desc">Tap your answers — most patients finish in under 60 seconds.</p>
-
-      <div class="who">Checking in: <strong class="who-name">—</strong></div>
-
-      <!-- ═══ CLINICAL SUBJECTIVE (Chiro, Shockwave, NeuroPath) ═══ -->
-      <div id="clinical-subjective">
-
-        <div class="card">
-          <div class="clabel">Overall — Compared to Last Visit</div>
-          <div class="chips lg">
-            <input type="radio" name="overall" id="ov-b" value="Better"><label for="ov-b">😊 Better</label>
-            <input type="radio" name="overall" id="ov-s" value="Same"><label for="ov-s">😐 Same</label>
-            <input type="radio" name="overall" id="ov-w" value="Worse"><label for="ov-w">😟 Worse</label>
-            <input type="radio" name="overall" id="ov-f" value="First Visit"><label for="ov-f">🆕 First Visit</label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Pain Level Right Now <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(0 = none · 10 = worst)</span></div>
-          <div class="pain-row">
-            <span>0<br>None</span>
-            <input type="range" min="0" max="10" value="0" id="pain-slider" oninput="updatePain(this.value)">
-            <span>10<br>Worst</span>
-            <div class="pain-val" id="pain-val">0</div>
-          </div>
-          <div class="pq">
-            <button onclick="setPain(0)">0</button><button onclick="setPain(2)">2</button>
-            <button onclick="setPain(4)">4</button><button onclick="setPain(6)">6</button>
-            <button onclick="setPain(8)">8</button><button onclick="setPain(10)">10</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Primary Region(s) — Select All That Apply</div>
-          <div class="chips">
-            <input type="checkbox" id="r-neck" value="Neck"><label for="r-neck">Neck</label>
-            <input type="checkbox" id="r-mid" value="Mid-Back"><label for="r-mid">Mid-Back</label>
-            <input type="checkbox" id="r-low" value="Low Back"><label for="r-low">Low Back</label>
-            <input type="checkbox" id="r-si" value="SI/Pelvis"><label for="r-si">SI/Pelvis</label>
-            <input type="checkbox" id="r-hip" value="Hip"><label for="r-hip">Hip</label>
-            <input type="checkbox" id="r-shldr" value="Shoulder"><label for="r-shldr">Shoulder</label>
-            <input type="checkbox" id="r-elbow" value="Elbow"><label for="r-elbow">Elbow</label>
-            <input type="checkbox" id="r-wrist" value="Wrist/Hand"><label for="r-wrist">Wrist/Hand</label>
-            <input type="checkbox" id="r-knee" value="Knee"><label for="r-knee">Knee</label>
-            <input type="checkbox" id="r-ankle" value="Ankle/Foot"><label for="r-ankle">Ankle/Foot</label>
-            <input type="checkbox" id="r-feet" value="Feet/Hands (Neuropathy)"><label for="r-feet">Feet/Hands (Neuropathy)</label>
-            <input type="checkbox" id="r-head" value="Headache/TMJ"><label for="r-head">Headache/TMJ</label>
-            <input type="checkbox" id="r-none" value="None" onchange="regNone(this)"><label for="r-none">No Pain Today</label>
-            <input type="checkbox" id="r-other" value="Other" onchange="regOther(this)"><label for="r-other">Other</label>
-          </div>
-          <div id="other-reg-area" style="display:none;margin-top:11px;">
-            <input type="text" id="other-reg-txt" placeholder="Describe region" maxlength="40">
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Current Symptoms — Select All That Apply</div>
-          <div class="chips">
-            <input type="checkbox" id="sy-tight" value="tightness/stiffness"><label for="sy-tight">Tightness/Stiffness</label>
-            <input type="checkbox" id="sy-ache" value="dull ache"><label for="sy-ache">Dull Ache</label>
-            <input type="checkbox" id="sy-sharp" value="sharp pain"><label for="sy-sharp">Sharp Pain</label>
-            <input type="checkbox" id="sy-numb" value="numbness/tingling"><label for="sy-numb">Numb/Tingling</label>
-            <input type="checkbox" id="sy-burn" value="burning"><label for="sy-burn">Burning</label>
-            <input type="checkbox" id="sy-weak" value="weakness"><label for="sy-weak">Weakness</label>
-            <input type="checkbox" id="sy-bal" value="balance issues"><label for="sy-bal">Balance Issues</label>
-            <input type="checkbox" id="sy-sleep" value="sleep disturbance"><label for="sy-sleep">Sleep Disturbance</label>
-            <input type="checkbox" id="sy-none" value="none" onchange="sympNone(this)"><label for="sy-none">None</label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Functional Status Today</div>
-          <div class="fg">
-            <label class="fl">Overall Functional Impact:</label>
-            <div class="chips">
-              <input type="radio" name="funci" id="fi-n" value="None"><label for="fi-n">None</label>
-              <input type="radio" name="funci" id="fi-m" value="Mild"><label for="fi-m">Mild</label>
-              <input type="radio" name="funci" id="fi-mo" value="Moderate"><label for="fi-mo">Moderate</label>
-              <input type="radio" name="funci" id="fi-s" value="Severe"><label for="fi-s">Severe</label>
-            </div>
-          </div>
-          <div class="fg">
-            <label class="fl">Movement / ROM Today:</label>
-            <div class="chips">
-              <input type="radio" name="rom" id="rm-n" value="Normal"><label for="rm-n">Normal</label>
-              <input type="radio" name="rom" id="rm-sl" value="Slightly Limited"><label for="rm-sl">Slightly Limited</label>
-              <input type="radio" name="rom" id="rm-l" value="Limited"><label for="rm-l">Limited</label>
-            </div>
-          </div>
-          <div class="fg">
-            <label class="fl">Work / Daily Activities Today:</label>
-            <div class="chips">
-              <input type="radio" name="adl" id="ad-n" value="Normal"><label for="ad-n">Normal</label>
-              <input type="radio" name="adl" id="ad-s" value="Some Limitation"><label for="ad-s">Some Limitation</label>
-              <input type="radio" name="adl" id="ad-h" value="Difficult to Perform"><label for="ad-h">Difficult</label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ WEIGHT LOSS SUBJECTIVE (only when WL selected AND no clinical services) ═══ -->
-      <div id="wl-subjective" style="display:none;">
-        <div class="card teal">
-          <div class="clabel teal">Weight Today</div>
-          <div class="field-row-2">
-            <div class="fg"><label class="fl">Current Weight (lbs)</label><input type="number" id="wl-weight" placeholder="e.g. 185" min="50" max="600" step="0.1"></div>
-            <div class="fg"><label class="fl">Goal Weight (lbs) <span style="font-weight:400;color:var(--ink-sm)">(optional)</span></label><input type="number" id="wl-goal-weight" placeholder="e.g. 165" min="50" max="600" step="0.1"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Progress Since Last Visit</div>
-          <div class="chips lg">
-            <input type="radio" name="wl-progress" id="wlp-g" value="Great"><label for="wlp-g">🎉 Great</label>
-            <input type="radio" name="wl-progress" id="wlp-o" value="On Track"><label for="wlp-o">👍 On Track</label>
-            <input type="radio" name="wl-progress" id="wlp-s" value="Struggling"><label for="wlp-s">😐 Struggling</label>
-            <input type="radio" name="wl-progress" id="wlp-f" value="First Visit"><label for="wlp-f">🆕 First Visit</label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Plan Compliance This Week</div>
-          <div class="fg">
-            <label class="fl">Nutrition Plan:</label>
-            <div class="chips">
-              <input type="radio" name="wl-nutr" id="wln-100" value="100%"><label for="wln-100">100%</label>
-              <input type="radio" name="wl-nutr" id="wln-75" value="75%+"><label for="wln-75">75%+</label>
-              <input type="radio" name="wl-nutr" id="wln-50" value="50%"><label for="wln-50">~50%</label>
-              <input type="radio" name="wl-nutr" id="wln-lt" value="<50%"><label for="wln-lt">&lt;50%</label>
-            </div>
-          </div>
-          <div class="fg">
-            <label class="fl">Exercise / Movement:</label>
-            <div class="chips">
-              <input type="radio" name="wl-exer" id="wle-daily" value="Daily"><label for="wle-daily">Daily</label>
-              <input type="radio" name="wl-exer" id="wle-3-5" value="3-5x/week"><label for="wle-3-5">3-5x/week</label>
-              <input type="radio" name="wl-exer" id="wle-1-2" value="1-2x/week"><label for="wle-1-2">1-2x/week</label>
-              <input type="radio" name="wl-exer" id="wle-none" value="None this week"><label for="wle-none">None</label>
-            </div>
-          </div>
-          <div class="fg">
-            <label class="fl">Water Intake:</label>
-            <div class="chips">
-              <input type="radio" name="wl-water" id="wlw-g" value="Meeting goal"><label for="wlw-g">Meeting goal</label>
-              <input type="radio" name="wl-water" id="wlw-c" value="Close"><label for="wlw-c">Close</label>
-              <input type="radio" name="wl-water" id="wlw-l" value="Low"><label for="wlw-l">Low</label>
-            </div>
-          </div>
-          <div class="fg">
-            <label class="fl">Sleep Quality:</label>
-            <div class="chips">
-              <input type="radio" name="wl-sleep" id="wls-g" value="Good"><label for="wls-g">Good</label>
-              <input type="radio" name="wl-sleep" id="wls-f" value="Fair"><label for="wls-f">Fair</label>
-              <input type="radio" name="wl-sleep" id="wls-p" value="Poor"><label for="wls-p">Poor</label>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="clabel">Biggest Struggle This Week <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(select all)</span></div>
-          <div class="chips">
-            <input type="checkbox" id="wls-crave" value="Cravings"><label for="wls-crave">Cravings</label>
-            <input type="checkbox" id="wls-time" value="Time / Prep"><label for="wls-time">Time / Prep</label>
-            <input type="checkbox" id="wls-social" value="Social eating"><label for="wls-social">Social eating</label>
-            <input type="checkbox" id="wls-stress" value="Stress eating"><label for="wls-stress">Stress eating</label>
-            <input type="checkbox" id="wls-energy" value="Low energy"><label for="wls-energy">Low energy</label>
-            <input type="checkbox" id="wls-plat" value="Plateau"><label for="wls-plat">Plateau</label>
-            <input type="checkbox" id="wls-none2" value="None this week"><label for="wls-none2">None this week</label>
-          </div>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
-        <button class="btn btn-green btn-full" style="flex:1;" onclick="goStep(3)">Next →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ STEP 3: FLAGS, CONSENT, SIGNATURE ═══ -->
-  <div class="step" id="step-3">
-    <div class="inner">
-      <h1>Almost done!</h1>
-      <p class="sec-desc">A few quick safety questions, then sign below.</p>
-      <div class="who">Checking in: <strong class="who-name">—</strong></div>
-      <div class="onetap-note" id="onetap-note">✓ Using your answers from last visit — just confirm the questions below and sign.</div>
-
-      <div class="card">
-        <div class="clabel">Since Your Last Visit</div>
-        <div class="fg">
-          <label class="fl">Any new injury or incident?</label>
-          <div class="chips">
-            <input type="radio" name="newinjury" id="ni-n" value="No" onclick="tog('injury-area',false)"><label for="ni-n">No</label>
-            <input type="radio" name="newinjury" id="ni-y" value="Yes" onclick="tog('injury-area',true)"><label for="ni-y">Yes</label>
-          </div>
-          <div id="injury-area" style="display:none;margin-top:10px;">
-            <input type="text" id="injury-txt" placeholder="Briefly describe what happened" maxlength="120">
-          </div>
-        </div>
-        <div class="fg" id="redflag-row">
-          <label class="fl" style="color:var(--red);">⚠ New or worsening numbness, weakness, or bowel/bladder changes?</label>
-          <div class="chips red">
-            <input type="radio" name="redflags" id="rf-n" value="No" onclick="toggleRF(false)"><label for="rf-n">No</label>
-            <input type="radio" name="redflags" id="rf-y" value="Yes" onclick="toggleRF(true)"><label for="rf-y">Yes</label>
-          </div>
-          <div class="rf-alert" id="rf-alert">
-            <strong>⚠️ Please Alert Staff Immediately</strong><br>
-            New neurological symptoms need urgent evaluation — let our front desk know right now.
-          </div>
-        </div>
-        <div class="fg">
-          <label class="fl">Any medication changes?</label>
-          <div class="chips">
-            <input type="radio" name="medchg" id="mc-n" value="No" onclick="tog('med-area',false)"><label for="mc-n">No</label>
-            <input type="radio" name="medchg" id="mc-y" value="Yes" onclick="tog('med-area',true)"><label for="mc-y">Yes</label>
-          </div>
-          <div id="med-area" style="display:none;margin-top:10px;">
-            <input type="text" id="med-txt" placeholder="List changes" maxlength="120">
-          </div>
-        </div>
-        <div class="fg">
-          <label class="fl">Any new health conditions?</label>
-          <div class="chips">
-            <input type="radio" name="newcond" id="nc-n" value="No" onclick="tog('cond-area',false)"><label for="nc-n">No</label>
-            <input type="radio" name="newcond" id="nc-y" value="Yes" onclick="tog('cond-area',true)"><label for="nc-y">Yes</label>
-          </div>
-          <div id="cond-area" style="display:none;margin-top:10px;">
-            <input type="text" id="cond-txt" placeholder="Describe" maxlength="120">
-          </div>
-        </div>
-      </div>
-
-      <div class="card" id="goals-card">
-        <div class="clabel">Goal for Today's Visit <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(optional)</span></div>
-        <div class="chips">
-          <input type="checkbox" id="g-rel" value="Pain Relief"><label for="g-rel">Pain Relief</label>
-          <input type="checkbox" id="g-mob" value="Mobility"><label for="g-mob">Mobility</label>
-          <input type="checkbox" id="g-perf" value="Performance"><label for="g-perf">Performance</label>
-          <input type="checkbox" id="g-maint" value="Maintenance/Wellness"><label for="g-maint">Maintenance</label>
-          <input type="checkbox" id="g-post" value="Posture"><label for="g-post">Posture</label>
-          <input type="checkbox" id="g-slp" value="Sleep Improvement"><label for="g-slp">Sleep</label>
-          <input type="checkbox" id="g-str" value="Stress Relief"><label for="g-str">Stress Relief</label>
-        </div>
-      </div>
-
-      <!-- Cross-sell / warm-lead capture -->
-      <div class="card gold">
-        <div class="clabel gold">Interested in Learning About Another Program? <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(optional)</span></div>
-        <p style="font-size:.82rem;color:var(--ink-sm);margin-bottom:10px;">Check anything you'd like info on — we'll have someone reach out (or you can ask today).</p>
-        <div class="chips gold" id="interests-chips">
-          <!-- populated dynamically to exclude services already selected -->
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="clabel">Anything Else for the Doctor? <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(optional)</span></div>
-        <textarea id="pt-notes" placeholder="Questions, concerns, or anything you'd like the doctor to know..." maxlength="240"></textarea>
-      </div>
-
-      <div class="card">
-        <div class="clabel">How Do You Like to Be Treated? <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(optional)</span></div>
-        <p style="font-size:.82rem;color:var(--ink-sm);margin-bottom:10px;">We'll keep this on file for every visit. Update it anytime.</p>
-        <textarea id="pt-prefs" placeholder="e.g., Activator on my neck, manual adjustments everywhere else. No drop table." maxlength="400"></textarea>
-      </div>
-
-      <div class="card">
-        <div class="clabel">Patient Attestation &amp; Consent</div>
-        <div class="consent-box">
-          <strong>Notice of Privacy Practices:</strong> By signing below you acknowledge receipt of this practice's Notice of Privacy Practices and consent to the use and disclosure of your protected health information as described therein.<br><br>
-          <strong>Informed Consent:</strong> I voluntarily consent to the services listed above (including chiropractic evaluation and treatment where applicable). I understand the nature, benefits, and risks of the care I am receiving, and that no guarantee of results has been made.<br><br>
-          <strong>Accuracy Attestation:</strong> I attest that the information I have provided in this check-in is true, accurate, and complete to the best of my knowledge.<br><br>
-          <span style="font-size:.78rem;color:var(--ink-sm);">Timestamp: <strong id="consent-ts">—</strong></span>
-        </div>
-        <label class="consent-check">
-          <input type="checkbox" id="consent-chk">
-          <span>I have read and agree. I consent to today's visit and authorize treatment as discussed with my provider.</span>
-        </label>
-        <div style="margin-top:14px;">
-          <div class="sig-wrap">
-            <div class="sig-bar">✍ Sign with finger or stylus <button onclick="clearSig()">Clear</button></div>
-            <canvas class="sig-canvas" id="pt-sig"></canvas>
-            <div class="sig-hint" id="pt-sigh">x ___________________________</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn btn-ghost" onclick="backFrom3()">← Back</button>
-        <button class="btn btn-green" style="flex:1;" id="submit-btn" onclick="submitCheckin()">Submit Check-In →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SUCCESS SCREEN -->
-  <div class="wait" id="wait-screen">
-    <div class="wait-icon">✓</div>
-    <div class="wait-title">Thank you, <span id="wait-name">there</span>!</div>
-    <div class="wait-sub">You're all checked in. Please have a seat — we'll be right with you.</div>
-    <div class="wait-pill" id="wait-pill">—</div>
-    <div class="wait-rf" id="wait-rf">⚠ Please let the front desk know about your new symptoms right away.</div>
-    <div class="countdown">Ready for the next patient in <strong id="countdown-num">20</strong>s</div>
-    <button class="reset-btn" onclick="resetToHome()">Start Next Patient →</button>
-  </div>
-
+  <div class="prog"><i id="prog"></i></div>
+  <div id="screen"></div>
+  <div class="err" id="err"></div>
+  <div class="nav" id="nav"></div>
 </div>
 
 <script>
-// ════════════════════════════════════════════════
-// CVC CHECK-IN v3 — kiosk
-// Nothing about patients is stored on this iPad. Every check-in goes straight to the
-// practice's Google Apps Script (covered by the Google Workspace BAA). The iPad only
-// remembers the script URL + kiosk key (⚙ Settings).
-// ════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+// CVC CHECK-IN v4 — iPad kiosk
+// Nothing about patients is stored on this iPad. Everything goes straight to the
+// practice's Google Apps Script (covered by the Google Workspace BAA).
+// ════════════════════════════════════════════════════════════════
 const CFG_KEY='cvc_checkin_cfg_v3';
+const IDLE_MS=4*60*1000;
+let cfg={}, FORMS=null, idleT=null;
 
-const SERVICE_META={
-  chiro:{name:'Chiropractic',icon:'🦴',pillClass:'chiro'},
-  sw:{name:'Shockwave',icon:'⚡',pillClass:'sw'},
-  wl:{name:'Weight Loss',icon:'⚖️',pillClass:'wl'},
-  np:{name:'NeuroPath',icon:'🧠',pillClass:'np'}
+const SERVICES=[
+  {k:'chiro',n:'Chiropractic',ic:'🦴',d:'Adjustment, spine & joint care'},
+  {k:'sw',n:'Shockwave',ic:'⚡',d:'ESWT soft-tissue therapy'},
+  {k:'np',n:'NeuroPath',ic:'🧠',d:'Peripheral nerve wellness'},
+  {k:'wl',n:'Weight Loss',ic:'⚖️',d:'Nutrition & body composition'},
+  {k:'mt',n:'Massage',ic:'💆',d:'Therapeutic massage'}
+];
+const REGIONS=['Neck','Mid-Back','Low Back','SI / Pelvis','Shoulder','Elbow','Wrist / Hand','Hip','Knee','Ankle / Foot','Feet / Hands (Neuropathy)','Headache / TMJ','Other'];
+const SIDED=['Shoulder','Elbow','Wrist / Hand','Hip','Knee','Ankle / Foot','SI / Pelvis'];
+const CHARACTER=['Sharp','Dull / Aching','Burning','Throbbing','Stabbing','Tingling / Pins & Needles','Numbness','Weakness','Stiffness','Radiating Down Arm / Leg'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const STATES=['TX','AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','UT','VT','VA','WA','WV','WI','WY','DC'];
+
+// ── Outcome measures (wording matches OM-2…OM-5) ──
+const OM={
+  ndi:{name:'Neck Disability Index',short:'NDI',intro:'Select the ONE statement in each section that best describes your situation today.',type:'stmt',
+    items:[
+      ['Pain Intensity',['I have no pain at the moment','The pain is very mild at the moment','The pain is moderate at the moment','The pain is fairly severe at the moment','The pain is very severe at the moment','The pain is the worst imaginable at the moment']],
+      ['Personal Care',['I can look after myself normally without causing extra pain','I can look after myself normally but it causes extra pain','It is painful to look after myself and I am slow and careful','I need some help but manage most of my personal care','I need help every day in most aspects of self-care','I do not get dressed, I wash with difficulty and stay in bed']],
+      ['Lifting',['I can lift heavy weights without extra pain','I can lift heavy weights but it gives extra pain','Pain prevents me from lifting heavy weights off the floor, but I can manage if conveniently positioned','Pain prevents me from lifting heavy weights, but I can manage light to medium weights','I can only lift very light weights','I cannot lift or carry anything at all']],
+      ['Reading',['I can read as much as I want with no neck pain','I can read as much as I want with slight neck pain','I can read as much as I want with moderate neck pain','I cannot read as much as I want because of moderate neck pain','I can hardly read at all because of severe neck pain','I cannot read at all']],
+      ['Headaches',['I have no headaches at all','I have slight headaches that come infrequently','I have moderate headaches that come infrequently','I have moderate headaches that come frequently','I have severe headaches that come frequently','I have headaches almost all the time']],
+      ['Concentration',['I can concentrate fully when I want with no difficulty','I can concentrate fully when I want with slight difficulty','I have a fair degree of difficulty concentrating when I want','I have a lot of difficulty concentrating when I want','I have a great deal of difficulty concentrating when I want','I cannot concentrate at all']],
+      ['Work',['I can do as much work as I want to','I can do my usual work but no more','I can do most of my usual work but no more','I cannot do my usual work','I can hardly do any work at all','I cannot do any work at all']],
+      ['Driving',['I can drive my car without any neck pain','I can drive my car as long as I want with slight neck pain','I can drive my car as long as I want with moderate neck pain','I cannot drive my car as long as I want because of moderate neck pain','I can hardly drive at all because of severe neck pain','I cannot drive my car at all']],
+      ['Sleeping',['I have no trouble sleeping','My sleep is slightly disturbed (less than 1 hour sleepless)','My sleep is mildly disturbed (1-2 hours sleepless)','My sleep is moderately disturbed (2-3 hours sleepless)','My sleep is greatly disturbed (3-5 hours sleepless)','My sleep is completely disturbed (5-7 hours sleepless)']],
+      ['Recreation',['I am able to engage in all my recreation activities with no neck pain','I am able to engage in all my recreation activities with some neck pain','I am able to engage in most but not all of my usual recreation activities','I am able to engage in a few of my usual recreation activities','I can hardly do any recreation activities','I cannot do any recreation activities at all']]
+    ]},
+  odi:{name:'Oswestry Disability Index',short:'ODI',intro:'Select the ONE statement in each section that best describes your situation today.',type:'stmt',
+    items:[
+      ['Pain Intensity',['I have no pain at the moment','The pain is very mild at the moment','The pain is moderate at the moment','The pain is fairly severe at the moment','The pain is very severe at the moment','The pain is the worst imaginable at the moment']],
+      ['Personal Care (washing, dressing, etc.)',['I can look after myself normally without causing extra pain','I can look after myself normally but it causes extra pain','It is painful to look after myself and I am slow and careful','I need some help but manage most of my personal care','I need help every day in most aspects of self-care','I do not get dressed, wash with difficulty, and stay in bed']],
+      ['Lifting',['I can lift heavy weights without extra pain','I can lift heavy weights but it gives extra pain','Pain prevents me from lifting heavy weights off the floor, but I can manage if conveniently positioned (e.g., on a table)','Pain prevents me from lifting heavy weights, but I can manage light to medium weights','I can only lift very light weights','I cannot lift or carry anything']],
+      ['Walking',['Pain does not prevent me walking any distance','Pain prevents me walking more than 1 mile','Pain prevents me walking more than 1/4 mile','Pain prevents me walking more than 100 yards','I can only walk using a stick or crutches','I am in bed most of the time']],
+      ['Sitting',['I can sit in any chair as long as I like','I can only sit in my favorite chair as long as I like','Pain prevents me from sitting more than 1 hour','Pain prevents me from sitting more than 1/2 hour','Pain prevents me from sitting more than 10 minutes','Pain prevents me from sitting at all']],
+      ['Standing',['I can stand as long as I want without extra pain','I can stand as long as I want but it gives extra pain','Pain prevents me from standing more than 1 hour','Pain prevents me from standing more than 1/2 hour','Pain prevents me from standing more than 10 minutes','Pain prevents me from standing at all']],
+      ['Sleeping',['My sleep is never disturbed by pain','My sleep is occasionally disturbed by pain','Because of pain I have less than 6 hours sleep','Because of pain I have less than 4 hours sleep','Because of pain I have less than 2 hours sleep','Pain prevents me from sleeping at all']],
+      ['Sex Life (if applicable)',['My sex life is normal and causes no extra pain','My sex life is normal but causes some extra pain','My sex life is nearly normal but is very painful','My sex life is severely restricted by pain','My sex life is nearly absent because of pain','Pain prevents any sex life at all'],true],
+      ['Social Life',['My social life is normal and causes no extra pain','My social life is normal but increases my pain','Pain has no significant effect on my social life apart from limiting more energetic activities','Pain has restricted my social life and I do not go out as often','Pain has restricted my social life to my home','I have no social life because of pain']],
+      ['Traveling',['I can travel anywhere without pain','I can travel anywhere but it gives me extra pain','Pain is bad but I manage journeys over 2 hours','Pain restricts me to journeys of less than 1 hour','Pain restricts me to short necessary journeys under 30 minutes','Pain prevents me from traveling except to receive treatment']]
+    ]},
+  qdash:{name:'QuickDASH',short:'QuickDASH',intro:'Rate your ability in the PAST WEEK, based on your condition, regardless of how you perform the task.',type:'scale',
+    items:[
+      ['Open a tight or new jar','A'],['Do heavy household chores (e.g., wash walls, floors)','A'],['Carry a shopping bag or briefcase','A'],['Wash your back','A'],['Use a knife to cut food','A'],
+      ['Recreational activities that take some force/impact through your arm, shoulder, or hand','A'],
+      ['To what extent did your problem interfere with normal social activities with family, friends, or groups?','I'],
+      ['Were you limited in your work or other daily activities as a result of your arm, shoulder, or hand problem?','W'],
+      ['Arm, shoulder, or hand pain','S'],['Tingling (pins and needles) in your arm, shoulder, or hand','S'],
+      ['During the past week, how much difficulty have you had sleeping because of pain in your arm, shoulder, or hand?','A']
+    ],
+    scales:{A:['None','Mild','Moderate','Severe','Unable'],I:['Not at all','Slightly','Moderately','Quite a bit','Extremely'],W:['Not limited','Slightly','Moderately','Very','Unable'],S:['None','Mild','Moderate','Severe','Extreme']}},
+  lefs:{name:'Lower Extremity Functional Scale',short:'LEFS',intro:'For each activity, how much difficulty does your problem cause TODAY?',type:'lefs',
+    items:['Any of your usual work, housework, or school activities','Your usual hobbies, recreational or sporting activities','Getting into or out of the bath','Walking between rooms','Putting on your shoes or socks','Squatting','Lifting an object, like a bag of groceries, from the floor','Performing light activities around your home','Performing heavy activities around your home','Getting into or out of a car','Walking 2 blocks','Walking a mile','Going up or down 10 stairs (about 1 flight of stairs)','Standing for 1 hour','Sitting for 1 hour','Running on even ground','Running on uneven ground','Making sharp turns while running fast','Hopping','Rolling over in bed']}
 };
+const LEFS_OPTS=[[4,'No difficulty'],[3,'A little'],[2,'Moderate'],[1,'Quite a bit'],[0,'Extreme / Unable']];
 
-function blankState(){return{
-  services:[],
-  patient:{patientId:'',firstName:'',lastName:'',dob:''},
-  carePrefs:'',isReturning:false,last:null,
-  overall:'',pain:0,regions:[],otherReg:'',symptoms:[],funcImpact:'',rom:'',adl:'',
-  wlWeight:'',wlGoalWeight:'',wlProgress:'',wlNutrition:'',wlExercise:'',wlWater:'',wlSleep:'',wlStruggles:[],
-  newInjury:'',injuryTxt:'',redFlags:'',medChg:'',medTxt:'',newCond:'',condTxt:'',
-  goals:[],interests:[],ptNotes:'',isOneTap:false
+// ── STATE ──
+function blank(){return{
+  mode:'',idMode:false,cur:'welcome',
+  pinEntry:'',pin1:'',pin2:'',pinStage:1,newPin:'',
+  patient:{patientId:'',firstName:'',lastName:'',dob:''},dob:{m:'',d:'',y:''},
+  found:null,last:null,prefsOnFile:false,
+  services:[],isOneTap:false,
+  prefs:{experience:'',neck:'',back:'',audible:'',pressure:'',avoid:[],avoidOther:'',notes:''},
+  sub:{overall:'',regions:[],otherReg:'',symptoms:[],funcImpact:'',rom:'',adl:'',vas:{worst:'',best:'',avg:''},
+       newInjury:'',injuryTxt:'',redFlags:'',medChg:'',medTxt:'',newCond:'',condTxt:'',goals:[],interests:[],ptNotes:'',
+       massage:{focus:[],pressure:'',avoid:[],notes:''},
+       wlWeight:'',wlGoalWeight:'',wlProgress:'',wlNutrition:'',wlExercise:'',wlWater:'',wlSleep:'',wlStruggles:[]},
+  ix:{mi:'',sex:'',marital:'',language:'English',address:'',apt:'',city:'',state:'TX',zip:'',phone:'',email:'',contactPref:[],voicemail:'',
+      emName:'',emRel:'',emPhone:'',employer:'',occupation:'',workPhone:'',empStatus:'',heardFrom:[],referredBy:'',
+      cc:{describe:'',onset:'',mechanism:'',trend:'',better:[],worse:[],impact:''},
+      medHx:[],medOther:'',redFlagScreen:{},surgeries:'',injuries:'',meds:'',allergiesDrug:'',allergiesEnv:'',
+      exercise:'',tobacco:'',alcohol:'',sleep:'',caffeine:'',water:'',occDemands:[],familyHx:[],careGoals:'',comm:[],authorized:'',
+      insurance:{use:'',carrier:'',other:'',memberId:'',group:'',plan:'',carrierPhone:'',isHolder:'',relation:'',holderName:'',holderDob:'',holderEmployer:'',secCarrier:'',secMember:'',secGroup:''}},
+  om:{ndi:[],odi:[],qdash:[],lefs:[]},
+  forms:{history:false,hipaa:false,policies:[false,false,false,false,false],policiesAck:false,consentAcks:[false,false,false,false,false,false,false],consent:false,insuranceAcks:[false,false,false,false]},
+  attest:false
 };}
-let S=blankState();
-let cfg={};
+let S=blank();
 
-function hasClinical(){return S.services.some(s=>['chiro','sw','np'].includes(s));}
-function hasOnlyWL(){return S.services.length===1&&S.services[0]==='wl';}
+// ── PATH BINDING ──
+function getP(path){return path.split('.').reduce((o,k)=>o==null?o:o[k],S);}
+function setP(path,val){const ks=path.split('.');const last=ks.pop();const o=ks.reduce((o,k)=>o[k],S);o[last]=val;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const has=k=>S.services.includes(k);
+const clinical=()=>S.services.some(k=>['chiro','sw','np'].includes(k));
 
-// ────────────────────────────────────────────────
-// INIT
-// ────────────────────────────────────────────────
-window.addEventListener('load',()=>{
-  // One-time cleanup: the old version kept patient history + Google tokens on the iPad. Wipe them.
-  ['cvc_checkin_local_v2','drive_token','drive_token_expiry','drive_client_id','cvc_checkin_cfg_v2'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
-  loadCfg();
-  document.getElementById('consent-ts').textContent=new Date().toLocaleString();
-  setupSig();
-  if(!cfg.url||!cfg.key)setTimeout(openSettings,400);
+// ── COMPONENTS ──
+function chips(path,opts,multi,cls){
+  const v=getP(path);
+  return `<div class="chips${cls?' '+cls:''}">${opts.map(o=>{const val=Array.isArray(o)?o[0]:o,lab=Array.isArray(o)?o[1]:o;
+    const on=multi?(v||[]).includes(val):v===val;
+    return `<span class="chip${on?' on':''}${(val==='Yes'&&cls==='yn')?' y':''}" data-chip="${esc(path)}" data-val="${esc(val)}" data-multi="${multi?1:''}">${esc(lab)}</span>`;}).join('')}</div>`;
+}
+const yn=(path,na)=>chips(path,na?['Yes','No','N/A']:['Yes','No'],false,'yn');
+function inp(path,label,ph,type,extra){return `<div class="f">${label?`<label>${esc(label)}</label>`:''}<input type="${type||'text'}" data-bind="${path}" value="${esc(getP(path))}" placeholder="${esc(ph||'')}" ${extra||''}></div>`;}
+function sel(path,label,opts,ph){const v=getP(path);return `<div class="f">${label?`<label>${esc(label)}</label>`:''}<select data-bind="${path}"><option value="">${esc(ph||'Select…')}</option>${opts.map(o=>{const val=Array.isArray(o)?o[0]:o,lab=Array.isArray(o)?o[1]:o;return `<option value="${esc(val)}"${String(v)===String(val)?' selected':''}>${esc(lab)}</option>`;}).join('')}</select></div>`;}
+function area(path,label,ph){return `<div class="f">${label?`<label>${esc(label)}</label>`:''}<textarea data-bind="${path}" placeholder="${esc(ph||'')}">${esc(getP(path))}</textarea></div>`;}
+function chk(path,text){return `<label class="check"><input type="checkbox" data-bind="${path}" ${getP(path)?'checked':''}><span>${esc(text)}</span></label>`;}
+function dobSel(){
+  const yNow=new Date().getFullYear();const ys=[];for(let y=yNow;y>=1920;y--)ys.push(y);
+  const ds=[];for(let d=1;d<=31;d++)ds.push(d);
+  return `<div class="grid3">${sel('dob.m','Month',MONTHS.map((m,i)=>[i+1,m]),'Month')}${sel('dob.d','Day',ds,'Day')}${sel('dob.y','Year',ys,'Year')}</div>`;
+}
+function readDob(){
+  const m=+S.dob.m,d=+S.dob.d,y=+S.dob.y;if(!m||!d||!y)return '';
+  const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return '';
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function keypad(target){
+  return `<div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-key="${n}" data-target="${target}">${n}</button>`).join('')}
+    <button class="key sm" data-key="clear" data-target="${target}">Clear</button><button class="key" data-key="0" data-target="${target}">0</button><button class="key sm" data-key="back" data-target="${target}">⌫</button></div>`;
+}
+function dots(n,id){return `<div class="pindots" id="${id||'dots'}">${[0,1,2,3].map(i=>`<i class="${i<n?'f':''}"></i>`).join('')}</div>`;}
+
+// ── EVENT DELEGATION ──
+document.addEventListener('click',e=>{
+  bumpIdle();
+  const c=e.target.closest('[data-chip]');
+  if(c){
+    const path=c.dataset.chip,val=c.dataset.val,multi=!!c.dataset.multi;
+    if(multi){let a=(getP(path)||[]).slice();const i=a.indexOf(val);
+      if(i>-1)a.splice(i,1);else{ if(val==='Nothing'||val==='None'||val==='No Pain Today')a=[]; else a=a.filter(x=>x!=='Nothing'&&x!=='None'&&x!=='No Pain Today'); a.push(val);} setP(path,a);}
+    else setP(path,getP(path)===val&&path.indexOf('om.')!==0?'':val);
+    onChange(path);render(true);return;
+  }
+  const k=e.target.closest('[data-key]');
+  if(k){keyPress(k.dataset.target,k.dataset.key);return;}
+});
+document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset.bind;if(!b)return;bumpIdle();setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);onChange(b);});
+document.addEventListener('change',e=>{const b=e.target.dataset&&e.target.dataset.bind;if(!b)return;setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);onChange(b);if(e.target.tagName==='SELECT'||e.target.type==='checkbox')render(true);});
+
+function onChange(path){if(path.indexOf('prefs.')===0)S.prefsDirty=true;}
+// regions use objects; chips() needs names
+function regionChips(){
+  const names=S.sub.regions.map(r=>r.name);
+  return `<div class="chips">${REGIONS.concat(['No Pain Today']).map(n=>`<span class="chip${(n==='No Pain Today'?S.noPain:names.includes(n))?' on':''}" data-region="${esc(n)}">${esc(n)}</span>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-region]');if(!r)return;
+  const n=r.dataset.region;let regs=S.sub.regions.slice();
+  if(n==='No Pain Today'){regs=[];S.noPain=!S.noPain;}
+  else{S.noPain=false;const i=regs.findIndex(x=>x.name===n);if(i>-1)regs.splice(i,1);else regs.push({name:n,side:'',pain:''});}
+  S.sub.regions=regs;render(true);
+});
+document.addEventListener('click',e=>{
+  const p=e.target.closest('[data-rpain]');if(p){const r=S.sub.regions[+p.dataset.idx];r.pain=+p.dataset.rpain;render(true);return;}
+  const s=e.target.closest('[data-rside]');if(s){const r=S.sub.regions[+s.dataset.idx];r.side=r.side===s.dataset.rside?'':s.dataset.rside;render(true);}
 });
 
-function loadCfg(){
-  try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}
-  setConnUI(cfg.url&&cfg.key?'idle':'off');
-}
-function openSettings(){
-  document.getElementById('settings-modal').classList.add('open');
-  document.getElementById('cfg-url').value=cfg.url||'';
-  document.getElementById('cfg-key').value=cfg.key||'';
-  document.getElementById('cfg-status').textContent='';
-}
-function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
-async function saveSettings(){
-  const url=document.getElementById('cfg-url').value.trim();
-  const key=document.getElementById('cfg-key').value.trim();
-  const st=document.getElementById('cfg-status');
-  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[^\/]+\/exec$/.test(url)){st.className='cfg-status err';st.textContent='That should be the Apps Script web-app URL ending in /exec';return;}
-  st.className='cfg-status';st.textContent='Testing connection…';
-  try{
-    const r=await api('ping',{},{url,key});
-    cfg={url,key};
-    try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(e){}
-    st.className='cfg-status ok';st.textContent='✓ Connected ('+r.role+'). Saved.';
-    setConnUI('ok');
-    setTimeout(closeSettings,900);
-  }catch(e){st.className='cfg-status err';st.textContent='✗ '+e.message;}
-}
-function setConnUI(state){
-  const el=document.getElementById('conn-dot');if(!el)return;
-  el.className='conn-dot '+state;
-  el.title={ok:'Connected',idle:'Configured',off:'Not set up — tap ⚙',err:'Connection problem'}[state]||'';
-}
-
-// All traffic → Apps Script. text/plain avoids a CORS preflight.
-async function api(action,payload,override){
-  const c=override||cfg;
-  if(!c.url||!c.key)throw new Error('Check-in is not set up yet — please let the front desk know.');
-  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),30000);
-  let res;
-  try{
-    res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:c.key,...payload}),signal:ctrl.signal,redirect:'follow'});
-  }catch(e){setConnUI('err');throw new Error(e.name==='AbortError'?'The connection timed out. Please try again.':'Can\'t reach the server — check the Wi-Fi and try again.');}
-  finally{clearTimeout(t);}
-  let data;
-  try{data=await res.json();}catch(e){setConnUI('err');throw new Error('Unexpected response from server.');}
-  if(!data.ok){throw new Error(data.error||'Something went wrong.');}
-  setConnUI('ok');
-  return data;
-}
-
-// ────────────────────────────────────────────────
-// SERVICE SELECTION
-// ────────────────────────────────────────────────
-function toggleSvc(svc){
-  const card=document.getElementById('svc-'+svc);
-  const idx=S.services.indexOf(svc);
-  if(idx===-1){S.services.push(svc);card.classList.add('sel');}
-  else{S.services.splice(idx,1);card.classList.remove('sel');}
-  updateSvcUI();
-}
-function updateSvcUI(){
-  const n=S.services.length;
-  const pill=document.getElementById('svc-count-pill');
-  document.getElementById('svc-count-text').textContent=n===1?'1 service selected':`${n} services selected`;
-  pill.classList.toggle('show',n>0);
-  document.getElementById('svc-continue-btn').disabled=n===0;
-  document.getElementById('svc-pills-container').innerHTML=S.services.map(s=>`<span class="svc-pill ${SERVICE_META[s].pillClass}">${SERVICE_META[s].icon} ${SERVICE_META[s].name}</span>`).join('');
-}
-
-// ────────────────────────────────────────────────
-// FIND RECORD (name + DOB, exact match only)
-// ────────────────────────────────────────────────
-function readDob(){
-  const m=document.getElementById('dob-m').value.trim(),d=document.getElementById('dob-d').value.trim(),y=document.getElementById('dob-y').value.trim();
-  const mm=parseInt(m,10),dd=parseInt(d,10),yy=parseInt(y,10);
-  if(!(mm>=1&&mm<=12&&dd>=1&&dd<=31&&yy>=1900&&yy<=new Date().getFullYear()))return '';
-  const dt=new Date(yy,mm-1,dd);
-  if(dt.getMonth()!==mm-1)return '';
-  return `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
-}
-function dobJump(el,next,len){if(el.value.length>=len&&next)document.getElementById(next).focus();}
-function readIdentity(){
-  const first=document.getElementById('lk-first').value.trim();
-  const last=document.getElementById('lk-last').value.trim();
-  const dob=readDob();
-  if(!first||!last){alert('Please enter your first and last name.');return null;}
-  if(!dob){alert('Please enter your date of birth as MM / DD / YYYY.');return null;}
-  return{first,last,dob};
-}
-
-async function findMe(){
-  const id=readIdentity();if(!id)return;
-  const btn=document.getElementById('find-btn');const res=document.getElementById('lookup-results');
-  btn.disabled=true;btn.textContent='Looking you up…';res.innerHTML='';
-  document.getElementById('returning-card').style.display='none';
-  try{
-    const r=await api('lookup',{firstName:id.first,lastName:id.last,dob:id.dob});
-    S.patient={patientId:r.found?r.patientId:'',firstName:id.first,lastName:id.last,dob:id.dob};
-    if(r.found){
-      S.isReturning=true;S.last=r.last;S.carePrefs=r.carePrefs||'';
-      showReturning(r);
-    }else{
-      S.isReturning=false;S.last=null;S.carePrefs='';
-      res.innerHTML=`<div class="nf-box"><strong>We didn't find a match.</strong><br>Double-check the spelling and birthday — or if this is your first visit with us, continue below.</div>
-        <button class="btn btn-green btn-full" style="margin-top:12px;" onclick="startNew()">This is my first visit →</button>`;
-    }
-  }catch(e){res.innerHTML=`<div class="nf-box err">${esc(e.message)}</div>`;}
-  finally{btn.disabled=false;btn.textContent='Find Me →';}
-}
-
-function showReturning(r){
-  const L=r.last;
-  document.getElementById('welcome-back').textContent='Welcome back, '+r.firstName+'!';
-  document.getElementById('last-visit-summary').innerHTML=L?`<div class="lv">
-    <div class="prow"><span class="pkey">Last visit</span>${esc(L.dos)}</div>
-    <div class="prow"><span class="pkey">Pain</span>${esc(L.pain)}/10</div>
-    <div class="prow"><span class="pkey">Area(s)</span>${esc((L.regions||[]).join(', ')||'—')}</div>
-    <div class="prow"><span class="pkey">Felt like</span>${esc((L.symptoms||[]).join(', ')||'—')}</div>
-  </div>`:'<p class="sec-desc" style="margin:0;">We have your record — let\'s get you checked in.</p>';
-  // One-tap only makes sense with a prior clinical visit
-  document.getElementById('onetap-btn').style.display=(L&&!hasOnlyWL()&&(L.regions||[]).length)?'':'none';
-  document.getElementById('returning-card').style.display='block';
-  document.getElementById('returning-card').scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-function startNew(){S.isOneTap=false;prefillPrefs();goStep(2);const f=document.getElementById('ov-f');if(f)f.checked=true;}
-function continueWithUpdates(){S.isOneTap=false;if(S.last)prefillFromLast(S.last);prefillPrefs();goStep(2);}
-
-function oneTap(){
-  const L=S.last;if(!L)return;
-  Object.assign(S,{isOneTap:true,overall:'Same',pain:parseInt(L.pain)||0,regions:L.regions||[],otherReg:L.otherReg||'',
-    symptoms:L.symptoms||[],funcImpact:L.funcImpact||'',rom:L.rom||'',adl:L.adl||'',goals:L.goals||[]});
-  prefillPrefs();
-  goStep(3);
-  // No-change visit: safety answers still need a tap from the patient (don't pre-answer red flags)
-}
-
-function prefillFromLast(L){
-  setPain(parseInt(L.pain)||0);
-  document.querySelectorAll('#step-2 [id^="r-"]').forEach(cb=>{cb.checked=(L.regions||[]).includes(cb.value);});
-  document.querySelectorAll('#step-2 [id^="sy-"]').forEach(cb=>{cb.checked=(L.symptoms||[]).includes(cb.value);});
-  if(L.otherReg){document.getElementById('other-reg-txt').value=L.otherReg;}
-  if((L.regions||[]).includes('Other'))document.getElementById('other-reg-area').style.display='block';
-  [['rom',L.rom],['adl',L.adl],['funci',L.funcImpact]].forEach(([n,v])=>{if(v){const el=document.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true;}});
-  if(L.wlGoalWeight)document.getElementById('wl-goal-weight').value=L.wlGoalWeight;
-}
-function prefillPrefs(){document.getElementById('pt-prefs').value=S.carePrefs||'';}
-
-// ────────────────────────────────────────────────
-// STEP NAVIGATION
-// ────────────────────────────────────────────────
-function goStep(n){
-  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
-  document.getElementById('wait-screen').classList.remove('on');
-  document.getElementById('step-'+n).classList.add('active');
-  for(let i=0;i<=3;i++){const ps=document.getElementById('ps'+i);ps.className='ps '+(i<n?'done':i===n?'active':'');}
-  document.getElementById('phase-lbl').textContent={0:'Select Service',1:'Find Your Record',2:'How You\'re Feeling',3:'Sign & Submit'}[n]||'';
-  const nm=`${S.patient.firstName} ${S.patient.lastName}`.trim();
-  document.querySelectorAll('.who-name').forEach(el=>el.textContent=nm||'—');
-  if(n===2)configureStep2ForServices();
-  if(n===3){configureInterestsChips();document.getElementById('onetap-note').style.display=S.isOneTap?'block':'none';setTimeout(setupSig,60);}
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function configureStep2ForServices(){
-  const clinicalDiv=document.getElementById('clinical-subjective'),wlDiv=document.getElementById('wl-subjective');
-  const title=document.getElementById('step2-title'),desc=document.getElementById('step2-desc');
-  if(hasOnlyWL()){
-    clinicalDiv.style.display='none';wlDiv.style.display='block';
-    title.textContent='How are you doing this week?';
-    desc.textContent='Quick check-in on your progress, nutrition, and how you\'re feeling.';
-  }else{
-    clinicalDiv.style.display='block';wlDiv.style.display=S.services.includes('wl')?'block':'none';
-    title.textContent='How are you feeling?';
-    desc.textContent='Tap your answers — most patients finish in under 60 seconds.';
+// ── KEYPAD ──
+function keyPress(target,key){
+  let v=S[target]||'';
+  if(key==='clear')v='';else if(key==='back')v=v.slice(0,-1);else if(v.length<4)v+=key;
+  S[target]=v;render(true);
+  if(v.length===4){
+    if(target==='pinEntry')setTimeout(findByPin,150);
+    if(target==='pin1'){setTimeout(()=>{S.pinStage=2;render(true);},180);}
+    if(target==='pin2')setTimeout(confirmPin,150);
   }
 }
 
-function configureInterestsChips(){
-  const all=[
-    {id:'int-chiro',val:'Chiropractic',svc:'chiro'},{id:'int-sw',val:'Shockwave Therapy',svc:'sw'},
-    {id:'int-np',val:'NeuroPath (Neuropathy)',svc:'np'},{id:'int-wl',val:'Weight Loss',svc:'wl'},
-    {id:'int-mt',val:'Massage Therapy',svc:'mt'},{id:'int-mem',val:'Membership Plans',svc:'mem'}
-  ];
-  const keep=[...document.querySelectorAll('#interests-chips input:checked')].map(c=>c.id);
-  document.getElementById('interests-chips').innerHTML=all.filter(o=>!S.services.includes(o.svc))
-    .map(o=>`<input type="checkbox" id="${o.id}" value="${o.val}"${keep.includes(o.id)?' checked':''}><label for="${o.id}">${o.val}</label>`).join('');
-  document.getElementById('redflag-row').style.display=hasOnlyWL()?'none':'block';
+// ── FLOW ──
+function needsPrefs(){return has('chiro')&&(S.mode==='new'||!S.prefsOnFile);}
+function omList(){
+  const n=S.sub.regions.map(r=>r.name),l=[];
+  if(n.some(x=>x==='Neck'||x==='Headache / TMJ'))l.push('ndi');
+  if(n.some(x=>['Low Back','SI / Pelvis','Mid-Back'].includes(x)))l.push('odi');
+  if(n.some(x=>['Shoulder','Elbow','Wrist / Hand'].includes(x)))l.push('qdash');
+  if(n.some(x=>['Hip','Knee','Ankle / Foot'].includes(x)))l.push('lefs');
+  return l;
+}
+function flow(){
+  const f=['welcome'];
+  if(S.mode==='est'){f.push(S.idMode?'identify':'pin');if(S.idMode)f.push('createPin');}
+  if(S.mode==='new')f.push('identify','createPin');
+  if(!S.mode)return f;
+  f.push('services');
+  if(S.mode==='new'){
+    f.push('npInfo');
+    if(clinical())f.push('complaint');
+    f.push('npHistory');
+    if(clinical())omList().forEach(k=>f.push('om_'+k));
+    if(needsPrefs())f.push('prefs');
+    if(has('mt'))f.push('massage');
+    if(has('wl'))f.push('wl');
+    f.push('hipaa','policies','consent','insurance','sign','done');
+  }else{
+    if(needsPrefs())f.push('prefs');
+    if(S.last&&(clinical()||has('mt')))f.push('returning');
+    if(!S.isOneTap){if(clinical())f.push('complaint');if(has('mt'))f.push('massage');}
+    if(has('wl'))f.push('wl');
+    f.push('safety','sign','done');
+  }
+  return f;
+}
+function go(id){S.cur=id;hideErr();render();window.scrollTo({top:0,behavior:'smooth'});}
+async function next(){
+  hideErr();
+  const v=VALIDATE[S.cur];
+  const btn=document.getElementById('nextbtn');
+  try{
+    if(btn){btn.disabled=true;}
+    const msg=v?await v():'';
+    if(msg){showErr(msg);return;}
+    const f=flow();const i=f.indexOf(S.cur);
+    if(S._jump){const j=S._jump;S._jump=null;go(j);return;}
+    go(f[i+1]);
+  }catch(e){showErr(e.message);}
+  finally{if(btn)btn.disabled=false;}
+}
+function back(){const f=flow();const i=f.indexOf(S.cur);if(i<=0)return;let p=f[i-1];if(p==='createPin'&&S.cur==='services')p='identify';if(p==='pin'||p==='identify'){S.pinEntry='';S.pin1='';S.pin2='';S.pinStage=1;}go(p);}
+function showErr(m){const e=document.getElementById('err');e.textContent=m;e.classList.add('on');e.scrollIntoView({behavior:'smooth',block:'center'});}
+function hideErr(){document.getElementById('err').classList.remove('on');}
+
+// ── RENDER ──
+function render(keepScroll){
+  const y=window.scrollY;
+  const f=flow();const i=Math.max(0,f.indexOf(S.cur));
+  document.getElementById('prog').style.width=(S.cur==='welcome'?0:Math.round(i/(f.length-1)*100))+'%';
+  const scr=SCREENS[S.cur];
+  document.getElementById('screen').innerHTML=`<div class="screen"${keepScroll?' style="animation:none"':''}>${scr.html()}</div>`;
+  const nav=scr.nav===false?'':`${i>0&&S.cur!=='done'?'<button class="btn btn-ghost" onclick="back()">← Back</button>':''}<button class="btn btn-go" id="nextbtn" onclick="next()">${scr.nextLabel||'Next →'}</button>`;
+  document.getElementById('nav').innerHTML=nav;
+  if(scr.after)scr.after();
+  if(keepScroll)window.scrollTo(0,y);
 }
 
-function backFrom3(){if(S.isOneTap){S.isOneTap=false;goStep(1);}else goStep(2);}
-function tog(id,show){document.getElementById(id).style.display=show?'block':'none';}
-function toggleRF(show){document.getElementById('rf-alert').className='rf-alert'+(show?' show':'');}
-function regNone(cb){if(cb.checked)document.querySelectorAll('#step-2 [id^="r-"]:not(#r-none)').forEach(c=>c.checked=false);}
-function regOther(cb){document.getElementById('other-reg-area').style.display=cb.checked?'block':'none';}
-function sympNone(cb){if(cb.checked)document.querySelectorAll('#step-2 [id^="sy-"]:not(#sy-none)').forEach(c=>c.checked=false);}
-function updatePain(v){
-  const n=parseInt(v);const pv=document.getElementById('pain-val');
-  pv.textContent=n;pv.className='pain-val'+(n>=7?' hi':'');
-  document.getElementById('pain-slider').style.setProperty('--pct',(n/10*100)+'%');
-  document.querySelectorAll('.pq button').forEach(btn=>{btn.classList.toggle('sel',parseInt(btn.textContent)===n);});
-  S.pain=n;
-}
-function setPain(v){document.getElementById('pain-slider').value=v;updatePain(v);}
+// ════════════════════ SCREENS ════════════════════
+const SCREENS={
+welcome:{nav:false,html:()=>`
+  <div style="padding-top:30px"></div>
+  <h1 class="center" style="font-size:3rem">Welcome</h1>
+  <p class="lead center">Are you here as a new patient or an established patient?</p>
+  <div class="big2">
+    <div class="bigbtn" onclick="startMode('new')"><div class="ic">👋</div><div class="t">I'm a New Patient</div><div class="s">First visit with us</div></div>
+    <div class="bigbtn primary" onclick="startMode('est')"><div class="ic">✓</div><div class="t">I'm an Established Patient</div><div class="s">I've been here before</div></div>
+  </div>`},
 
-// ────────────────────────────────────────────────
-// SIGNATURE
-// ────────────────────────────────────────────────
+pin:{nav:false,html:()=>`
+  <h1 class="center">Welcome back!</h1>
+  <p class="lead center">Enter your 4-digit check-in PIN.</p>
+  ${dots(S.pinEntry.length)}
+  ${keypad('pinEntry')}
+  <div class="msg" id="pinmsg"></div>
+  <div class="center" style="margin-top:18px">
+    <button class="link" onclick="toIdentify()">This is my first time signing in</button><br>
+    <button class="link" style="font-weight:500" onclick="toIdentify()">Forgot my PIN</button>
+  </div>
+  <div class="center"><button class="btn btn-ghost" style="margin-top:10px" onclick="resetAll()">← Start over</button></div>`},
+
+identify:{html:()=>`
+  <h1>${S.mode==='new'?'Let\'s get you set up':'Let\'s find you'}</h1>
+  <p class="lead">${S.mode==='new'?'Start with your name and birthday. You\'ll create a PIN so checking in next time takes seconds.':'Enter your name and birthday so we can set up your check-in PIN.'}</p>
+  <div class="card">
+    <div class="grid2">${inp('patient.firstName','First Name','First','text','autocomplete="off" autocorrect="off"')}${inp('patient.lastName','Last Name','Last','text','autocomplete="off" autocorrect="off"')}</div>
+    <div class="q">Date of Birth</div>${dobSel()}
+  </div>`},
+
+createPin:{nav:false,html:()=>`
+  <h1 class="center">${S.found&&S.found.hasPin?'Set a new PIN':'Create your PIN'}</h1>
+  <p class="lead center">${S.pinStage===1?'Pick 4 numbers you\'ll remember. Next time, this is all you\'ll need to check in.':'Enter the same 4 numbers again to confirm.'}</p>
+  ${S.pinStage===1?dots(S.pin1.length,'dots1')+keypad('pin1'):dots(S.pin2.length,'dots2')+keypad('pin2')}
+  <div class="msg" id="pinmsg"></div>
+  <div class="center"><button class="btn btn-ghost" style="margin-top:16px" onclick="${S.pinStage===2?'S.pin1=\'\';S.pin2=\'\';S.pinStage=1;render()':'back()'}">← Back</button></div>`},
+
+services:{html:()=>`
+  <h1>${S.found&&S.found.firstName?'Hi '+esc(S.found.firstName)+'! ':''}What are you here for today?</h1>
+  <p class="lead">Select all that apply.</p>
+  <div class="svc">${SERVICES.map(s=>`<div class="bigbtn${has(s.k)?' on':''}" onclick="togSvc('${s.k}')"><div class="ic" style="font-size:1.8rem;margin-bottom:6px">${s.ic}</div><div class="t">${s.n}</div><div class="s">${s.d}</div></div>`).join('')}</div>`},
+
+returning:{nav:false,html:()=>{const L=S.last;return `
+  <h1>Welcome back, ${esc(S.found.firstName)}!</h1>
+  <p class="lead">Here's what you told us last time (${esc(L.dos)}).</p>
+  <div class="card soft"><dl class="kv">
+    ${(L.regions||[]).length?`<dt>Area(s)</dt><dd>${esc(L.regions.map(r=>r.name+(r.side?' ('+r.side+')':'')+(r.pain!==''&&r.pain!=null?' — '+r.pain+'/10':'')).join(', '))}</dd>`:''}
+    ${(L.symptoms||[]).length?`<dt>Felt like</dt><dd>${esc(L.symptoms.join(', '))}</dd>`:''}
+    ${L.massage?`<dt>Massage</dt><dd>${esc((L.massage.focus||[]).join(', ')||'Full body')} · ${esc(L.massage.pressure||'')}</dd>`:''}
+  </dl></div>
+  <button class="onetap" onclick="oneTap()"><b>✓ Nothing's Changed</b><span>Same as last time — just a few quick questions & sign</span></button>
+  <button class="btn btn-ghost" style="width:100%" onclick="somethingDifferent()">Something's Different — Update My Answers →</button>
+  <div style="margin-top:14px"><button class="btn btn-ghost" onclick="back()">← Back</button></div>`;}},
+
+prefs:{html:()=>`
+  <h1>How do you like to be adjusted?</h1>
+  <p class="lead">Quick questions so we can tailor your care. We'll keep this on file. You can change it anytime.</p>
+  <div class="card">
+    <div class="q">Have you had chiropractic care before?</div>${chips('prefs.experience',['Never','A few times','Regularly'])}
+    <div class="q">For your <b>neck</b>, what do you prefer?</div>${chips('prefs.neck',['Hands-on (manual)','Gentle instrument (Activator)','No preference','Please don\'t adjust my neck'],false,'stack')}
+    <div class="q">For your <b>mid & low back</b>?</div>${chips('prefs.back',['Hands-on (manual)','Gentle instrument (Activator)','Drop table','No preference'],false,'stack')}
+    <div class="q">Adjustments can make a "pop" sound (just gas releasing). How do you feel about that?</div>${chips('prefs.audible',['Totally fine','Prefer to avoid it','Not sure'])}
+    <div class="q">Muscle / soft-tissue pressure</div>${chips('prefs.pressure',['Light','Medium','Firm'])}
+    <div class="q">Anything we should avoid? <small>(select all that apply)</small></div>${chips('prefs.avoid',['Lying face down','Lying on my side','Neck twisting','Pressure on my chest','Nothing'],true)}
+    ${inp('prefs.avoidOther','','Anything else to avoid?')}
+    ${area('prefs.notes','Anything else we should know?','e.g., recent surgery, pregnancy, past bad experience…')}
+  </div>`},
+
+complaint:{html:()=>{
+  const est=S.mode==='est';const L=S.last;
+  return `
+  <h1>${est?'How are you feeling?':'Where are you hurting?'}</h1>
+  <p class="lead">Tap every area that bothers you, then rate each one.</p>
+  ${est&&L?`<div class="card"><div class="cl">Compared to your last visit</div>${chips('sub.overall',['😊 Better','😐 Same','😟 Worse'].map(x=>[x.slice(3),x]))}</div>`:''}
+  <div class="card"><div class="cl">Areas</div>${regionChips()}
+    ${S.sub.regions.some(r=>r.name==='Other')?inp('sub.otherReg','','Where else?'):''}</div>
+  ${S.sub.regions.length?`<div class="card"><div class="cl">Pain right now — each area (0 = none, 10 = worst)</div>
+    ${S.sub.regions.map((r,i)=>`<div class="reg"><div class="reg-h"><span>${esc(r.name)}</span>
+      ${SIDED.includes(r.name)?`<span class="sides">${['Left','Right','Both'].map(sd=>`<span class="chip${r.side===sd?' on':''}" data-rside="${sd}" data-idx="${i}">${sd}</span>`).join('')}</span>`:''}</div>
+      <div class="pain">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${r.pain===n?'on':''}${n>=7?' hi':''}" data-rpain="${n}" data-idx="${i}">${n}</button>`).join('')}</div>
+      <div class="painlbl"><span>No pain</span><span>Worst imaginable</span></div></div>`).join('')}</div>`:''}
+  ${!est?`<div class="card"><div class="cl">Over the past week</div><div class="grid3">
+    ${sel('sub.vas.worst','At its worst',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}${sel('sub.vas.best','At its best',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}${sel('sub.vas.avg','On average',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}</div></div>`:''}
+  ${S.sub.regions.length?`<div class="card"><div class="cl">What does it feel like? <span style="font-weight:400;letter-spacing:0;text-transform:none">(all that apply)</span></div>${chips('sub.symptoms',CHARACTER,true)}</div>`:''}
+  ${est?`<div class="card"><div class="cl">Today</div>
+    <div class="q">How much is it affecting you?</div>${chips('sub.funcImpact',['None','Mild','Moderate','Severe'])}
+    <div class="q">Movement / range of motion</div>${chips('sub.rom',['Normal','Slightly Limited','Limited'])}
+    <div class="q">Work / daily activities</div>${chips('sub.adl',['Normal','Some Limitation','Difficult'])}</div>`:''}`;}},
+
+massage:{html:()=>`
+  <h1>Your massage today</h1>
+  <p class="lead">Help your therapist plan your session.</p>
+  <div class="card">
+    <div class="q">Where should we focus? <small>(all that apply)</small></div>${chips('sub.massage.focus',['Full body','Neck','Shoulders','Upper back','Low back','Glutes / Hips','Legs','Feet','Arms / Hands'],true)}
+    <div class="q">Pressure</div>${chips('sub.massage.pressure',['Light','Medium','Firm','Deep'])}
+    <div class="q">Any areas to avoid?</div>${chips('sub.massage.avoid',['None','Face','Neck','Abdomen','Feet','Glutes'],true)}
+    ${area('sub.massage.notes','Anything else?','e.g., recent injury, sensitive spots, allergies to oils/lotions')}
+  </div>`},
+
+wl:{html:()=>`
+  <h1>Weight-loss check-in</h1>
+  <p class="lead">Quick update on your progress.</p>
+  <div class="card"><div class="grid2">${inp('sub.wlWeight','Current weight (lbs)','e.g. 182','text','inputmode="decimal"')}${inp('sub.wlGoalWeight','Goal weight (lbs)','e.g. 165','text','inputmode="decimal"')}</div>
+    <div class="q">Progress since last visit</div>${chips('sub.wlProgress',['Losing','Maintaining','Gaining','Not sure'])}
+    <div class="q">Nutrition plan</div>${chips('sub.wlNutrition',['On track','Mostly','Struggling'])}
+    <div class="q">Exercise</div>${chips('sub.wlExercise',['Regularly','Sometimes','Rarely'])}
+    <div class="q">Water</div>${chips('sub.wlWater',['64+ oz','32–64 oz','Under 32 oz'])}
+    <div class="q">Sleep</div>${chips('sub.wlSleep',['Good','Fair','Poor'])}
+    <div class="q">Biggest struggles this week</div>${chips('sub.wlStruggles',['Cravings','Time / Prep','Eating out','Stress eating','Energy','None this week'],true)}
+  </div>`},
+
+safety:{html:()=>`
+  <h1>Quick safety check</h1>
+  <p class="lead">Four quick questions, then sign.</p>
+  ${S.isOneTap?'<div class="card soft" style="font-weight:600;color:var(--olive-dk)">✓ Using your answers from last visit.</div>':''}
+  <div class="card">
+    <div class="q">Any new injuries since your last visit?</div>${yn('sub.newInjury')}${S.sub.newInjury==='Yes'?inp('sub.injuryTxt','','What happened?'):''}
+    ${clinical()?`<div class="q">Any NEW numbness, weakness, or bowel/bladder changes?</div>${yn('sub.redFlags')}
+      ${S.sub.redFlags==='Yes'?'<div class="card warn" style="margin-top:10px;font-weight:600">⚠ Please let the front desk know right away. The doctor will check this first.</div>':''}`:''}
+    <div class="q">Any changes to your medications?</div>${yn('sub.medChg')}${S.sub.medChg==='Yes'?inp('sub.medTxt','','Which ones?'):''}
+    <div class="q">Any new health conditions or diagnoses?</div>${yn('sub.newCond')}${S.sub.newCond==='Yes'?inp('sub.condTxt','','Please describe'):''}
+  </div>
+  <div class="card"><div class="cl">Goals for today <span style="font-weight:400;letter-spacing:0;text-transform:none">(optional)</span></div>${chips('sub.goals',['Pain relief','Mobility','Posture','Sport / performance','Maintenance','Stress relief'],true)}
+    <div class="q">Interested in learning more about…</div>${chips('sub.interests',SERVICES.filter(s=>!has(s.k)).map(s=>s.n).concat(['Membership plans']),true)}
+    ${area('sub.ptNotes','Anything else for the doctor?','Optional')}</div>`},
+
+npInfo:{html:()=>`
+  <h1>About you</h1>
+  <p class="lead">Basic information so we can prepare for your visit. <span style="color:var(--ink-sm)">(Form I-1)</span></p>
+  <div class="card"><div class="cl">Patient information</div>
+    <div class="grid3">${inp('ix.mi','Middle initial','','text','maxlength="1"')}${sel('ix.sex','Sex',['Female','Male','Prefer not to say'])}${sel('ix.marital','Marital status',['Single','Married','Divorced','Widowed','Other'])}</div>
+    ${sel('ix.language','Preferred language',['English','Spanish','Other'])}</div>
+  <div class="card"><div class="cl">Contact</div>
+    <div class="grid2">${inp('ix.phone','Mobile phone','(817) 555-0123','tel')}${inp('ix.email','Email','you@email.com','email','autocapitalize="off"')}</div>
+    ${inp('ix.address','Street address','')}
+    <div class="grid3">${inp('ix.apt','Apt / Unit','')}${inp('ix.city','City','')}${sel('ix.state','State',STATES)}</div>
+    <div class="grid3">${inp('ix.zip','ZIP','','text','inputmode="numeric" maxlength="5"')}</div>
+    <div class="q">Best way to reach you</div>${chips('ix.contactPref',['Call','Text','Email'],true)}
+    <div class="q">OK to leave a voicemail?</div>${yn('ix.voicemail')}</div>
+  <div class="card"><div class="cl">Emergency contact</div>
+    <div class="grid3">${inp('ix.emName','Full name','')}${sel('ix.emRel','Relationship',['Spouse','Partner','Parent','Child','Sibling','Friend','Other'])}${inp('ix.emPhone','Phone','','tel')}</div></div>
+  <div class="card"><div class="cl">Employment</div>
+    <div class="grid2">${inp('ix.employer','Employer','')}${inp('ix.occupation','Occupation','')}</div>
+    <div class="grid2">${inp('ix.workPhone','Work phone','','tel')}${sel('ix.empStatus','Employment status',['Full-time','Part-time','Self-employed','Retired','Student','Not employed'])}</div></div>
+  <div class="card"><div class="cl">How did you hear about us?</div>
+    ${chips('ix.heardFrom',['Google Search','Facebook / Instagram Ad','BCBS Provider Site','Postcard / Mailer','Friend / Family Referral','Doctor Referral','Other'],true)}
+    ${S.ix.heardFrom.some(h=>/Referral/.test(h))?inp('ix.referredBy','','If referred, who can we thank?'):''}</div>`},
+
+npHistory:{html:()=>`
+  <h1>Your health history</h1>
+  <p class="lead">This helps us keep your care safe and effective. All answers are confidential. <span style="color:var(--ink-sm)">(Form I-2)</span></p>
+  ${clinical()?`<div class="card"><div class="cl">Your main concern</div>
+    ${area('ix.cc.describe','In your own words','e.g., Low back pain that shoots down my left leg when I sit…')}
+    <div class="grid2">${sel('ix.cc.onset','When did it start?',['Within the last week','1–4 weeks ago','1–3 months ago','3–6 months ago','6–12 months ago','Over a year ago'])}
+      ${sel('ix.cc.mechanism','How did it start?',['Gradually / no clear cause','Injury','Car accident','Work injury','Sports','Slept wrong','Other'])}</div>
+    <div class="q">Is it getting…</div>${chips('ix.cc.trend',['Better','Worse','The same','Comes and goes'])}
+    <div class="q">What makes it better?</div>${chips('ix.cc.better',['Rest','Heat','Ice','Stretching','Movement','Medication','Massage','Nothing helps'],true)}
+    <div class="q">What makes it worse?</div>${chips('ix.cc.worse',['Sitting','Standing','Walking','Bending','Lifting','Twisting','Sleeping','Driving','Computer / looking down','Exercise'],true)}
+    ${area('ix.cc.impact','How is this affecting your daily life, work, sleep, or activities?','')}</div>`:''}
+  <div class="card"><div class="cl">Medical history</div>
+    <div class="q">Have you ever been diagnosed with… <small>(all that apply)</small></div>
+    ${chips('ix.medHx',['High Blood Pressure','Heart Disease','Stroke / TIA','Diabetes','Cancer','Osteoporosis','Arthritis','Asthma / COPD','Thyroid Disease','Kidney Disease','Liver Disease','Anxiety / Depression','Seizures / Epilepsy','Bleeding Disorders','Autoimmune Disease','None'],true)}
+    ${inp('ix.medOther','','Other conditions not listed')}</div>
+  <div class="card warn"><div class="cl" style="color:var(--brass-dk)">Red flag screen — please answer honestly</div>
+    ${RF_Q.map(([q,na])=>`<div class="q">${esc(q)}</div>${chips('ix.redFlagScreen.'+rfKey(q),na?['Yes','No','N/A']:['Yes','No'],false,'yn')}`).join('')}</div>
+  <div class="card"><div class="cl">Surgeries, injuries & medications</div>
+    ${area('ix.surgeries','Surgeries / procedures','Surgery, year — or "None"')}
+    ${area('ix.injuries','Prior injuries (auto, work, sports, falls)','Injury, body area, year, treated? — or "None"')}
+    ${area('ix.meds','Current medications','Name, dose, how often — or "None"')}
+    <div class="grid2">${inp('ix.allergiesDrug','Drug allergies','None')}${inp('ix.allergiesEnv','Food / environmental allergies','None')}</div></div>
+  <div class="card"><div class="cl">Lifestyle</div>
+    <div class="grid3">${sel('ix.exercise','Exercise',['Never','1–2x / week','3–4x / week','5+ x / week'])}${sel('ix.tobacco','Tobacco',['Never','Former','Current'])}${sel('ix.alcohol','Alcohol',['None','Occasional','Weekly','Daily'])}</div>
+    <div class="grid3">${sel('ix.sleep','Sleep (hrs/night)',['Under 5','5–6','7–8','9+'])}${sel('ix.caffeine','Caffeine (cups/day)',['0','1','2','3','4+'])}${sel('ix.water','Water (oz/day)',['Under 32','32–64','64–100','100+'])}</div>
+    <div class="q">Your job involves… <small>(all that apply)</small></div>${chips('ix.occDemands',['Sitting','Standing','Lifting','Repetitive motion','Driving','Computer work','Physical labor'],true)}</div>
+  <div class="card"><div class="cl">Family history</div>
+    <div class="q">Has anyone in your immediate family had…</div>${chips('ix.familyHx',['Heart Disease','Stroke','Cancer','Diabetes','Arthritis','Osteoporosis','Mental Health Conditions','Other Hereditary Conditions','None'],true)}</div>
+  <div class="card"><div class="cl">Goals for care</div>${area('ix.careGoals','What do you want to achieve? Be as specific as possible.','e.g., Play golf without back pain, sleep through the night…')}
+    ${chk('forms.history','I certify that the information provided above is accurate and complete to the best of my knowledge. I understand that omissions or inaccuracies may affect the safety and effectiveness of my care, and I agree to notify Colleyville Chiropractic of any changes to my health status.')}</div>`},
+
+hipaa:{html:()=>{const F=FORMS&&FORMS.hipaa;return !F?loadingForms():`
+  <h1>HIPAA Privacy</h1><p class="lead">How we protect your health information. <span style="color:var(--ink-sm)">(Form I-3)</span></p>
+  <div class="card"><div class="legal">${F.body.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+    <div class="q">I authorize Colleyville Chiropractic to communicate with me by:</div>
+    ${chips('ix.comm',['Phone calls','Text messages (SMS)','Email','Voicemail messages','Mail to my address'],true)}
+    ${area('ix.authorized','People allowed to receive my health info (optional)','Name, relationship, phone — e.g., Jane Doe, spouse, 817-555-0100')}
+    ${chk('forms.hipaa',F.ack)}</div>`;}},
+
+policies:{html:()=>{const F=FORMS&&FORMS.policies;return !F?loadingForms():`
+  <h1>Clinic Policies</h1><p class="lead">Please read each section and check to confirm. <span style="color:var(--ink-sm)">(Form I-4)</span></p>
+  ${F.sections.map((s,i)=>`<div class="card"><div class="cl">${esc(s.h)}</div><div class="legal" style="max-height:none">${s.items.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+    ${chk('forms.policies.'+i,'I have read and understand this section.')}</div>`).join('')}
+  <div class="card soft">${chk('forms.policiesAck',F.ack)}</div>`;}},
+
+consent:{html:()=>{const F=FORMS&&FORMS.consent;return !F?loadingForms():`
+  <h1>Informed Consent</h1><p class="lead">What chiropractic care involves, its benefits, risks and alternatives. <span style="color:var(--ink-sm)">(Form I-5)</span></p>
+  <div class="card"><div class="legal">${F.sections.map(s=>`<h4>${esc(s.h)}</h4>${s.items.map(p=>`<p>${esc(p)}</p>`).join('')}`).join('')}</div></div>
+  <div class="card"><div class="cl">Acknowledgment of understanding</div>${F.acks.map((a,i)=>chk('forms.consentAcks.'+i,a)).join('')}</div>
+  <div class="card soft"><div class="cl">Consent to treatment</div>${chk('forms.consent',F.consent)}</div>`;}},
+
+insurance:{html:()=>{const F=FORMS&&FORMS.insurance;const I=S.ix.insurance;return !F?loadingForms():`
+  <h1>Insurance</h1><p class="lead">Will you be using insurance for chiropractic care? <span style="color:var(--ink-sm)">(Form I-6)</span></p>
+  <div class="card">${chips('ix.insurance.use',[['Yes','Yes, I\'ll use insurance'],['No','No, cash / membership']])}</div>
+  ${I.use==='Yes'?`<div class="card"><div class="cl">Primary insurance</div>
+    <div class="grid2">${sel('ix.insurance.carrier','Carrier',['Blue Cross Blue Shield','Aetna','Cigna','UnitedHealthcare','Humana','Medicare','Other'])}${I.carrier==='Other'?inp('ix.insurance.other','Carrier name',''):'<div></div>'}</div>
+    <div class="grid2">${inp('ix.insurance.memberId','Member ID','')}${inp('ix.insurance.group','Group number','')}</div>
+    <div class="grid2">${inp('ix.insurance.plan','Plan name (if known)','')}${inp('ix.insurance.carrierPhone','Carrier phone (back of card)','','tel')}</div>
+    <div class="q">Are you the policyholder?</div>${chips('ix.insurance.isHolder',['Yes','No'])}
+    ${I.isHolder==='No'?`<div class="grid2">${sel('ix.insurance.relation','Relationship to policyholder',['Spouse','Parent','Other'])}${inp('ix.insurance.holderName','Policyholder name','')}</div>
+      <div class="grid2">${inp('ix.insurance.holderDob','Policyholder date of birth','MM/DD/YYYY')}${inp('ix.insurance.holderEmployer','Policyholder employer','')}</div>`:''}
+    <div class="cl" style="margin-top:14px">Secondary insurance (if any)</div>
+    <div class="grid3">${inp('ix.insurance.secCarrier','Carrier','')}${inp('ix.insurance.secMember','Member ID','')}${inp('ix.insurance.secGroup','Group #','')}</div></div>
+  <div class="card"><div class="legal">${F.body.map(p=>`<p>${esc(p)}</p>`).join('')}</div>${F.acks.map((a,i)=>chk('forms.insuranceAcks.'+i,a)).join('')}</div>`:''}
+  ${I.use==='No'?'<div class="card soft">No problem. We\'ll skip the insurance form.</div>':''}`;}},
+
+sign:{nextLabel:'Submit Check-In →',html:()=>`
+  <h1>Almost done!</h1>
+  <p class="lead">${S.mode==='new'?'One signature covers every form you agreed to.':'Please confirm and sign.'}</p>
+  <div class="card">
+    ${S.mode==='new'?`<p style="font-size:.92rem;color:var(--ink-md);margin-bottom:8px">By signing below, I adopt this as my electronic signature on each form I reviewed and agreed to today: Patient Intake, Health Questionnaire, HIPAA Privacy Acknowledgment, Clinic Policies, Informed Consent${S.ix.insurance.use==='Yes'?', and Insurance Authorization & Assignment of Benefits':''}.</p>`:''}
+    ${chk('attest',S.mode==='new'?'I agree to sign these forms electronically.':'I confirm the information I provided today is accurate, and I consent to today\'s care.')}
+    <div class="q">Sign here</div>
+    <div class="sigwrap"><canvas id="sig"></canvas><div class="ph" id="sigph">✍ Sign with your finger</div></div>
+    <div style="text-align:right;margin-top:6px"><button class="link" style="font-size:.9rem" onclick="clearSig()">Clear</button></div>
+  </div>`,after:()=>setupSig()},
+
+done:{nav:false,html:()=>`
+  <div class="done">
+    <div class="ok">✓</div>
+    <h1>Thank you, ${esc(S.patient.firstName||S.found&&S.found.firstName||'')}!</h1>
+    <p class="lead">You're all checked in. Have a seat and we'll be right with you.</p>
+    ${S.newPin?`<div class="pinshow"><span style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-dk);font-weight:700">Your check-in PIN</span><b>${esc(S.newPin)}</b></div><p style="color:var(--ink-sm);font-size:.9rem">Snap a photo! You'll use it to check in next time.</p>`:''}
+    <div class="pill">${esc(S.services.map(k=>SERVICES.find(s=>s.k===k).n).join(' + '))}</div>
+    ${S.sub.redFlags==='Yes'||Object.values(S.ix.redFlagScreen||{}).includes('Yes')?'<div class="rfdone">⚠ Please let the front desk know about your symptoms right away.</div>':''}
+    <p style="margin-top:22px;color:var(--ink-sm)">Ready for the next patient in <b id="cd">${S.newPin?30:15}</b>s</p>
+    <button class="btn btn-go" style="margin-top:12px;max-width:340px" onclick="resetAll()">Start Next Patient →</button>
+  </div>`,after:()=>{let n=S.newPin?30:15;clearInterval(window._cd);window._cd=setInterval(()=>{n--;const el=document.getElementById('cd');if(el)el.textContent=n;if(n<=0)resetAll();},1000);}}
+};
+// Outcome-measure screens
+Object.keys(OM).forEach(k=>{SCREENS['om_'+k]={html:()=>omHtml(k)};});
+
+const RF_Q=[['Unexplained weight loss in the last 6 months?'],['Recent trauma or fall (within last 6 weeks)?'],['Loss of bowel or bladder control?'],['Numbness in groin / saddle area?'],['Fever, chills, or night sweats?'],['History of cancer?'],['Progressive weakness in arms or legs?'],['Severe headache different from your usual headaches?'],['Pregnant or possibility of pregnancy?',true]];
+function rfKey(q){return q.replace(/[^A-Za-z]/g,'').slice(0,40);}
+function loadingForms(){loadForms().then(()=>render());return '<p class="lead">Loading forms…</p>';}
+
+function omHtml(k){
+  const D=OM[k],A=S.om[k];const total=D.items.length;
+  let body='';
+  if(D.type==='stmt')body=D.items.map(([q,opts,skippable],i)=>`<div class="card omq"><div class="n">${i+1} · ${esc(q)}</div>
+    ${chips('om.'+k+'.'+i,opts.map((o,j)=>[String(j),o]).concat(skippable?[['skip','Prefer not to answer']]:[]),false,'stack')}</div>`).join('');
+  if(D.type==='scale')body=D.items.map(([q,sc],i)=>`<div class="card omq"><div class="n">${i+1}. ${esc(q)}</div>
+    ${chips('om.'+k+'.'+i,D.scales[sc].map((o,j)=>[String(j+1),(j+1)+' · '+o]),false,'scale5')}</div>`).join('');
+  if(D.type==='lefs')body=D.items.map((q,i)=>`<div class="card omq"><div class="n">${i+1}. ${esc(q)}</div>
+    ${chips('om.'+k+'.'+i,LEFS_OPTS.map(([v,l])=>[String(v),l]),false,'scale5')}</div>`).join('');
+  const answered=A.filter(x=>x!=null&&x!=='').length;
+  return `<h1>${esc(D.name)}</h1><p class="lead">${esc(D.intro)} <b style="color:var(--olive-dk)">${answered}/${total} answered</b></p>${body}`;
+}
+function scoreOM(k){
+  const D=OM[k],A=S.om[k];const items=[];
+  let sum=0,n=0;
+  D.items.forEach((it,i)=>{const a=A[i];const q=Array.isArray(it)?it[0]:it;
+    if(a==null||a===''||a==='skip'){items.push({q,a:null,label:a==='skip'?'Prefer not to answer':''});return;}
+    const v=+a;sum+=v;n++;
+    let label='';if(D.type==='stmt')label=it[1][v];else if(D.type==='scale')label=D.scales[it[1]][v-1];else label=LEFS_OPTS.find(o=>o[0]===v)[1];
+    items.push({q,a:v,label});});
+  let score=null,display='';
+  if(k==='ndi'){score=Math.round(sum/(n*5)*100);const sev=sum<=4?'No disability':sum<=14?'Mild':sum<=24?'Moderate':sum<=34?'Severe':'Complete';display=`${sum}/50 · ${score}% · ${sev}`;}
+  if(k==='odi'){score=Math.round(sum/(n*5)*100);const sev=score<=20?'Minimal':score<=40?'Moderate':score<=60?'Severe':score<=80?'Crippled':'Bed-bound';display=`${score}% · ${sev} disability`;}
+  if(k==='qdash'){if(n>=10){score=Math.round(((sum/n)-1)*25*10)/10;display=`${score}/100`;}else display='Incomplete (<10 answered)';}
+  if(k==='lefs'){score=sum;display=`${sum}/80 · ${Math.round(sum/80*100)}% of max function`;}
+  return {name:D.name,short:D.short,score,display,sum,answered:n,items};
+}
+
+// ════════════════════ VALIDATION / ACTIONS ════════════════════
+const VALIDATE={
+  identify:async()=>{
+    const f=S.patient.firstName.trim(),l=S.patient.lastName.trim(),dob=readDob();
+    if(!f||!l)return 'Please enter your first and last name.';
+    if(!dob)return 'Please choose your full date of birth.';
+    S.patient.dob=dob;
+    const r=await api('lookup',{firstName:f,lastName:l,dob});
+    if(r.found){applyFound(r);}else{S.found=null;S.patient.patientId='';}
+    S.pin1='';S.pin2='';S.pinStage=1;
+    return '';
+  },
+  services:()=>S.services.length?'':'Please choose at least one service.',
+  prefs:()=>{const p=S.prefs;return (p.neck&&p.back)?'':'Please answer the neck and back questions.';},
+  complaint:()=>{
+    if(S.mode==='est'&&S.last&&!S.sub.overall)return 'Please tap how you feel compared to last visit.';
+    if(!S.sub.regions.length&&!S.noPain)return 'Please tap the areas that bother you (or "No Pain Today").';
+    const miss=S.sub.regions.find(r=>r.pain===''||r.pain==null);if(miss)return `Please rate your pain for ${miss.name}.`;
+    const ns=S.sub.regions.find(r=>SIDED.includes(r.name)&&!r.side);if(ns)return `Which side — ${ns.name}?`;
+    return '';
+  },
+  massage:()=>S.sub.massage.pressure?'':'Please choose a pressure.',
+  safety:()=>{const s=S.sub;if(!s.newInjury||!s.medChg||!s.newCond||(clinical()&&!s.redFlags))return 'Please answer each safety question.';return '';},
+  npInfo:()=>{const x=S.ix;if(!x.phone||!x.sex)return 'Please fill in at least your mobile phone and sex.';if(!x.emName||!x.emPhone)return 'Please add an emergency contact.';return '';},
+  npHistory:()=>{
+    const miss=RF_Q.find(([q])=>!S.ix.redFlagScreen[rfKey(q)]);if(miss)return 'Please answer every red flag question.';
+    if(clinical()&&!S.ix.cc.describe.trim())return 'Please describe your main concern.';
+    if(!S.forms.history)return 'Please check the box certifying your answers.';return '';},
+  hipaa:()=>S.forms.hipaa?'':'Please check the acknowledgment to continue.',
+  policies:()=>S.forms.policies.every(Boolean)&&S.forms.policiesAck?'':'Please check each section and the final acknowledgment.',
+  consent:()=>S.forms.consentAcks.every(Boolean)&&S.forms.consent?'':'Please check each statement and the consent to treatment.',
+  insurance:()=>{const I=S.ix.insurance;if(!I.use)return 'Please tell us whether you\'ll use insurance.';
+    if(I.use==='Yes'&&(!I.carrier||!I.memberId))return 'Please enter your carrier and member ID.';
+    if(I.use==='Yes'&&!S.forms.insuranceAcks.every(Boolean))return 'Please check each insurance acknowledgment.';return '';},
+  sign:async()=>{if(!S.attest)return 'Please check the box above your signature.';if(sigEmpty())return 'Please sign in the box.';await submit();return '';}
+};
+Object.keys(OM).forEach(k=>{VALIDATE['om_'+k]=()=>{const D=OM[k];const n=S.om[k].filter(x=>x!=null&&x!=='').length;return n>=D.items.length?'':`Please answer all ${D.items.length} questions (${n} done).`;};});
+
+function startMode(m){S=blank();S.mode=m;S.cur='welcome';bumpIdle();go(m==='new'?'identify':'pin');}
+function toIdentify(){S.idMode=true;S.pinEntry='';go('identify');}
+function resetAll(){clearInterval(window._cd);location.reload();}
+function applyFound(r){
+  S.found=r;S.patient.patientId=r.patientId;S.last=r.last;
+  S.prefsOnFile=!!(r.prefs&&r.prefs.neck);if(r.prefs)S.prefs=Object.assign(S.prefs,r.prefs);
+  if(r.last&&r.last.massage)S.sub.massage=Object.assign({focus:[],pressure:'',avoid:[],notes:''},r.last.massage);
+}
+async function findByPin(){
+  const msg=document.getElementById('pinmsg');
+  try{
+    const r=await api('pinLookup',{pin:S.pinEntry});
+    if(!r.found){S.pinEntry='';render(true);const d=document.getElementById('dots');d.classList.add('shake');document.getElementById('pinmsg').textContent='PIN not found. Try again, or tap "Forgot my PIN".';return;}
+    applyFound(r);S.patient.firstName=r.firstName;go('services');
+  }catch(e){S.pinEntry='';render(true);document.getElementById('pinmsg').textContent=e.message;}
+}
+async function confirmPin(){
+  if(S.pin1!==S.pin2){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent='Those didn\'t match. Let\'s try again.';return;}
+  try{
+    const r=await api('pinAvailable',{pin:S.pin1,patientId:S.patient.patientId});
+    if(!r.available){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent=r.reason;return;}
+    S.newPin=S.pin1;go('services');
+  }catch(e){S.pin2='';render(true);document.getElementById('pinmsg').textContent=e.message;}
+}
+function togSvc(k){const i=S.services.indexOf(k);if(i>-1)S.services.splice(i,1);else S.services.push(k);render(true);}
+function oneTap(){
+  const L=S.last;S.isOneTap=true;
+  S.sub.overall='Same';S.sub.regions=(L.regions||[]).map(r=>Object.assign({},r));S.sub.otherReg=L.otherReg||'';
+  S.sub.symptoms=(L.symptoms||[]).slice();S.sub.funcImpact=L.funcImpact||'';S.sub.rom=L.rom||'';S.sub.adl=L.adl||'';
+  if(L.massage)S.sub.massage=Object.assign({},L.massage);
+  next();
+}
+function somethingDifferent(){S.isOneTap=false;const L=S.last;
+  S.sub.regions=(L.regions||[]).map(r=>Object.assign({},r,{pain:''}));S.sub.symptoms=(L.symptoms||[]).slice();next();}
+
+async function submit(){
+  const isNew=S.mode==='new';
+  const outcomes={};if(isNew&&clinical())omList().forEach(k=>outcomes[k]=scoreOM(k));
+  const sub=JSON.parse(JSON.stringify(S.sub));sub.isOneTap=S.isOneTap;sub.sigTime=new Date().toLocaleString();
+  if(isNew){sub.overall='First Visit';sub.redFlags=Object.values(S.ix.redFlagScreen).some(v=>v==='Yes')?'Yes':'No';}
+  else delete sub.vas;
+  if(!has('mt'))delete sub.massage;
+  if(!clinical()){sub.regions=sub.regions||[];}
+  const payload={
+    patient:{patientId:S.patient.patientId,firstName:S.patient.firstName.trim(),lastName:S.patient.lastName.trim(),dob:S.patient.dob},
+    newPin:S.newPin||null,isNewPatient:isNew,services:S.services,subjective:sub,
+    prefs:needsPrefs()||(has('chiro')&&S.prefsDirty)?S.prefs:null,
+    intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:isNew?outcomes:null,forms:isNew?S.forms:null,
+    signature:document.getElementById('sig').toDataURL('image/png')
+  };
+  await api('checkin',payload);
+}
+
+// ════════════════════ SIGNATURE ════════════════════
 function setupSig(){
-  const c=document.getElementById('pt-sig');if(!c||c._r||!c.offsetWidth)return;c._r=true;
-  const dpr=window.devicePixelRatio||1,w=c.offsetWidth;
-  c.width=w*dpr;c.height=140*dpr;
-  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
-  ctx.strokeStyle='#2c2e24';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
+  const c=document.getElementById('sig');if(!c)return;
+  const dpr=window.devicePixelRatio||1,w=c.offsetWidth;c.width=w*dpr;c.height=160*dpr;
+  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.strokeStyle='#2c2e24';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
   let draw=false,lx=0,ly=0;
   const xy=e=>{const r=c.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:s.clientX-r.left,y:s.clientY-r.top};};
-  const dn=e=>{e.preventDefault();draw=true;c._dirty=true;const p=xy(e);lx=p.x;ly=p.y;document.getElementById('pt-sigh').style.display='none';};
+  const dn=e=>{e.preventDefault();draw=true;c._dirty=true;const p=xy(e);lx=p.x;ly=p.y;document.getElementById('sigph').style.display='none';bumpIdle();};
   const mv=e=>{if(!draw)return;e.preventDefault();const p=xy(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(p.x,p.y);ctx.stroke();lx=p.x;ly=p.y;};
-  const up=e=>{e.preventDefault();draw=false;};
-  c.addEventListener('mousedown',dn);c.addEventListener('mousemove',mv);c.addEventListener('mouseup',up);c.addEventListener('mouseleave',up);
-  c.addEventListener('touchstart',dn,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',up,{passive:false});
+  const up=()=>{draw=false;};
+  c.addEventListener('mousedown',dn);c.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
+  c.addEventListener('touchstart',dn,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',up);
 }
-function clearSig(){const c=document.getElementById('pt-sig');c.getContext('2d').clearRect(0,0,c.width,c.height);c._dirty=false;document.getElementById('pt-sigh').style.display='block';}
-function sigEmpty(){return!document.getElementById('pt-sig')._dirty;}
+function clearSig(){const c=document.getElementById('sig');c.getContext('2d').clearRect(0,0,c.width,c.height);c._dirty=false;document.getElementById('sigph').style.display='flex';}
+function sigEmpty(){const c=document.getElementById('sig');return !c||!c._dirty;}
 
-// ────────────────────────────────────────────────
-// SUBMIT
-// ────────────────────────────────────────────────
-function collect(){
-  if(!S.isOneTap&&hasClinical()){
-    S.overall=document.querySelector('input[name="overall"]:checked')?.value||'';
-    S.pain=parseInt(document.getElementById('pain-slider').value||0);
-    S.regions=[...document.querySelectorAll('#step-2 [id^="r-"]:checked')].map(c=>c.value);
-    S.otherReg=document.getElementById('other-reg-txt').value||'';
-    S.symptoms=[...document.querySelectorAll('#step-2 [id^="sy-"]:checked')].map(c=>c.value);
-    S.funcImpact=document.querySelector('input[name="funci"]:checked')?.value||'';
-    S.rom=document.querySelector('input[name="rom"]:checked')?.value||'';
-    S.adl=document.querySelector('input[name="adl"]:checked')?.value||'';
-  }
-  if(S.services.includes('wl')&&!S.isOneTap){
-    S.wlWeight=document.getElementById('wl-weight').value||'';
-    S.wlGoalWeight=document.getElementById('wl-goal-weight').value||'';
-    S.wlProgress=document.querySelector('input[name="wl-progress"]:checked')?.value||'';
-    S.wlNutrition=document.querySelector('input[name="wl-nutr"]:checked')?.value||'';
-    S.wlExercise=document.querySelector('input[name="wl-exer"]:checked')?.value||'';
-    S.wlWater=document.querySelector('input[name="wl-water"]:checked')?.value||'';
-    S.wlSleep=document.querySelector('input[name="wl-sleep"]:checked')?.value||'';
-    S.wlStruggles=[...document.querySelectorAll('#wl-subjective input[type=checkbox][id^="wls-"]:checked')].map(c=>c.value);
-  }
-  S.newInjury=document.querySelector('input[name="newinjury"]:checked')?.value||'';
-  S.injuryTxt=document.getElementById('injury-txt').value||'';
-  S.redFlags=hasOnlyWL()?'No':(document.querySelector('input[name="redflags"]:checked')?.value||'');
-  S.medChg=document.querySelector('input[name="medchg"]:checked')?.value||'';
-  S.medTxt=document.getElementById('med-txt').value||'';
-  S.newCond=document.querySelector('input[name="newcond"]:checked')?.value||'';
-  S.condTxt=document.getElementById('cond-txt').value||'';
-  S.goals=[...document.querySelectorAll('#goals-card [id^="g-"]:checked')].map(c=>c.value);
-  S.interests=[...document.querySelectorAll('#interests-chips input:checked')].map(c=>c.value);
-  S.ptNotes=document.getElementById('pt-notes').value||'';
-  S.carePrefs=document.getElementById('pt-prefs').value.trim();
+// ════════════════════ CONFIG / API ════════════════════
+function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}setDot(cfg.url&&cfg.key?'':'off');}
+function openSettings(){document.getElementById('settings').classList.add('open');document.getElementById('cfg-url').value=cfg.url||'';document.getElementById('cfg-key').value=cfg.key||'';document.getElementById('cfg-msg').textContent='';}
+function closeSettings(){document.getElementById('settings').classList.remove('open');}
+async function saveSettings(){
+  const url=document.getElementById('cfg-url').value.trim(),key=document.getElementById('cfg-key').value.trim(),m=document.getElementById('cfg-msg');
+  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[^\/]+\/exec$/.test(url)){m.className='cfgmsg err';m.textContent='That should be the Apps Script web-app URL ending in /exec';return;}
+  m.className='cfgmsg';m.textContent='Testing…';
+  try{const r=await api('ping',{},{url,key});cfg={url,key};try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(e){}
+    m.className='cfgmsg ok';m.textContent='✓ Connected ('+r.role+(r.version?' · v'+r.version:'')+'). Saved.';setTimeout(closeSettings,900);loadForms();}
+  catch(e){m.className='cfgmsg err';m.textContent='✗ '+e.message;}
 }
-
-async function submitCheckin(){
-  collect();
-  if(!S.isOneTap&&hasClinical()&&!S.overall){alert('Please tap how you feel compared to your last visit.');goStep(2);return;}
-  if(!S.newInjury||!S.medChg||!S.newCond||(!hasOnlyWL()&&!S.redFlags)){alert('Please answer the quick safety questions at the top.');window.scrollTo({top:0,behavior:'smooth'});return;}
-  if(!document.getElementById('consent-chk').checked){alert('Please check the consent box before submitting.');return;}
-  if(sigEmpty()){alert('Please sign before submitting.');return;}
-
-  const btn=document.getElementById('submit-btn');
-  btn.disabled=true;btn.textContent='Submitting…';
-  const sigTime=new Date().toLocaleString();
-  const subjective={...S,sigTime};
-  delete subjective.patient;delete subjective.last;delete subjective.carePrefs;delete subjective.isReturning;delete subjective.services;
-  try{
-    await api('checkin',{
-      patient:S.patient,services:S.services,subjective,
-      carePrefs:S.carePrefs,
-      signature:document.getElementById('pt-sig').toDataURL('image/png')
-    });
-    showSuccess();
-  }catch(e){
-    alert('Your check-in didn\'t go through: '+e.message+'\n\nYour answers are still here — tap Submit again.');
-  }finally{btn.disabled=false;btn.textContent='Submit Check-In →';}
+function setDot(s){document.getElementById('dot').className='dot '+(s||'');}
+async function api(action,payload,override){
+  const c=override||cfg;
+  if(!c.url||!c.key)throw new Error('Check-in is not set up yet. Please let the front desk know.');
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),45000);let res;
+  try{res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:c.key},payload)),signal:ctrl.signal,redirect:'follow'});}
+  catch(e){setDot('err');throw new Error(e.name==='AbortError'?'The connection timed out. Please try again.':'Can\'t reach the server. Check the Wi-Fi and try again.');}
+  finally{clearTimeout(t);}
+  let d;try{d=await res.json();}catch(e){setDot('err');throw new Error('Unexpected response from server.');}
+  if(!d.ok)throw new Error(d.error||'Something went wrong.');
+  setDot('ok');return d;
 }
+let _formsP=null;
+function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
 
-function showSuccess(){
-  document.getElementById('wait-name').textContent=S.patient.firstName||'there';
-  document.getElementById('wait-pill').textContent=S.services.map(s=>SERVICE_META[s].name).join(' + ');
-  document.getElementById('wait-rf').style.display=S.redFlags==='Yes'?'block':'none';
-  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
-  document.getElementById('wait-screen').classList.add('on');
-  window.scrollTo({top:0});
-  let n=20;const num=document.getElementById('countdown-num');num.textContent=n;
-  window._cd=setInterval(()=>{n--;num.textContent=n;if(n<=0)resetToHome();},1000);
-}
+// ════════════════════ IDLE RESET (privacy) ════════════════════
+function bumpIdle(){clearTimeout(idleT);if(S.cur&&S.cur!=='welcome')idleT=setTimeout(resetAll,IDLE_MS);}
 
-// Full page reload = guaranteed wipe of everything the last patient typed.
-function resetToHome(){clearInterval(window._cd);location.reload();}
+// ════════════════════ BOOT ════════════════════
+window.addEventListener('load',()=>{
+  ['cvc_checkin_local_v2','drive_token','drive_token_expiry','drive_client_id','cvc_checkin_cfg_v2'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+  loadCfg();render();
+  if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
+});
 </script>
 </body>
 </html>

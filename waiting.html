@@ -20,9 +20,7 @@
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;height:100vh;overflow:hidden;}
-button{font-family:inherit;}
-
-/* TOP BAR */
+button,select,input,textarea{font-family:inherit;}
 .top{height:62px;background:var(--deep);color:#f4f1e9;display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
 .top-l{display:flex;align-items:center;gap:12px;}
 .top-logo{height:40px;}
@@ -35,17 +33,14 @@ button{font-family:inherit;}
 .live{display:inline-flex;align-items:center;gap:6px;}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--sage);display:inline-block;}
 .live.err i{background:#d9776a;}
-
-/* LAYOUT */
-.wrap{display:grid;grid-template-columns:330px 1fr;height:calc(100vh - 62px);}
+.signer{color:var(--brass);font-weight:600;}
+.wrap{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 62px);}
 .side{border-right:1px solid var(--border);background:var(--white);overflow-y:auto;padding:14px;}
-.main{overflow-y:auto;padding:20px 26px 120px;position:relative;}
+.main{overflow-y:auto;padding:20px 26px 130px;position:relative;}
 .sec-h{font-size:.66rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin:14px 2px 8px;display:flex;align-items:center;gap:8px;}
 .sec-h::after{content:'';flex:1;height:1px;background:var(--border-lt);}
 .sec-h .ct{background:var(--mist);color:var(--olive-dk);border-radius:100px;padding:1px 8px;font-size:.7rem;letter-spacing:0;}
-
-/* QUEUE CARDS */
-.qc{border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--white);transition:all .15s;position:relative;}
+.qc{border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--white);position:relative;}
 .qc:hover{border-color:var(--sage);}
 .qc.sel{border-color:var(--olive);background:var(--mist);box-shadow:var(--shadow);}
 .qc.new{animation:pulse 1.4s ease 3;}
@@ -63,11 +58,8 @@ button{font-family:inherit;}
 .empty{font-size:.82rem;color:var(--ink-sm);padding:6px 4px 10px;}
 .done-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border-lt);font-size:.82rem;}
 .done-row a{color:var(--olive-dk);font-weight:600;text-decoration:none;}
-.done-row a:hover{text-decoration:underline;}
 .done-row label{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:.72rem;color:var(--ink-sm);cursor:pointer;white-space:nowrap;}
 .done-row input{accent-color:var(--olive);}
-
-/* CHART */
 .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:70vh;color:var(--ink-sm);text-align:center;}
 .placeholder img{width:120px;opacity:.18;margin-bottom:14px;}
 .pt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px;}
@@ -84,66 +76,90 @@ button{font-family:inherit;}
 .bbtn.on{background:var(--deep-2);border-color:var(--deep-2);color:#fff;}
 .bbtn.ghost{border-color:transparent;color:var(--ink-sm);background:none;}
 .bbtn.ghost:hover{color:var(--red);}
-
 .card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);}
 .card.pref{background:var(--brass-lt);border-color:#e2cfa8;}
+.card.np{border-color:var(--brass);}
 .clabel{font-size:.64rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
 .clabel::after{content:'';flex:1;height:1px;background:var(--border-lt);}
+.clabel .act{letter-spacing:0;text-transform:none;font-weight:600;order:3;}
 .card.pref .clabel{color:var(--brass-dk);}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:3px 12px;font-size:.86rem;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:3px 12px;font-size:.85rem;}
 .kv dt{color:var(--ink-sm);font-weight:600;font-size:.78rem;padding-top:1px;}
-.narr{background:var(--bg);border-left:3px solid var(--sage);padding:10px 12px;border-radius:0 8px 8px 0;font-size:.86rem;line-height:1.65;margin-top:10px;}
 .hist{font-size:.82rem;border-top:1px solid var(--border-lt);padding:7px 0;display:flex;gap:10px;align-items:baseline;}
 .hist:first-child{border-top:none;}
 .hist .d{font-weight:700;min-width:88px;}
 .hist a{color:var(--olive-dk);margin-left:auto;font-weight:600;font-size:.76rem;}
-label.fl{display:block;font-size:.78rem;font-weight:600;color:var(--ink-md);margin:8px 0 5px;}
-input[type=text],textarea,select{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 11px;font-family:inherit;font-size:.88rem;background:var(--bg);color:var(--ink);outline:none;}
+label.fl{display:block;font-size:.76rem;font-weight:600;color:var(--ink-md);margin:10px 0 5px;}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:.86rem;background:var(--bg);color:var(--ink);outline:none;}
+select{padding:6px 8px;}
 input[type=text]:focus,textarea:focus,select:focus{border-color:var(--olive);background:#fff;box-shadow:0 0 0 3px rgba(107,110,79,.12);}
-textarea{resize:vertical;min-height:58px;}
-
-/* CHIPS */
+textarea{resize:vertical;min-height:54px;}
+select.s{width:auto;min-width:64px;padding:4px 6px;font-size:.8rem;}
+select.set{border-color:var(--olive);background:var(--mist);font-weight:600;}
 .chips{display:flex;flex-wrap:wrap;gap:5px;}
-.chip{border:1.5px solid var(--border);background:var(--white);border-radius:100px;padding:5px 11px;font-size:.8rem;cursor:pointer;user-select:none;color:var(--ink-md);font-weight:500;transition:all .12s;}
+.chip{border:1.5px solid var(--border);background:var(--white);border-radius:100px;padding:5px 11px;font-size:.8rem;cursor:pointer;user-select:none;color:var(--ink-md);font-weight:500;}
 .chip:hover{border-color:var(--olive);}
 .chip.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
-.chip.pos.on{background:var(--red);border-color:var(--red);}
-.chip.sm{padding:3px 8px;font-size:.74rem;min-width:34px;text-align:center;}
-.seg-grp{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px;}
-.seg-grp .gl{min-width:72px;font-size:.72rem;font-weight:700;color:var(--ink-sm);padding-top:4px;text-transform:uppercase;letter-spacing:.06em;}
-.vt{display:inline-flex;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;}
-.vt button{border:none;background:var(--white);padding:9px 18px;cursor:pointer;font-weight:700;font-size:.86rem;color:var(--ink-md);border-right:1px solid var(--border);}
+.chip.sm{padding:3px 9px;font-size:.74rem;}
+.chip.sug{border-style:dashed;}
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+.tbl th{font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-sm);text-align:left;padding:4px 6px;border-bottom:1px solid var(--border);font-weight:700;}
+.tbl td{padding:4px 6px;border-bottom:1px solid var(--border-lt);vertical-align:middle;}
+.tbl tr:hover td{background:#fbfbf8;}
+.lr{display:inline-flex;gap:4px;}
+.lr span{width:30px;height:28px;border:1.5px solid var(--border);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;cursor:pointer;background:#fff;color:var(--ink-sm);user-select:none;}
+.lr span.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
+.lr span.pos.on{background:var(--red);border-color:var(--red);}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1.5px solid var(--border);margin-bottom:10px;}
+.tab{padding:7px 12px;border:1.5px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;font-size:.8rem;color:var(--ink-sm);margin-bottom:-1.5px;background:none;}
+.tab.on{background:#fff;border-color:var(--border);color:var(--olive-dk);}
+.tab .n{background:var(--red);color:#fff;border-radius:100px;font-size:.62rem;padding:0 5px;margin-left:4px;}
+.tab .c{background:var(--olive-dk);color:#fff;border-radius:100px;font-size:.62rem;padding:0 5px;margin-left:4px;}
+.spine{display:grid;grid-template-columns:96px 1fr 170px;gap:6px 10px;align-items:center;}
+.spine .rg{font-size:.72rem;font-weight:700;color:var(--ink-sm);text-transform:uppercase;letter-spacing:.06em;}
+.segs{display:flex;flex-wrap:wrap;gap:4px;}
+.seg{min-width:44px;height:30px;border:1.5px solid var(--border);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:.74rem;font-weight:700;cursor:pointer;background:#fff;color:var(--ink-md);user-select:none;padding:0 5px;}
+.seg.L{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
+.seg.R{background:var(--brass);border-color:var(--brass);color:#fff;}
+.seg.B{background:var(--deep-2);border-color:var(--deep-2);color:#fff;}
+.vt{display:inline-flex;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;flex-wrap:wrap;}
+.vt button{border:none;background:var(--white);padding:9px 16px;cursor:pointer;font-weight:700;font-size:.84rem;color:var(--ink-md);border-right:1px solid var(--border);}
 .vt button:last-child{border-right:none;}
 .vt button.on{background:var(--olive-dk);color:#fff;}
-.ortho{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;font-size:.82rem;}
-.ortho .t{padding:3px 0;}
-.cpt{display:inline-block;background:var(--deep-2);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:.82rem;}
+.mod{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border-lt);}
+.mod .mn{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.84rem;cursor:pointer;}
+.mod input[type=checkbox]{width:18px;height:18px;accent-color:var(--olive);}
+.mod .opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.78rem;color:var(--ink-sm);}
+.mod .opts.off{opacity:.35;pointer-events:none;}
+.cpt{display:inline-block;background:var(--deep-2);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:.8rem;}
 .hint{font-size:.74rem;color:var(--ink-sm);}
-
-/* SIGN BAR */
-.signbar{position:fixed;bottom:0;left:330px;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:12px 26px;display:flex;align-items:center;gap:12px;z-index:20;}
+.om{display:flex;gap:10px;flex-wrap:wrap;}
+.om .b{border:1px solid var(--sage-lt);background:var(--mist);border-radius:10px;padding:8px 12px;min-width:170px;}
+.om .b b{font-size:1.1rem;color:var(--olive-dk);display:block;}
+.om .b span{font-size:.72rem;color:var(--ink-sm);display:block;}
+.mini{font-size:.72rem;padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;color:var(--olive-dk);font-weight:700;}
+.signbar{position:fixed;bottom:0;left:320px;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:12px 26px;display:flex;align-items:center;gap:12px;z-index:20;}
 .signbar .who{font-size:.84rem;color:var(--ink-sm);}
 .btn{border:none;border-radius:10px;padding:12px 22px;font-weight:700;font-size:.92rem;cursor:pointer;}
 .btn-sign{background:var(--olive-dk);color:#fff;margin-left:auto;box-shadow:0 4px 16px rgba(85,88,63,.3);}
-.btn-sign:hover{background:var(--deep-2);}
 .btn-sign:disabled{opacity:.5;cursor:wait;}
 .btn-lt{background:var(--mist);color:var(--olive-dk);border:1.5px solid var(--sage-lt);}
-
-/* TOAST / MODAL / LOCK */
 .toast{position:fixed;top:76px;right:20px;background:var(--deep);color:#fff;border-radius:10px;padding:12px 16px;box-shadow:var(--shadow-md);z-index:90;font-size:.86rem;max-width:380px;display:none;}
 .toast a{color:var(--brass);font-weight:700;}
 .toast.err{background:var(--red);}
 .ov{position:fixed;inset:0;background:rgba(28,29,25,.55);display:none;align-items:center;justify-content:center;z-index:100;}
 .ov.open{display:flex;}
-.modal{background:#fff;border-radius:14px;padding:24px;width:460px;max-width:92vw;box-shadow:var(--shadow-md);}
+.modal{background:#fff;border-radius:14px;padding:24px;width:480px;max-width:92vw;box-shadow:var(--shadow-md);}
 .modal h2{font-family:'DM Serif Display',serif;font-weight:400;margin-bottom:6px;}
 .lock{position:fixed;inset:0;background:var(--deep);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;color:#f4f1e9;cursor:pointer;}
 .lock.on{display:flex;}
 .lock img{width:150px;opacity:.9;margin-bottom:18px;}
 .lock p{font-size:.9rem;color:#b9bca9;}
 .hide{display:none!important;}
+details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-size:.84rem;}
 </style>
 </head>
 <body>
@@ -154,6 +170,7 @@ textarea{resize:vertical;min-height:58px;}
     <div><div class="top-title">Waiting <em>Room</em></div><div class="top-sub">Colleyville Chiropractic | CVC Spine</div></div>
   </div>
   <div class="top-r">
+    <span>Signing as <span class="signer" id="signer-name">—</span></span>
     <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
     <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
     <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Lock</button>
@@ -163,15 +180,11 @@ textarea{resize:vertical;min-height:58px;}
 
 <div class="wrap">
   <aside class="side">
-    <div class="sec-h">Waiting <span class="ct" id="ct-wait">0</span></div>
-    <div id="q-wait"></div>
-    <div class="sec-h">In Room <span class="ct" id="ct-room">0</span></div>
-    <div id="q-room"></div>
-    <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div>
-    <div id="q-done"></div>
+    <div class="sec-h">Waiting <span class="ct" id="ct-wait">0</span></div><div id="q-wait"></div>
+    <div class="sec-h">In Room <span class="ct" id="ct-room">0</span></div><div id="q-room"></div>
+    <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div><div id="q-done"></div>
     <p class="hint" style="margin-top:8px;">Front desk: check "In Jane" once a PDF is uploaded to the patient's chart.</p>
   </aside>
-
   <main class="main" id="main">
     <div class="placeholder" id="placeholder">
       <img src="cvc-logo-olive.png" alt="">
@@ -187,82 +200,153 @@ textarea{resize:vertical;min-height:58px;}
   <span class="cpt" id="sb-cpt">—</span>
   <button class="btn btn-sign" id="sign-btn" onclick="signNote()">✍ Sign &amp; Complete Note</button>
 </div>
-
 <div class="toast" id="toast"></div>
 
-<!-- SETTINGS -->
 <div class="ov" id="settings">
   <div class="modal">
     <h2>⚙ Waiting Room Setup</h2>
-    <p class="hint" style="margin-bottom:12px;">Use the <strong>doctor key</strong> (not the kiosk key). Only use this on clinic computers. Nothing about patients is saved on this computer.</p>
-    <label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
+    <p class="hint" style="margin-bottom:12px;">Use the <strong>doctor key</strong> (not the kiosk key). Clinic computers only. Nothing about patients is saved on this computer.</p>
+    <label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/…/exec" spellcheck="false">
     <label class="fl">Doctor key</label><input type="text" id="cfg-key" placeholder="d-…" spellcheck="false" style="-webkit-text-security:disc;">
+    <label class="fl">Signing as (on this computer)</label><select id="cfg-signer"><option value="">Test connection first…</option></select>
     <p class="hint" id="cfg-status" style="margin:10px 0;min-height:1.2em;"></p>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn btn-lt" onclick="closeSettings()">Cancel</button>
-      <button class="btn btn-sign" style="margin-left:0;" onclick="saveSettings()">Test &amp; Save</button>
+      <button class="btn btn-lt" onclick="testSettings()">Test</button>
+      <button class="btn btn-sign" style="margin-left:0;" onclick="saveSettings()">Save</button>
     </div>
   </div>
 </div>
 
-<div class="lock" id="lock" onclick="unlock()">
-  <img src="cvc-logo-cream.png" alt="">
-  <p>Locked to protect patient privacy — click anywhere to resume</p>
-</div>
+<div class="lock" id="lock" onclick="unlock()"><img src="cvc-logo-cream.png" alt=""><p>Locked to protect patient privacy. Click anywhere to resume.</p></div>
 
 <script>
-// ════════════════════════════════════════════════
-// CVC WAITING ROOM v3 — provider side
-// Data lives only in Google (Apps Script). This page keeps drafts in memory only.
-// ════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+// CVC WAITING ROOM v4 — provider charting (DD-1 / DD-2 / EX-1 / massage)
+// Data lives only in Google (Apps Script). Drafts live in memory only.
+// ════════════════════════════════════════════════════════════════
 const CFG_KEY='cvc_waiting_cfg_v1';
 const POLL_MS=20000, LOCK_MS=10*60*1000;
-const SVC={chiro:'Chiropractic',sw:'Shockwave',wl:'Weight Loss',np:'NeuroPath'};
+const SVC={chiro:'Chiropractic',sw:'Shockwave',wl:'Weight Loss',np:'NeuroPath',mt:'Massage'};
+const range=(a,b,s=1,f=x=>x)=>{const o=[];for(let x=a;x<=b+1e-9;x+=s)o.push(f(Math.round(x*10)/10));return o;};
 
-const OPT={
-  palpation:['Hypertonicity','Tenderness','Trigger points','Restricted motion / fixation','Edema','Guarding','Spasm'],
-  areas:['Cervical','Upper trap','Thoracic','Lumbar','QL','SI / Pelvis','Glute / Piriformis','Shoulder','Hip','Knee','Foot / Ankle','Wrist / Hand'],
-  segments:{
-    'Cervical':['C0/Occ','C1','C2','C3','C4','C5','C6','C7'],
-    'Thoracic':['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','Ribs'],
-    'Lumbar':['L1','L2','L3','L4','L5'],
-    'Sac/Pelvis':['Sacrum','SI L','SI R']
+// ── OPTION LISTS ──
+const O={
+  muscles:['Sub-Occipitals','Levators','Upper Traps','Rhomboids','Paraspinals — Cervical','Paraspinals — Thoracic','Paraspinals — Lumbar','QL','Glutes','Piriformis','Iliopsoas','SCM / Scalenes','Pecs','Rotator Cuff','Forearm Flexors-Ext','Hamstrings','Quads','Calves','TFL - IT Band','Plantar Fascia'],
+  findings:[['H','Hypertonicity'],['T','Tenderness'],['S','Spasm'],['E','Edema'],['TP','Trigger pts']],
+  heights:range(54,84,1,i=>`${Math.floor(i/12)}'${i%12}"`),
+  weights:range(80,400,1,w=>w+' lb'),
+  bpS:range(80,220,2),bpD:range(40,130,2),hr:range(40,150,1),resp:range(8,30,1),
+  posture:['Normal','Forward head carriage','Head tilt L','Head tilt R','Head rotation L','Head rotation R','High shoulder L','High shoulder R','Rounded shoulders','Winged scapula L','Winged scapula R','Increased kyphosis','Hyperlordosis','Decreased lordosis','Scoliosis — convex L','Scoliosis — convex R','High hip L','High hip R','Anterior pelvic tilt','Posterior pelvic tilt','Pronation L','Pronation R','Genu valgum','Genu varum'],
+  romScale:['WNL','Mild ↓','Moderate ↓','Severe ↓'],
+  spineROM:{Cervical:['Flex','Ext','L Lat','R Lat','L Rot','R Rot'],Thoracic:['Flex','Ext','L Lat','R Lat','L Rot','R Rot'],Lumbar:['Flex','Ext','L Lat','R Lat','L Rot','R Rot']},
+  extROM:{Shoulder:['Flexion','Extension','Abduction','ER','IR'],Elbow:['Flexion','Extension','Supination','Pronation'],Wrist:['Flexion','Extension','Radial dev','Ulnar dev'],Hip:['Flexion','Extension','Abduction','IR','ER'],Knee:['Flexion','Extension'],Ankle:['Dorsiflexion','Plantarflexion','Inversion','Eversion']},
+  ortho:{
+    Cervical:["Spurling's","Foraminal compression","Max foraminal compression","Jackson's compression","Cervical distraction","Shoulder depression","Bakody's (shoulder abduction relief)","Adson's","Lhermitte's|C","Cervical flexion-rotation","VBI screen (George's)","Valsalva|C","Soto-Hall|C"],
+    Thoracic:["Rib springing","Adam's forward bend|C","Schepelmann's","Beevor's sign|C","Thoracic compression|C"],
+    'Lumbar / SI':["SLR","Bragard's","Well-leg raise","Slump","Kemp's","Femoral nerve stretch","Yeoman's","Gaenslen's","FABER (Patrick's)","Thigh thrust","Ely's","Hibb's","Nachlas","Milgram's|C","Bechterew's|C","Minor's sign|C","Heel walk","Toe walk"],
+    Shoulder:["Hawkins-Kennedy","Neer's","Empty can","Drop arm","Speed's","Yergason's","Apprehension","O'Brien's","Cross-body adduction","Lift-off","Apley scratch"],
+    'Elbow / Wrist':["Cozen's","Mill's","Golfer's elbow (reverse Cozen's)","Tinel's — elbow","Tinel's — wrist","Phalen's","Reverse Phalen's","Finkelstein's","Valgus stress (elbow)","Varus stress (elbow)"],
+    Hip:["FABER","FADIR","Thomas","Ober's","Trendelenburg","FAIR (piriformis)","Log roll","Hip scour"],
+    Knee:["Lachman's","Anterior drawer","Posterior drawer","McMurray's","Apley's compression","Thessaly","Valgus stress","Varus stress","Patellar grind (Clarke's)"],
+    'Ankle / Foot':["Anterior drawer (ankle)","Talar tilt","Thompson's","Windlass","Squeeze test","Tinel's — tarsal tunnel","Kleiger's"]
   },
-  technique:['Diversified','Activator','Drop (Thompson)','Flexion-Distraction','Gonstead','Toggle','Instrument-assisted'],
-  extremity:['Shoulder L','Shoulder R','Elbow L','Elbow R','Wrist L','Wrist R','Hip L','Hip R','Knee L','Knee R','Ankle/Foot L','Ankle/Foot R','TMJ'],
-  modalities:['Shockwave (ESWT)','Laser','Roller table','E-stim','Soft tissue / IASTM','Therapeutic exercise','Kinesio tape','Cupping','Ice / Heat'],
-  response:['Tolerated well','Improved ROM','Decreased pain','Mild soreness expected','No change','Adverse response'],
-  progress:['Initial','Improving','Plateau','Worsening','Maintenance'],
-  plan:['Continue current plan','HEP reviewed','Re-exam due','Progress care phase','Refer out','Release / PRN'],
-  ortho:["Spurling's","Cervical distraction","Shoulder depression","Kemp's","SLR","Bragard's","Slump","FABER / Patrick's","Yeoman's","Ely's","Valsalva","Adson's","Hawkins-Kennedy","Neer's","Empty can"]
+  dtr:['Biceps (C5)','Brachioradialis (C6)','Triceps (C7)','Patellar (L4)','Achilles (S1)'],
+  dtrScale:['0','1+','2+','3+','4+'],
+  path:["Hoffmann's","Babinski"],
+  derm:['C5','C6','C7','C8','T1','L3','L4','L5','S1'],
+  dermScale:['Intact','Diminished','Absent','Hyperesthesia'],
+  myo:['Deltoid (C5)','Biceps (C5-6)','Wrist ext (C6)','Triceps (C7)','Grip - finger flex (C8)','Finger abd (T1)','Iliopsoas (L2)','Quadriceps (L3-4)','Ant tibialis (L4)','Ext hallucis (L5)','Glute med (L5)','Gastroc (S1)'],
+  myoScale:['5/5','4+/5','4/5','4-/5','3/5','2/5','1/5','0/5'],
+  spine:{Cervical:['Occ','C1','C2','C3','C4','C5','C6','C7'],Thoracic:['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','Ribs'],Lumbar:['L1','L2','L3','L4','L5'],Sacral:['Sacrum','Coccyx'],Pelvic:['Ilium L','Ilium R']},
+  tech:['Activator','Diversified','Thompson drop','Flexion-distraction','Gonstead','Toggle','DNP'],
+  extJoints:['Shoulder','Elbow','Wrist - Hand','Hip','Knee','Ankle - Foot','TMJ'],
+  extTech:['Activator','Diversified (manual)','Mobilization'],
+  areas:['Cervical','Upper trap','Thoracic','Lumbar','SI / Pelvis','Glutes','Shoulder','Elbow — lateral','Elbow — medial','Wrist / Hand','Hip / Greater trochanter','Hamstring','Knee — patellar tendon','Knee','Calf','Achilles','Plantar fascia','Ankle / Foot'],
+  sides:['L','R','Bilat'],
+  swApp:['15 mm radial','20 mm radial','35 mm radial','Focused','Other'],
+  bar:range(1,5,0.2,x=>x.toFixed(1)),hz:range(5,22,1),pulses:range(500,4000,250),nrs:range(0,10,1),
+  tissue:['Normal','Taut band','Fibrotic','Thickened','Edematous'],
+  mtAreas:['Full body','Neck','Upper traps','Shoulders','Upper back','Mid back','Low back','Glutes','Hips','Hamstrings','Quads','Calves','Feet','Arms','Hands','Pecs','Face - scalp'],
+  mtTech:['Swedish','Deep tissue','Trigger point','Myofascial release','Sports','Prenatal','Cupping','IASTM','Assisted stretching','Lymphatic','Hot stone'],
+  mtFind:['Hypertonic','Trigger points','Adhesions','Tender','Guarding','Restricted fascia'],
+  mtResp:['Relaxed','Reduced tension','Improved ROM','Decreased pain','Soreness expected','Tolerated well'],
+  mtHome:['Hydrate','Stretching','Heat','Ice','Epsom bath','Rest']
 };
+const DX={
+  'M54.2':'Cervicalgia','M99.00':'Segmental dysfunction, head region','M99.01':'Segmental dysfunction, cervical','M54.12':'Radiculopathy, cervical','M62.838':'Other muscle spasm',
+  'G44.209':'Tension-type headache, not intractable','M53.0':'Cervicocranial syndrome','M54.81':'Occipital neuralgia','M26.609':'TMJ disorder, unspecified',
+  'M54.6':'Pain in thoracic spine','M99.02':'Segmental dysfunction, thoracic',
+  'M54.50':'Low back pain, unspecified','M99.03':'Segmental dysfunction, lumbar','M54.16':'Radiculopathy, lumbar','M54.41':'Lumbago with sciatica, right','M54.42':'Lumbago with sciatica, left','M62.830':'Muscle spasm of back',
+  'M99.04':'Segmental dysfunction, sacral','M99.05':'Segmental dysfunction, pelvic',
+  'M25.511':'Pain in right shoulder','M25.512':'Pain in left shoulder','M99.07':'Segmental dysfunction, upper extremity',
+  'M25.521':'Pain in right elbow','M25.522':'Pain in left elbow','M77.11':'Lateral epicondylitis, right','M77.12':'Lateral epicondylitis, left',
+  'M25.531':'Pain in right wrist','M25.532':'Pain in left wrist','M79.641':'Pain in right hand','M79.642':'Pain in left hand',
+  'M25.551':'Pain in right hip','M25.552':'Pain in left hip','M99.06':'Segmental dysfunction, lower extremity',
+  'M25.561':'Pain in right knee','M25.562':'Pain in left knee',
+  'M25.571':'Pain in right ankle/foot joints','M25.572':'Pain in left ankle/foot joints','M79.671':'Pain in right foot','M79.672':'Pain in left foot',
+  'G62.9':'Polyneuropathy, unspecified','R20.2':'Paresthesia of skin'
+};
+const sideCodes=(side,r,l)=>side==='Left'?[l]:side==='Right'?[r]:[r,l];
+function suggestDx(v,D){
+  const s=v.subjective||{},regs=regsOf(s);
+  const sy=(s.symptoms||[]).join(' ').toLowerCase();const radic=/numb|tingl|radiat/.test(sy);
+  const out=[];const add=(...c)=>c.forEach(x=>{if(!out.includes(x))out.push(x);});
+  regs.forEach(r=>{switch(r.name){
+    case 'Neck':add('M54.2','M99.01');if(radic)add('M54.12');break;
+    case 'Headache / TMJ':add('G44.209','M53.0','M26.609');break;
+    case 'Mid-Back':add('M54.6','M99.02');break;
+    case 'Low Back':add('M54.50','M99.03');if(radic)add('M54.16','M54.41','M54.42');break;
+    case 'SI / Pelvis':add('M99.05','M99.04');break;
+    case 'Shoulder':add(...sideCodes(r.side,'M25.511','M25.512'),'M99.07');break;
+    case 'Elbow':add(...sideCodes(r.side,'M25.521','M25.522'),...sideCodes(r.side,'M77.11','M77.12'));break;
+    case 'Wrist / Hand':add(...sideCodes(r.side,'M25.531','M25.532'),...sideCodes(r.side,'M79.641','M79.642'));break;
+    case 'Hip':add(...sideCodes(r.side,'M25.551','M25.552'),'M99.06');break;
+    case 'Knee':add(...sideCodes(r.side,'M25.561','M25.562'));break;
+    case 'Ankle / Foot':add(...sideCodes(r.side,'M25.571','M25.572'),...sideCodes(r.side,'M79.671','M79.672'));break;
+    case 'Feet / Hands (Neuropathy)':add('G62.9','R20.2');break;
+  }});
+  const segR=spinalRegionSet(D);
+  if(segR.has('head'))add('M99.00');if(segR.has('cervical'))add('M99.01');if(segR.has('thoracic'))add('M99.02');if(segR.has('lumbar'))add('M99.03');if(segR.has('sacral'))add('M99.04');if(segR.has('pelvic'))add('M99.05');
+  const spasm=Object.entries(D.palp||{}).filter(([m,o])=>o&&(o.f||[]).includes('S')&&(o.L||o.R));
+  if(spasm.some(([m])=>/Cervical|Sub-Occ|Levator|Upper Traps|SCM/.test(m)))add('M62.838');
+  if(spasm.some(([m])=>/Thoracic|Lumbar|QL|Rhomboid/.test(m)))add('M62.830');
+  return out;
+}
 
-let cfg={}, Q={open:[],done:[]}, selId=null, drafts={}, seen=new Set(), firstLoad=true, pollT=null, idleT=null, signing=false;
+let cfg={}, Q={open:[],done:[]}, selId=null, drafts={}, seen=new Set(), firstLoad=true, idleT=null, signing=false, providers=[];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function $(id){return document.getElementById(id);}
+function D_(){return drafts[selId];}
+function getP(path){return path.split('.').reduce((o,k)=>o==null?o:o[k],D_());}
+function setP(path,val){const ks=path.split('.');const last=ks.pop();let o=D_();ks.forEach(k=>{if(o[k]==null||typeof o[k]!=='object')o[k]={};o=o[k];});o[last]=val;}
+function curV(){return Q.open.find(v=>v.visitId===selId);}
+function regsOf(s){return (s.regions||[]).map(r=>typeof r==='string'?{name:r,side:'',pain:s.pain}:r);}
 
 // ── CONFIG / API ──
-function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}}
-function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||'';$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';}
+function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}$('signer-name').textContent=cfg.signerName||'— (⚙)';}
+function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||'';$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';fillSigners(providers,cfg.signerId);}
 function closeSettings(){$('settings').classList.remove('open');}
+function fillSigners(list,cur){$('cfg-signer').innerHTML=(list.length?'<option value="">Choose…</option>':'<option value="">Test connection first…</option>')+list.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.name)} (${esc(p.role)})</option>`).join('');}
+async function testSettings(){
+  const url=$('cfg-url').value.trim(),key=$('cfg-key').value.trim();$('cfg-status').textContent='Testing…';
+  try{const r=await api('ping',{},{url,key});if(r.role!=='doctor')throw new Error('That is the kiosk key. Use the doctor key here.');
+    if(!r.providers)throw new Error('The Google script is still on the old version. Update Code.gs (see SETUP.md).');
+    providers=r.providers;fillSigners(providers,cfg.signerId);$('cfg-status').textContent='✓ Connected. Choose who signs on this computer, then Save.';}
+  catch(e){$('cfg-status').textContent='✗ '+e.message;}
+}
 async function saveSettings(){
   const url=$('cfg-url').value.trim(),key=$('cfg-key').value.trim();
-  $('cfg-status').textContent='Testing…';
-  try{
-    const r=await api('ping',{},{url,key});
-    if(r.role!=='doctor')throw new Error('That is the kiosk key — use the doctor key here.');
-    cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
-    $('cfg-status').textContent='✓ Connected';setTimeout(()=>{closeSettings();refresh(true);},600);
-  }catch(e){$('cfg-status').textContent='✗ '+e.message;}
+  if(!providers.length){await testSettings();if(!providers.length)return;}
+  const p=providers.find(x=>x.id===$('cfg-signer').value);if(!p){$('cfg-status').textContent='Choose who is signing on this computer.';return;}
+  cfg={url,key,signerId:p.id,signerName:p.name,signerRole:p.role};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+  $('signer-name').textContent=p.name;closeSettings();refresh(true);
 }
 async function api(action,payload,override){
-  const c=override||cfg;
-  if(!c.url||!c.key)throw new Error('Not set up — click ⚙');
-  const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:c.key,...payload}),redirect:'follow'});
-  const d=await res.json();
-  if(!d.ok)throw new Error(d.error||'Server error');
-  return d;
+  const c=override||cfg;if(!c.url||!c.key)throw new Error('Not set up. Click ⚙');
+  const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:c.key},payload)),redirect:'follow'});
+  const d=await res.json();if(!d.ok)throw new Error(d.error||'Server error');return d;
 }
 function toast(html,err,ms){const t=$('toast');t.innerHTML=html;t.className='toast'+(err?' err':'');t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms||6000);}
 
@@ -273,30 +357,23 @@ async function refresh(manual){
     const d=await api('queue',{});
     const fresh=d.open.filter(v=>v.status==='waiting'&&!seen.has(v.visitId));
     if(!firstLoad&&fresh.length){chime();toast(`🔔 New check-in: <strong>${esc(fresh.map(v=>v.firstName).join(', '))}</strong>`);}
-    d.open.forEach(v=>seen.add(v.visitId));
-    firstLoad=false;Q=d;
-    $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    d.open.forEach(v=>seen.add(v.visitId));firstLoad=false;Q=d;
+    $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     renderQueue(fresh.map(v=>v.visitId));
-    document.title=(d.open.filter(v=>v.status==='waiting').length?`(${d.open.filter(v=>v.status==='waiting').length}) `:'')+'Waiting Room — CVC';
-    if(selId&&!d.open.find(v=>v.visitId===selId)){closeChart();}
-  }catch(e){$('live').classList.add('err');$('live-txt').textContent='Offline — retrying';if(manual)toast(esc(e.message),true);}
+    const w=d.open.filter(v=>v.status==='waiting').length;document.title=(w?`(${w}) `:'')+'Waiting Room — CVC';
+    if(selId&&!d.open.find(v=>v.visitId===selId))closeChart();
+  }catch(e){$('live').classList.add('err');$('live-txt').textContent='Offline, retrying';if(manual)toast(esc(e.message),true);}
 }
-function mins(ts){const t=new Date(String(ts).replace(' ','T'));return Math.max(0,Math.round((Date.now()-t)/60000));}
+function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).replace(' ','T')))/60000));}
 function age(dob){if(!dob)return'';const d=new Date(dob+'T12:00');let a=new Date().getFullYear()-d.getFullYear();const m=new Date().getMonth()-d.getMonth();if(m<0||(m===0&&new Date().getDate()<d.getDate()))a--;return a;}
 function qCard(v,isNew){
   const s=v.subjective||{};const w=mins(v.checkedInAt);
   return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
-    <div class="qn">${esc(v.name)}</div>
-    <div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
-    <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.services&&s.services.some(k=>k!=='wl')?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">
-      ${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}
-      ${v.visitCount===0?'<span class="tag newpt">NEW PT</span>':''}
-      ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}
-      ${s.isOneTap?'<span class="tag ot">No changes</span>':''}
-      ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}
-      ${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}
-    </div></div>`;
+    <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
+    <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
+    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}
+      ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
+      ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
 function renderQueue(newIds){
   const wait=Q.open.filter(v=>v.status==='waiting'),room=Q.open.filter(v=>v.status==='in-room');
@@ -306,234 +383,360 @@ function renderQueue(newIds){
   $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }
-async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});const d=Q.done.find(x=>x.visitId===id);if(d)d.janeUploaded=val;}catch(e){toast(esc(e.message),true);}}
+async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
 
-// ── CHART ──
-function curV(){return Q.open.find(v=>v.visitId===selId);}
-function lastProvider(v){return (v.history||[]).find(h=>h.provider&&Object.keys(h.provider).length)?.provider||null;}
+// ── DRAFT ──
+function lastProvider(v){return (v.history||[]).map(h=>h.provider).find(p=>p&&Object.keys(p).length)||null;}
+function defaultType(v){
+  const s=v.subjective.services||[];
+  if(s.length===1&&s[0]==='mt')return 'Massage';
+  if(s.length===1&&s[0]==='sw')return 'Shockwave';
+  if(v.newPatient||v.visitCount===0)return 'New Exam';
+  return 'Daily Visit';
+}
+const REG2ORTHO={'Neck':'Cervical','Headache / TMJ':'Cervical','Mid-Back':'Thoracic','Low Back':'Lumbar / SI','SI / Pelvis':'Lumbar / SI','Shoulder':'Shoulder','Elbow':'Elbow / Wrist','Wrist / Hand':'Elbow / Wrist','Hip':'Hip','Knee':'Knee','Ankle / Foot':'Ankle / Foot'};
+const REG2EXT={'Shoulder':'Shoulder','Elbow':'Elbow','Wrist / Hand':'Wrist','Hip':'Hip','Knee':'Knee','Ankle / Foot':'Ankle'};
+const REG2AREA={'Neck':'Cervical','Mid-Back':'Thoracic','Low Back':'Lumbar','SI / Pelvis':'SI / Pelvis','Shoulder':'Shoulder','Elbow':'Elbow — lateral','Wrist / Hand':'Wrist / Hand','Hip':'Hip / Greater trochanter','Knee':'Knee','Ankle / Foot':'Plantar fascia'};
+const MT2AREA={'Neck':['Neck'],'Shoulders':['Shoulders','Upper traps'],'Upper back':['Upper back'],'Low back':['Low back'],'Glutes / Hips':['Glutes','Hips'],'Legs':['Hamstrings','Quads','Calves'],'Feet':['Feet'],'Arms / Hands':['Arms','Hands'],'Full body':['Full body']};
+const SIDE1={Left:'L',Right:'R',Both:'Bilat'};
 function newDraft(v){
-  const lp=lastProvider(v);
-  return{visitType:v.visitCount===0?'New Exam':'Daily Visit',subjectiveAddendum:'',palpation:[],palpationAreas:[],objectiveNotes:'',
-    exam:{ortho:OPT.ortho.map(t=>({t,r:'',side:''}))},dx:lp?.dx||'',progress:v.visitCount===0?'Initial':'',assessmentNotes:'',
-    segments:[],technique:[],extremity:[],modalities:[],modalityNotes:'',response:[],plan:[],frequency:lp?.frequency||'',nextVisit:'',providerNotes:'',
-    carePrefs:v.carePrefs||''};
+  const s=v.subjective||{},regs=regsOf(s),lp=lastProvider(v);
+  const first=regs.find(r=>REG2ORTHO[r.name])||{};
+  const D={visitType:defaultType(v),subjectiveAddendum:'',carePrefs:v.carePrefs||'',
+    palp:{},legLength:'',vitals:{},posture:[],rom:{},xrom:{},xTab:REG2EXT[(regs.find(r=>REG2EXT[r.name])||{}).name]||'Shoulder',
+    ortho:{},oTab:REG2ORTHO[first.name]||'Cervical',dtr:{},path:{},derm:{},myo:{},
+    dxList:(lp&&lp.dxList||[]).map(x=>Object.assign({},x)),prognosis:'',chronicity:'',complicating:[],
+    response:'',flags:[],dxStatus:lp?'Continue':'',txStatus:lp?'Continue':'',notable:'',
+    adj:{segs:{},tech:{}},ext:{},mods:{},
+    sw:{recheck:[],find:[{}],dose:[{}],vsLast:'',reason:'',skin:'',tol:'',post:[],improve:'',session:'',sessionOf:''},
+    ms:{areas:{},tech:[],pressure:'',duration:'',find:[],resp:[],home:[],next:'',notes:''},
+    respCare:'',returnIn:'',frequency:lp&&lp.frequency||'',duration:lp&&lp.duration||'',reexamAt:'',homeCare:[],nextNotes:'',providerNotes:''};
+  regs.filter(r=>REG2AREA[r.name]).slice(0,3).forEach((r,i)=>{D.sw.find[i]={area:REG2AREA[r.name],side:SIDE1[r.side]||''};});
+  if(D.sw.find[0].area)D.sw.dose[0]={area:D.sw.find[0].area,side:D.sw.find[0].side};
+  if(s.massage){(s.massage.focus||[]).forEach(f=>(MT2AREA[f]||[]).forEach(a=>D.ms.areas[a]={L:true,R:true}));D.ms.pressure=s.massage.pressure||'';}
+  if(lp&&lp.sw){if(lp.sw.dose&&lp.sw.dose[0]&&lp.sw.dose[0].bar)D.sw.dose=lp.sw.dose.map(x=>Object.assign({},x));if(lp.sw.session){D.sw.session=String(+lp.sw.session+1);D.sw.sessionOf=lp.sw.sessionOf||'';}}
+  if(lp&&lp.ms){['tech','duration'].forEach(k=>{if(lp.ms[k])D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});}
+  return D;
 }
-function openChart(id){
-  selId=id;const v=curV();if(!v)return;
-  if(!drafts[id])drafts[id]=newDraft(v);
-  renderQueue();renderChart();
-  $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');
-  $('main').scrollTop=0;
-}
+function openChart(id){selId=id;const v=curV();if(!v)return;if(!drafts[id])drafts[id]=newDraft(v);renderQueue();renderChart();
+  $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');$('main').scrollTop=0;}
 function closeChart(){selId=null;$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
 
-function chips(field,opts,cls){const D=drafts[selId];const arr=D[field]||[];
-  return `<div class="chips">${opts.map(o=>`<span class="chip${cls?' '+cls:''}${arr.includes(o)?' on':''}" onclick="togChip('${field}',${esc(JSON.stringify(o)).replace(/'/g,'&#39;')},this)">${esc(o)}</span>`).join('')}</div>`;}
-function single(field,opts){const D=drafts[selId];
-  return `<div class="chips">${opts.map(o=>`<span class="chip${D[field]===o?' on':''}" onclick="setOne('${field}',${esc(JSON.stringify(o))},this)">${esc(o)}</span>`).join('')}</div>`;}
-function togChip(field,val,el){const D=drafts[selId];D[field]=D[field]||[];const i=D[field].indexOf(val);if(i>-1)D[field].splice(i,1);else D[field].push(val);el.classList.toggle('on');updateCPT();}
-function setOne(field,val,el){const D=drafts[selId];D[field]=D[field]===val?'':val;el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));if(D[field])el.classList.add('on');}
-function bindText(field,val){drafts[selId][field]=val;}
-function bindExam(field,val){drafts[selId].exam[field]=val;}
-function setOrtho(i,r,el){const o=drafts[selId].exam.ortho[i];o.r=o.r===r?'':r;el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));if(o.r)el.classList.add('on');}
-function setVT(t){drafts[selId].visitType=t;renderChart();}
+// ── UI PRIMITIVES (bound to current draft by path) ──
+function chips(path,opts,multi,cls){const v=getP(path);
+  return `<div class="chips">${opts.map(o=>{const val=Array.isArray(o)?o[0]:o,lab=Array.isArray(o)?o[1]:o;const on=multi?(v||[]).includes(val):v===val;
+    return `<span class="chip${cls?' '+cls:''}${on?' on':''}" data-c="${esc(path)}" data-v="${esc(val)}" data-m="${multi?1:''}">${esc(lab)}</span>`;}).join('')}</div>`;}
+function sel(path,opts,ph,cls){const v=getP(path);return `<select class="${cls||''}${v!==''&&v!=null?' set':''}" data-b="${esc(path)}"><option value="">${esc(ph||'—')}</option>${opts.map(o=>{const val=Array.isArray(o)?o[0]:o,lab=Array.isArray(o)?o[1]:o;return `<option value="${esc(val)}"${String(v)===String(val)?' selected':''}>${esc(lab)}</option>`;}).join('')}</select>`;}
+function area(path,ph){return `<textarea data-b="${esc(path)}" placeholder="${esc(ph||'')}">${esc(getP(path))}</textarea>`;}
+function lr(path){const o=getP(path)||{};return `<span class="lr">${['L','R'].map(s=>`<span class="${o[s]?'on':''}" data-t="${esc(path+'.'+s)}">${s}</span>`).join('')}</span>`;}
+function pm(path){const v=getP(path)||'';return `<span class="lr"><span class="${v==='−'?'on':''}" data-x="${esc(path)}" data-v="−">−</span><span class="pos ${v==='+'?'on':''}" data-x="${esc(path)}" data-v="+">+</span></span>`;}
+function card(title,body,act){return `<div class="card"><div class="clabel">${title}${act?`<span class="act">${act}</span>`:''}</div>${body}</div>`;}
+function chk(path){return `<input type="checkbox" data-b="${esc(path)}" ${getP(path)?'checked':''}>`;}
 
-function spinalRegions(segs){
-  const r=new Set();
-  segs.forEach(s=>{
-    if(/^C/.test(s))r.add('cervical');else if(/^T|Ribs/.test(s))r.add('thoracic');else if(/^L/.test(s))r.add('lumbar');
-    else if(s==='Sacrum')r.add('sacral');else if(/^SI/.test(s))r.add('pelvic');
-  });return r.size;
-}
+document.addEventListener('click',e=>{
+  bumpIdle();if(!selId)return;
+  const c=e.target.closest('[data-c]');
+  if(c){const path=c.dataset.c,val=c.dataset.v;
+    if(c.dataset.m){const a=(getP(path)||[]).slice();const i=a.indexOf(val);if(i>-1)a.splice(i,1);else a.push(val);setP(path,a);}
+    else setP(path,getP(path)===val?'':val);rerender();return;}
+  const t=e.target.closest('[data-t]');if(t){setP(t.dataset.t,!getP(t.dataset.t));rerender();return;}
+  const x=e.target.closest('[data-x]');if(x){setP(x.dataset.x,getP(x.dataset.x)===x.dataset.v?'':x.dataset.v);rerender();return;}
+  const sg=e.target.closest('[data-seg]');if(sg){const k=sg.dataset.seg,cur=D_().adj.segs[k]||'';D_().adj.segs[k]={'':'L',L:'R',R:'B',B:''}[cur];rerender();return;}
+});
+document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId||e.target.type==='checkbox')return;setP(b,e.target.value);if(e.target.tagName==='SELECT'){e.target.classList.toggle('set',!!e.target.value);updateCPT();}});
+document.addEventListener('change',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId)return;setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);if(e.target.type==='checkbox')rerender();});
+function rerender(){const m=$('main'),y=m.scrollTop;renderChart();m.scrollTop=y;}
+
+// ── CPT ──
+function spinalRegionSet(D){const r=new Set();Object.entries(D.adj.segs||{}).forEach(([k,v])=>{if(!v)return;
+  if(k==='Occ'){r.add('head');r.add('cervical');}else if(/^C\d/.test(k))r.add('cervical');else if(/^T\d|Ribs/.test(k))r.add('thoracic');else if(/^L\d/.test(k))r.add('lumbar');else if(k==='Sacrum'||k==='Coccyx')r.add('sacral');else if(/^Ilium/.test(k))r.add('pelvic');});
+  return r;}
 function cptFor(D){
-  const n=spinalRegions(D.segments||[]),c=[];
+  const set=spinalRegionSet(D);set.delete('head');const n=set.size,c=[];
   if(n>=5)c.push('98942');else if(n>=3)c.push('98941');else if(n>=1)c.push('98940');
-  if((D.extremity||[]).length)c.push('98943');
+  if(Object.values(D.ext||{}).some(o=>o&&(o.L||o.R)))c.push('98943');
+  const m=D.mods||{};const MC={traction:'97012',us:'97035',tex:'97110',hc:'97010',estim:'97014',mfr:'97140'};
+  Object.keys(MC).forEach(k=>{if(m[k]&&m[k].on)c.push(MC[k]+(k==='tex'&&m.tex.units?' ×'+m.tex.units:'')+(k==='mfr'&&m.mfr.min?' ×'+Math.max(1,Math.round(m.mfr.min/15)):''));});
+  if(D.visitType==='Massage'&&D.ms.duration)c.push('97124 ×'+Math.max(1,Math.round(D.ms.duration/15)));
   return c.join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');
 }
-function updateCPT(){const D=drafts[selId];if(!D)return;const t=cptFor(D)||'No CMT selected';$('sb-cpt').textContent=t;const el=$('cpt-inline');if(el)el.textContent=t;}
+function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';}
 
-function copyLast(){
-  const v=curV(),lp=lastProvider(v);if(!lp){toast('No previous signed visit to copy.',true);return;}
-  const D=drafts[selId];
-  ['segments','technique','extremity','modalities','modalityNotes','palpation','palpationAreas','dx','frequency','plan'].forEach(k=>{if(lp[k]!=null)D[k]=Array.isArray(lp[k])?lp[k].slice():lp[k];});
-  renderChart();toast('Copied treatment from last visit — adjust anything that changed.');
-}
+// ════════════════════ SECTIONS ════════════════════
+const TYPES={
+  'Daily Visit':['palp','adjust','ext','mods','assess','response'],
+  'New Exam':['vitals','posture','rom','ortho','neuro','outcomes','palp','dx','examPlan','adjust','ext','mods'],
+  'Re-Exam':['outcomes','vitals','posture','rom','ortho','neuro','palp','dx','assess','examPlan','adjust','ext','mods'],
+  'Shockwave':['swCheck','swFind','swDose','swPost','adjunct','assess','response'],
+  'Massage':['ms']
+};
+const okey=n=>n.replace(/[.']/g,'');
+const SEC={
+palp:()=>card('Objective — Palpation Findings',`
+  <table class="tbl"><tr><th>Muscle group</th><th>Side</th><th>Findings</th><th></th><th>Muscle group</th><th>Side</th><th>Findings</th></tr>
+  ${pairs(O.muscles).map(pr=>`<tr>${pr.map(m=>m?`<td>${esc(m)}</td><td>${lr('palp.'+m)}</td><td>${chips('palp.'+m+'.f',O.findings,true,'sm')}</td>`:'<td></td><td></td><td></td>').join('<td style="width:10px"></td>')}</tr>`).join('')}</table>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><b style="font-size:.78rem">Prone leg length:</b>${chips('legLength',['Short Left','Short Right','Even','Restored after Tx','DNP'])}</div>`,'<span class="hint">Tap L / R, then the finding</span>'),
+vitals:()=>card('Vitals',`<div class="grid6">
+  <div><label class="fl" style="margin-top:0">Height</label>${sel('vitals.ht',O.heights)}</div><div><label class="fl" style="margin-top:0">Weight</label>${sel('vitals.wt',O.weights)}</div>
+  <div><label class="fl" style="margin-top:0">BP systolic</label>${sel('vitals.bpS',O.bpS)}</div><div><label class="fl" style="margin-top:0">BP diastolic</label>${sel('vitals.bpD',O.bpD)}</div>
+  <div><label class="fl" style="margin-top:0">Pulse</label>${sel('vitals.hr',O.hr)}</div><div><label class="fl" style="margin-top:0">Resp</label>${sel('vitals.resp',O.resp)}</div></div>`),
+posture:()=>card('Posture',chips('posture',O.posture,true)),
+rom:()=>{const D=D_();return card('Range of Motion',`
+  <table class="tbl"><tr><th>Region</th>${O.spineROM.Cervical.map(m=>`<th>${m}</th>`).join('')}<th></th></tr>
+  ${Object.keys(O.spineROM).map(rg=>`<tr><td><b>${rg}</b></td>${O.spineROM[rg].map(m=>`<td style="white-space:nowrap">${sel('rom.'+rg+'.'+m+'.v',O.romScale,'—','s')} <label title="Painful" style="font-size:.7rem;color:var(--red)">${chk('rom.'+rg+'.'+m+'.p')}P</label></td>`).join('')}
+    <td><button class="mini" onclick="allWNL('${rg}')">All WNL</button></td></tr>`).join('')}</table>
+  <div class="tabs" style="margin-top:14px">${Object.keys(O.extROM).map(j=>`<button class="tab${D.xTab===j?' on':''}" onclick="D_().xTab='${j}';rerender()">${j}${countX(j)?`<span class="c">${countX(j)}</span>`:''}</button>`).join('')}</div>
+  <table class="tbl"><tr><th>${esc(D.xTab)}</th><th>Left</th><th>Right</th></tr>
+  ${O.extROM[D.xTab].map(m=>`<tr><td>${m}</td>${['L','R'].map(sd=>`<td style="white-space:nowrap">${sel('xrom.'+D.xTab+'.'+m+'.'+sd,O.romScale,'—','s')} <label style="font-size:.7rem;color:var(--red)">${chk('xrom.'+D.xTab+'.'+m+'.'+sd+'p')}P</label></td>`).join('')}</tr>`).join('')}</table>`,'<span class="hint">P = painful</span>');},
+ortho:()=>{const D=D_();const tests=O.ortho[D.oTab];return card('Orthopedic Tests',`
+  <div class="tabs">${Object.keys(O.ortho).map(t=>{const n=countPos(t),c=countDone(t);return `<button class="tab${D.oTab===t?' on':''}" onclick="D_().oTab='${t}';rerender()">${t}${n?`<span class="n">${n}+</span>`:c?`<span class="c">${c}</span>`:''}</button>`;}).join('')}</div>
+  <table class="tbl"><tr><th>Test</th><th>Left</th><th>Right</th></tr>
+  ${tests.map(tn=>{const [name,mid]=tn.split('|');const k='ortho.'+okey(name);return `<tr><td>${esc(name)}</td>${mid?`<td colspan="2">${pm(k+'.C')} <span class="hint">central</span></td>`:`<td>${pm(k+'.L')}</td><td>${pm(k+'.R')}</td>`}</tr>`;}).join('')}</table>`,'<span class="hint">− negative · + positive · blank = not performed</span>');},
+neuro:()=>card('Neurological',`<div class="grid3">
+  <div><label class="fl" style="margin-top:0">Deep tendon reflexes <button class="mini" onclick="setAll('dtr',O.dtr,'2+')">All 2+</button></label>
+    <table class="tbl"><tr><th></th><th>L</th><th>R</th></tr>${O.dtr.map(r=>`<tr><td>${r}</td><td>${sel('dtr.'+r+'.L',O.dtrScale,'—','s')}</td><td>${sel('dtr.'+r+'.R',O.dtrScale,'—','s')}</td></tr>`).join('')}
+    ${O.path.map(r=>`<tr><td>${r}</td><td>${pm('path.'+okey(r)+'.L')}</td><td>${pm('path.'+okey(r)+'.R')}</td></tr>`).join('')}</table></div>
+  <div><label class="fl" style="margin-top:0">Dermatomes / sensory <button class="mini" onclick="setAll('derm',O.derm,'Intact')">All intact</button></label>
+    <table class="tbl"><tr><th></th><th>L</th><th>R</th></tr>${O.derm.map(r=>`<tr><td>${r}</td><td>${sel('derm.'+r+'.L',O.dermScale,'—','s')}</td><td>${sel('derm.'+r+'.R',O.dermScale,'—','s')}</td></tr>`).join('')}</table></div>
+  <div><label class="fl" style="margin-top:0">Motor (myotomes) <button class="mini" onclick="setAll('myo',O.myo,'5/5')">All 5/5</button></label>
+    <table class="tbl"><tr><th></th><th>L</th><th>R</th></tr>${O.myo.map(r=>`<tr><td>${r}</td><td>${sel('myo.'+r+'.L',O.myoScale,'—','s')}</td><td>${sel('myo.'+r+'.R',O.myoScale,'—','s')}</td></tr>`).join('')}</table></div></div>`),
+outcomes:()=>{const v=curV();const om=v.outcomes||{},bl=v.baseline&&v.baseline.dos!==v.dos?v.baseline:null;const ks=Object.keys(om);
+  return card('Outcome Measures',ks.length?`<div class="om">${ks.map(k=>`<div class="b"><span>${esc(om[k].name)} · today</span><b>${esc(om[k].display)}</b>
+    ${bl&&bl.outcomes[k]?`<span>Baseline ${esc(bl.dos)}: ${esc(bl.outcomes[k].display)}${om[k].score!=null&&bl.outcomes[k].score!=null?' · Δ '+(om[k].score-bl.outcomes[k].score):''}</span>`:''}</div>`).join('')}</div>`
+    :`<div class="hint">No outcome measures completed on the iPad for this visit.${bl?` Baseline (${esc(bl.dos)}): `+Object.values(bl.outcomes).map(o=>esc(o.short+' '+o.display)).join(' · '):''}</div>`,'<span class="hint">From the patient\'s iPad answers</span>');},
+dx:()=>{const v=curV(),D=D_();const sug=suggestDx(v,D).filter(c=>!D.dxList.some(x=>x.code===c));
+  return card('Assessment — Diagnoses',`
+  ${D.dxList.length?`<table class="tbl"><tr><th>ICD-10</th><th>Description</th><th>Primary</th><th></th></tr>${D.dxList.map((x,i)=>`<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.desc)}</td>
+    <td><input type="radio" name="pdx" ${x.primary?'checked':''} onclick="setPrimary(${i})"></td><td><button class="mini" onclick="D_().dxList.splice(${i},1);rerender()">✕</button></td></tr>`).join('')}</table>`:'<div class="hint">No diagnoses yet. Tap the suggestions to confirm.</div>'}
+  ${sug.length?`<label class="fl">Suggested from complaints &amp; today's findings (tap to confirm)</label><div class="chips">${sug.map(c=>`<span class="chip sug" onclick="addDx('${c}')">+ ${c} ${esc(DX[c]||'')}</span>`).join('')}</div>`:''}
+  <label class="fl">Add another</label><div style="display:flex;gap:8px"><input type="text" id="dx-code" placeholder="ICD-10 (e.g., M54.50)" style="max-width:180px"><input type="text" id="dx-desc" placeholder="Description"><button class="btn btn-lt" style="padding:6px 14px" onclick="addCustomDx()">Add</button></div>`);},
+examPlan:()=>card('Prognosis &amp; Plan',`<div class="grid3">
+  <div><label class="fl" style="margin-top:0">Prognosis</label>${sel('prognosis',['Excellent','Good','Fair','Guarded','Poor'])}</div>
+  <div><label class="fl" style="margin-top:0">Chronicity</label>${sel('chronicity',['Acute (< 6 wks)','Subacute (6–12 wks)','Chronic (> 12 wks)','Recurrent'])}</div>
+  <div><label class="fl" style="margin-top:0">Re-exam at visit #</label>${sel('reexamAt',range(4,24,1))}</div>
+  <div><label class="fl">Frequency</label>${sel('frequency',['3x / week','2x / week','1x / week','1x / 2 weeks','1x / month','PRN'])}</div>
+  <div><label class="fl">Duration</label>${sel('duration',['2 weeks','4 weeks','6 weeks','8 weeks','12 weeks'])}</div></div>
+  <label class="fl">Complicating factors</label>${chips('complicating',['None','Prior injury / surgery','Degenerative changes','Obesity','Diabetes','Osteoporosis','Occupational demands','Poor posture','Chronicity'],true)}
+  <label class="fl">Home care / education</label>${chips('homeCare',['Ice','Heat','Stretches','HEP via Prehab','Ergonomics','Activity modification','Hydration','Sleep posture'],true)}`),
+adjust:()=>{const D=D_();return card('Treatment — Adjustments',`
+  <div class="hint" style="margin-bottom:8px">Tap a segment to cycle its listing: <b style="color:var(--olive-dk)">L</b> → <b style="color:var(--brass)">R</b> → <b>Both</b> → off. Then choose the technique used in that region.</div>
+  <div class="spine">${Object.keys(O.spine).map(rg=>`<span class="rg">${rg}</span>
+    <span class="segs">${O.spine[rg].map(s=>{const v=D.adj.segs[s]||'';return `<span class="seg ${v}" data-seg="${s}">${s}${v?' · '+v:''}</span>`;}).join('')}</span>
+    <span>${sel('adj.tech.'+rg,O.tech,'Technique…')}</span>`).join('')}</div>`,`<span class="cpt" id="cpt-inline">${esc(cptFor(D)||'—')}</span>`);},
+ext:()=>card('Extremity Adjusting (98943)',`<table class="tbl"><tr><th>Joint</th><th>Side</th><th>Technique</th><th>Joint</th><th>Side</th><th>Technique</th></tr>
+  ${pairs(O.extJoints).map(pr=>`<tr>${pr.map(j=>j?`<td>${j}</td><td>${lr('ext.'+j)}</td><td>${sel('ext.'+j+'.tech',O.extTech,'—','s')}</td>`:'<td></td><td></td><td></td>').join('')}</tr>`).join('')}</table>`),
+mods:()=>{const m=D_().mods;const row=(k,label,opts)=>{const on=m[k]&&m[k].on;return `<div class="mod"><label class="mn">${chk('mods.'+k+'.on')}${label}</label><div class="opts${on?'':' off'}">${opts}</div></div>`;};
+  const S2=(p,o,ph)=>sel('mods.'+p,o,ph,'s');
+  return card('Modalities / Procedures',
+  row('traction','97012 Traction',`${S2('traction.min',[5,8,10,12,15,20],'min')} ${chips('mods.traction.reg',['C','T','L'],true,'sm')}`)+
+  row('us','97035 Ultrasound',`${S2('us.duty',['100%','50%','20%'],'duty')} ${S2('us.mhz',['1 MHz','3 MHz'],'MHz')} ${S2('us.int',range(0.5,2,0.1,x=>x.toFixed(1)+' W/cm²'),'intensity')} ${S2('us.min',[5,6,8,10],'min')} ${S2('us.area',O.areas,'area')} ${S2('us.side',O.sides,'side')}`)+
+  row('tex','97110 Therapeutic exercise',`${S2('tex.units',[1,2,3,4],'units')} ${chips('mods.tex.reg',['C','T','L','UE','LE'],true,'sm')}`)+
+  row('hc','97010 Heat / Cold',`${S2('hc.type',['Moist heat','Ice / cold pack','Contrast'],'type')} ${chips('mods.hc.reg',['C','T','L'],true,'sm')}`)+
+  row('ir','IR / Thera',`${S2('ir.min',[5,8,10,12,15],'min')} ${chips('mods.ir.reg',['C','T','L'],true,'sm')}`)+
+  row('estim','97014 E-stim',`${S2('estim.type',['Premod (MC)','IFC','TENS','Russian'],'type')} ${S2('estim.int',['Sensory','Tolerance','Motor'],'intensity')} ${S2('estim.min',[8,10,12,15],'min')} ${S2('estim.area',O.areas,'area')}`)+
+  row('mfr','97140 Manual therapy / MFR',`${S2('mfr.min',[8,15,23,30],'min')} ${chips('mods.mfr.reg',['C','T','L','UE','LE'],true,'sm')}`)+
+  row('laser','Laser',`${S2('laser.min',[3,5,8,10,12],'min')} ${S2('laser.area',O.areas,'area')} ${S2('laser.side',O.sides,'side')}`)+
+  row('recovery','Recovery',chips('mods.recovery.types',['Red light','Cupping','MFR','Compression'],true,'sm'))+
+  row('swm','Shockwave',`${S2('swm.area',O.areas,'area')} ${S2('swm.side',O.sides,'side')} ${S2('swm.app',O.swApp,'applicator')} ${S2('swm.bar',O.bar,'bar')} ${S2('swm.hz',O.hz,'Hz')} ${S2('swm.pulses',O.pulses,'pulses')}`));},
+assess:()=>card('Assessment',`
+  <label class="fl" style="margin-top:0">Response</label>${chips('response',['Responding well','Slow','Poor','No change','Set-back'])}
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:4px"><div><label class="fl">Dx</label>${chips('dxStatus',['Continue','Update'])}</div><div><label class="fl">Tx plan &amp; goals</label>${chips('txStatus',['Continue','Update'])}</div>
+  <div><label class="fl">Flags</label>${chips('flags',['New onset','Exam today'],true)}</div></div>
+  <label class="fl">Notable findings / clinical reasoning</label>${area('notable','Optional')}`),
+response:()=>card('Response to Care &amp; Return',`<div class="grid2"><div><label class="fl" style="margin-top:0">Response to care</label>${chips('respCare',['Excellent','Good','Fair','Poor','Maint. / Wellness'])}</div>
+  <div><label class="fl" style="margin-top:0">Return</label>${chips('returnIn',['ASAP','3 days','1 wk','2 wk','4 wk','PRN','No Tx'])}</div></div>
+  <label class="fl">Plan: next visit expectations / progression</label>${area('nextNotes','Optional')}`),
+swCheck:()=>card('Shockwave — Contraindication Re-Check',`${chips('sw.recheck',['No new anticoagulants / blood thinners','No steroid injection < 6 wks at site','No infection / lesion over site','Not pregnant','Cleared to treat'],true)}
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><b style="font-size:.78rem">Session</b>${sel('sw.session',range(1,15,1),'#','s')} of ${sel('sw.sessionOf',range(1,15,1),'#','s')}</div>`),
+swFind:()=>{const D=D_();return card('Objective — Target Area Findings',`<table class="tbl"><tr><th>Area / structure</th><th>Side</th><th>Tenderness (0–3)</th><th>Trigger pts</th><th>Tissue quality</th></tr>
+  ${D.sw.find.map((f,i)=>`<tr><td>${sel('sw.find.'+i+'.area',O.areas,'area')}</td><td>${sel('sw.find.'+i+'.side',O.sides,'—','s')}</td><td>${chips('sw.find.'+i+'.tender',['0','1','2','3'],false,'sm')}</td><td>${chips('sw.find.'+i+'.trp',['Y','N'],false,'sm')}</td><td>${sel('sw.find.'+i+'.tissue',O.tissue,'—','s')}</td></tr>`).join('')}</table>
+  ${D.sw.find.length<3?'<button class="mini" style="margin-top:8px" onclick="D_().sw.find.push({});rerender()">+ Add area</button>':''}`);},
+swDose:()=>{const D=D_();return card("Shockwave Parameters — Today's Dose",`<table class="tbl"><tr><th>Area</th><th>Side</th><th>Applicator</th><th>Bar</th><th>Hz</th><th>Pulses</th><th>NRS during</th></tr>
+  ${D.sw.dose.map((f,i)=>`<tr><td>${sel('sw.dose.'+i+'.area',O.areas,'area')}</td><td>${sel('sw.dose.'+i+'.side',O.sides,'—','s')}</td><td>${sel('sw.dose.'+i+'.app',O.swApp,'—','s')}</td><td>${sel('sw.dose.'+i+'.bar',O.bar,'—','s')}</td><td>${sel('sw.dose.'+i+'.hz',O.hz,'—','s')}</td><td>${sel('sw.dose.'+i+'.pulses',O.pulses,'—','s')}</td><td>${sel('sw.dose.'+i+'.nrs',O.nrs,'—','s')}</td></tr>`).join('')}</table>
+  ${D.sw.dose.length<3?'<button class="mini" style="margin-top:8px" onclick="D_().sw.dose.push({});rerender()">+ Add area</button>':''}
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><b style="font-size:.78rem">Vs last session:</b>${chips('sw.vsLast',['Same dose','Increased','Decreased'])}<input type="text" data-b="sw.reason" value="${esc(D.sw.reason)}" placeholder="Reason" style="max-width:260px"></div>`);},
+swPost:()=>card('Post-Treatment Response',`<div class="grid3"><div><label class="fl" style="margin-top:0">Skin</label>${chips('sw.skin',['Normal','Erythema','Petechiae'])}</div>
+  <div><label class="fl" style="margin-top:0">Tolerance</label>${chips('sw.tol',['Well','Moderate','Poor'])}</div>
+  <div><label class="fl" style="margin-top:0">Est. improvement since session 1</label>${sel('sw.improve',range(0,100,10,x=>x+'%'))}</div></div>
+  <label class="fl">Post-care given</label>${chips('sw.post',['Expect soreness 24–48h','Avoid NSAIDs / ice 48h','Hydrate','Activity modification'],true)}`),
+adjunct:()=>`<details class="adj card"${Object.values(D_().adj.segs).some(Boolean)||Object.values(D_().mods).some(m=>m&&m.on)?' open':''}><summary>+ Adjunct treatment (combo visit): adjustments &amp; modalities</summary><div style="margin-top:12px">${SEC.adjust()}${SEC.mods()}</div></details>`,
+ms:()=>card('Massage — Areas Worked',`<table class="tbl"><tr><th>Area</th><th>Side</th><th>Area</th><th>Side</th><th>Area</th><th>Side</th></tr>
+  ${triples(O.mtAreas).map(tr=>`<tr>${tr.map(a=>a?`<td>${a}</td><td>${lr('ms.areas.'+a)}</td>`:'<td></td><td></td>').join('')}</tr>`).join('')}</table>`,'<span class="hint">Pre-filled from what the patient asked for on the iPad</span>')+
+  card('Session',`<div class="grid3"><div><label class="fl" style="margin-top:0">Pressure</label>${chips('ms.pressure',['Light','Medium','Firm','Deep'])}</div>
+    <div><label class="fl" style="margin-top:0">Duration</label>${sel('ms.duration',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min'],[90,'90 min']])}</div>
+    <div><label class="fl" style="margin-top:0">Next session</label>${sel('ms.next',['1 week','2 weeks','3 weeks','4 weeks','PRN'])}</div></div>
+    <label class="fl">Techniques</label>${chips('ms.tech',O.mtTech,true)}
+    <label class="fl">Findings</label>${chips('ms.find',O.mtFind,true)}
+    <label class="fl">Response</label>${chips('ms.resp',O.mtResp,true)}
+    <label class="fl">Home care</label>${chips('ms.home',O.mtHome,true)}
+    <label class="fl">Therapist notes</label>${area('ms.notes','Optional')}`)
+};
+function pairs(a){const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o;}
+function triples(a){const o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o;}
+function countPos(tab){const o=D_().ortho;return O.ortho[tab].filter(t=>{const v=o[okey(t.split('|')[0])];return v&&(v.L==='+'||v.R==='+'||v.C==='+');}).length;}
+function countDone(tab){const o=D_().ortho;return O.ortho[tab].filter(t=>{const v=o[okey(t.split('|')[0])];return v&&(v.L||v.R||v.C);}).length;}
+function countX(j){const x=(D_().xrom||{})[j]||{};return Object.values(x).filter(m=>m&&(m.L||m.R)).length;}
+function allWNL(rg){O.spineROM[rg].forEach(m=>setP('rom.'+rg+'.'+m+'.v','WNL'));rerender();}
+function setAll(base,rows,val){rows.forEach(r=>{setP(base+'.'+r+'.L',val);setP(base+'.'+r+'.R',val);});rerender();}
+function addDx(c){D_().dxList.push({code:c,desc:DX[c]||'',primary:!D_().dxList.length});rerender();}
+function addCustomDx(){const c=$('dx-code').value.trim().toUpperCase(),d=$('dx-desc').value.trim();if(!c)return;D_().dxList.push({code:c,desc:d||DX[c]||'',primary:!D_().dxList.length});rerender();}
+function setPrimary(i){D_().dxList.forEach((x,j)=>x.primary=j===i);}
+function setVT(t){D_().visitType=t;rerender();}
 
-async function savePrefs(){
-  const v=curV();const val=$('prefs-txt').value;
-  try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;drafts[selId].carePrefs=val;toast('Care preferences saved.');}catch(e){toast(esc(e.message),true);}
+// ── PREFS / INTAKE / SUBJECTIVE CARDS ──
+function prefsCard(v,D){
+  const p=v.prefs;
+  return `<div class="card pref"><div class="clabel">Care preferences: every visit${v.prefsUpdatedBy?` <span class="act hint">updated by ${esc(v.prefsUpdatedBy)}</span>`:''}</div>
+  ${p&&p.neck?`<div class="chips" style="margin-bottom:8px">${[['Neck',p.neck],['Back',p.back],['Pop sound',p.audible],['Pressure',p.pressure],['Avoid',(p.avoid||[]).filter(a=>a!=='Nothing').concat(p.avoidOther?[p.avoidOther]:[]).join(', ')]].filter(x=>x[1]).map(([k,val])=>`<span class="tag ot" style="font-size:.76rem;padding:4px 10px">${k}: ${esc(val)}</span>`).join('')}</div>`:''}
+  <div style="display:flex;gap:8px"><textarea style="min-height:40px;background:#fff" data-b="carePrefs" placeholder="e.g., Activator on neck, manual everywhere else">${esc(D.carePrefs)}</textarea><button class="btn btn-lt" onclick="savePrefs()" style="align-self:flex-start">Save</button></div></div>`;
 }
-async function setRoom(room){
-  const v=curV();
-  try{await api('setStatus',{visitId:v.visitId,status:room?'in-room':'waiting',room:room||''});v.room=room||'';v.status=room?'in-room':'waiting';renderQueue();renderChart();}catch(e){toast(esc(e.message),true);}
+function intakeCard(v){
+  const ix=v.intake;if(!ix)return '';const cc=ix.cc||{};
+  const rf=Object.entries(ix.redFlagScreen||{}).filter(([k,a])=>a==='Yes').map(([k])=>k);
+  const rows=[['Main concern',cc.describe],['Onset',[cc.onset,cc.mechanism,cc.trend].filter(Boolean).join(' · ')],['Better with',(cc.better||[]).join(', ')],['Worse with',(cc.worse||[]).join(', ')],
+    ['Impact',cc.impact],['History',(ix.medHx||[]).filter(x=>x!=='None').concat(ix.medOther?[ix.medOther]:[]).join(', ')],['Surgeries',ix.surgeries],['Injuries',ix.injuries],['Medications',ix.meds],
+    ['Allergies',[ix.allergiesDrug,ix.allergiesEnv].filter(Boolean).join(' · ')],['Lifestyle',[ix.exercise&&'Exercise '+ix.exercise,ix.tobacco&&'Tobacco '+ix.tobacco,ix.sleep&&'Sleep '+ix.sleep+' h'].filter(Boolean).join(' · ')],
+    ['Job',(ix.occDemands||[]).join(', ')+(ix.occupation?' ('+ix.occupation+')':'')],['Goals',ix.careGoals],['Insurance',ix.insurance&&ix.insurance.use==='Yes'?((ix.insurance.carrier==='Other'?ix.insurance.other:ix.insurance.carrier)+' · '+ix.insurance.memberId):'Cash / membership']];
+  return `<div class="card np"><div class="clabel" style="color:var(--brass-dk)">New patient intake${v.intakeUrl?` <a class="act" href="${esc(v.intakeUrl)}" target="_blank" rel="noopener" style="color:var(--olive-dk)">Signed packet PDF ↗</a>`:''}</div>
+    ${rf.length?`<div class="rfbar" style="margin-bottom:8px">⚠ Red flag screen YES: ${esc(rf.join(' · '))}</div>`:''}
+    <dl class="kv">${rows.filter(r=>r[1]).map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
 }
-async function removeVisit(){
-  const v=curV();if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show — nothing gets signed)`))return;
-  try{await api('remove',{visitId:v.visitId});delete drafts[v.visitId];Q.open=Q.open.filter(x=>x.visitId!==v.visitId);closeChart();}catch(e){toast(esc(e.message),true);}
-}
-
 function subjSummary(s){
-  const clinical=(s.services||[]).some(k=>k!=='wl');
-  const rows=[];
-  if(clinical){
-    rows.push(['Overall',s.overall],['Area(s)',(s.regions||[]).join(', ')+(s.otherReg?' ('+s.otherReg+')':'')],['Symptoms',(s.symptoms||[]).join(', ')],
-      ['Function',[s.funcImpact&&'Impact '+s.funcImpact,s.rom&&'ROM '+s.rom,s.adl&&'ADLs '+s.adl].filter(Boolean).join(' · ')]);
-  }
-  if((s.services||[]).includes('wl'))rows.push(['Weight',[s.wlWeight&&s.wlWeight+' lbs',s.wlGoalWeight&&'goal '+s.wlGoalWeight,s.wlProgress].filter(Boolean).join(' · ')],
-    ['Compliance',[s.wlNutrition&&'Nutrition '+s.wlNutrition,s.wlExercise&&'Exercise '+s.wlExercise,s.wlWater&&'Water '+s.wlWater,s.wlSleep&&'Sleep '+s.wlSleep].filter(Boolean).join(' · ')],
-    ['Struggles',(s.wlStruggles||[]).join(', ')]);
-  rows.push(['New injury',s.newInjury==='Yes'?'YES — '+(s.injuryTxt||''):'No'],['Meds',s.medChg==='Yes'?'Changed — '+(s.medTxt||''):'No change'],
-    ['New conditions',s.newCond==='Yes'?'YES — '+(s.condTxt||''):'None'],['Goals',(s.goals||[]).join(', ')],['Patient note',s.ptNotes],['Interested in',(s.interests||[]).join(', ')]);
-  return '<dl class="kv">'+rows.filter(r=>r[1]).map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')+'</dl>';
+  const regs=regsOf(s),rows=[];
+  if(s.overall)rows.push(['Overall',s.overall]);
+  if(regs.length)rows.push(['Pain',regs.map(r=>r.name+(r.side?' ('+r.side+')':'')+(r.pain!==''&&r.pain!=null?' '+r.pain+'/10':'')).join(' · ')]);
+  if(s.vas)rows.push(['Past week','Worst '+s.vas.worst+' · Best '+s.vas.best+' · Avg '+s.vas.avg]);
+  if((s.symptoms||[]).length)rows.push(['Feels like',s.symptoms.join(', ')]);
+  if(s.funcImpact)rows.push(['Function',['Impact '+s.funcImpact,s.rom&&'ROM '+s.rom,s.adl&&'ADLs '+s.adl].filter(Boolean).join(' · ')]);
+  if(s.massage)rows.push(['Massage',['Focus: '+((s.massage.focus||[]).join(', ')||'—'),'Pressure: '+(s.massage.pressure||'—'),(s.massage.avoid||[]).filter(a=>a!=='None').length?'Avoid: '+s.massage.avoid.join(', '):'',s.massage.notes].filter(Boolean).join(' · ')]);
+  if(s.wlWeight)rows.push(['Weight',s.wlWeight+' lb (goal '+(s.wlGoalWeight||'—')+') · '+(s.wlProgress||'')]);
+  if(s.newInjury)rows.push(['New injury',s.newInjury==='Yes'?'YES: '+(s.injuryTxt||''):'No']);
+  if(s.medChg)rows.push(['Meds',s.medChg==='Yes'?'Changed: '+(s.medTxt||''):'No change']);
+  if(s.newCond)rows.push(['New conditions',s.newCond==='Yes'?'YES: '+(s.condTxt||''):'None']);
+  if((s.goals||[]).length)rows.push(['Goals',s.goals.join(', ')]);
+  if(s.ptNotes)rows.push(['Patient note',s.ptNotes]);
+  if((s.interests||[]).length)rows.push(['Interested in',s.interests.join(', ')]);
+  return '<dl class="kv">'+rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')+'</dl>';
 }
 
 function renderChart(){
-  const v=curV(),D=drafts[selId];if(!v||!D)return;
-  const s=v.subjective||{},isExam=D.visitType!=='Daily Visit',ex=D.exam;
-  const clinical=(s.services||[]).some(k=>k!=='wl');
-  const hist=(v.history||[]);
+  const v=curV(),D=D_();if(!v||!D)return;
+  const s=v.subjective||{},hist=v.history||[];
   $('sb-who').textContent=v.name+' · '+D.visitType;
   $('chart').innerHTML=`
-  <div class="pt-head">
-    <div>
-      <div class="pt-name">${esc(v.name)}</div>
-      <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.visitCount===0?'<strong style="color:var(--brass-dk)">First visit</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}</div>
-    </div>
-    ${clinical?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Pain /10</span></div>`:''}
-  </div>
-  ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG — patient reports new or worsening numbness, weakness, or bowel/bladder changes. Evaluate before treating.</div>':''}
-
-  <div class="bar">
-    ${['Room 1','Room 2','Room 3'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
+  <div class="pt-head"><div><div class="pt-name">${esc(v.name)}</div>
+    <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
+    ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
+  ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
+  <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
     ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}
-    <button class="bbtn ghost" onclick="removeVisit()" style="margin-left:auto;">Remove check-in</button>
-  </div>
-
-  <div class="card pref">
-    <div class="clabel">Care Preferences — Every Visit</div>
-    <div style="display:flex;gap:8px;">
-      <textarea id="prefs-txt" style="min-height:44px;background:#fff;" placeholder="e.g., Activator on neck, manual everywhere else" oninput="drafts[selId].carePrefs=this.value">${esc(D.carePrefs)}</textarea>
-      <button class="btn btn-lt" onclick="savePrefs()" style="align-self:flex-start;">Save</button>
-    </div>
-    ${v.prefsUpdatedBy?`<div class="hint" style="margin-top:4px;">Last updated by ${esc(v.prefsUpdatedBy)}</div>`:''}
-  </div>
-
+    <button class="bbtn ghost" onclick="removeVisit()" style="margin-left:auto;">Remove check-in</button></div>
+  ${prefsCard(v,D)}
+  ${intakeCard(v)}
   <div class="grid2">
-    <div class="card">
-      <div class="clabel">Patient Subjective ${s.isOneTap?'<span class="tag ot" style="letter-spacing:0;">No changes (one-tap)</span>':''}</div>
-      ${subjSummary(s)}
-      <label class="fl">Provider addendum</label>
-      <textarea oninput="bindText('subjectiveAddendum',this.value)" placeholder="Anything they told you in the room…">${esc(D.subjectiveAddendum)}</textarea>
-    </div>
-    <div class="card">
-      <div class="clabel">Recent Visits</div>
-      ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.segments&&h.provider.segments.length?' · '+esc(h.provider.segments.join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
-      ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%;" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}
-    </div>
+    <div class="card"><div class="clabel">Patient subjective ${s.isOneTap?'<span class="tag ot act">No changes (one-tap)</span>':''}</div>${subjSummary(s)}
+      <label class="fl">Provider addendum</label>${area('subjectiveAddendum','Anything they told you in the room…')}</div>
+    <div class="card"><div class="clabel">Recent visits</div>
+      ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.adj?' · '+esc(Object.entries(h.provider.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
+      ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}</div>
   </div>
-
-  <div class="card">
-    <div class="clabel">Visit Type</div>
-    <div class="vt">${['Daily Visit','New Exam','Re-Exam'].map(t=>`<button class="${D.visitType===t?'on':''}" onclick="setVT('${t}')">${t}</button>`).join('')}</div>
-  </div>
-
-  <div class="card">
-    <div class="clabel">Objective</div>
-    <label class="fl" style="margin-top:0;">Palpation</label>${chips('palpation',OPT.palpation)}
-    <label class="fl">Areas</label>${chips('palpationAreas',OPT.areas)}
-    ${isExam?`
-    <div class="grid4" style="margin-top:10px;">
-      <div><label class="fl">BP</label><input type="text" value="${esc(ex.bp)}" oninput="bindExam('bp',this.value)" placeholder="120/80"></div>
-      <div><label class="fl">HR</label><input type="text" value="${esc(ex.hr)}" oninput="bindExam('hr',this.value)" placeholder="72"></div>
-      <div><label class="fl">Height</label><input type="text" value="${esc(ex.ht)}" oninput="bindExam('ht',this.value)" placeholder="5'10&quot;"></div>
-      <div><label class="fl">Weight</label><input type="text" value="${esc(ex.wt)}" oninput="bindExam('wt',this.value)" placeholder="180 lb"></div>
-    </div>
-    <label class="fl">Posture</label><input type="text" value="${esc(ex.posture)}" oninput="bindExam('posture',this.value)" placeholder="e.g., anterior head carriage, R high shoulder">
-    <div class="grid2">
-      <div><label class="fl">Cervical ROM</label><input type="text" value="${esc(ex.romC)}" oninput="bindExam('romC',this.value)" placeholder="WNL / ↓ R rot w/ pain"></div>
-      <div><label class="fl">Thoracic ROM</label><input type="text" value="${esc(ex.romT)}" oninput="bindExam('romT',this.value)" placeholder="WNL"></div>
-      <div><label class="fl">Lumbar ROM</label><input type="text" value="${esc(ex.romL)}" oninput="bindExam('romL',this.value)" placeholder="Flex 60° w/ pain"></div>
-      <div><label class="fl">Extremity ROM</label><input type="text" value="${esc(ex.romX)}" oninput="bindExam('romX',this.value)" placeholder="—"></div>
-    </div>
-    <label class="fl">Orthopedic tests <span class="hint">(tap − or +, leave blank if not performed)</span></label>
-    <div class="ortho">${ex.ortho.map((o,i)=>`<span class="t">${esc(o.t)}</span>
-      <span class="chips"><span class="chip sm${o.r==='−'?' on':''}" onclick="setOrtho(${i},'−',this)">−</span><span class="chip sm pos${o.r==='+'?' on':''}" onclick="setOrtho(${i},'+',this)">+</span></span>
-      <select style="width:74px;padding:3px 6px;font-size:.76rem;" onchange="drafts[selId].exam.ortho[${i}].side=this.value"><option value="">side</option>${['L','R','Bilat'].map(x=>`<option${o.side===x?' selected':''}>${x}</option>`).join('')}</select>`).join('')}</div>
-    <div class="grid2">
-      <div><label class="fl">Reflexes (DTR)</label><input type="text" value="${esc(ex.dtr)}" oninput="bindExam('dtr',this.value)" placeholder="2+ and symmetric UE/LE"></div>
-      <div><label class="fl">Sensation (dermatomes)</label><input type="text" value="${esc(ex.derm)}" oninput="bindExam('derm',this.value)" placeholder="Intact to light touch"></div>
-      <div><label class="fl">Motor (myotomes)</label><input type="text" value="${esc(ex.motor)}" oninput="bindExam('motor',this.value)" placeholder="5/5 throughout"></div>
-      <div><label class="fl">Outcome measure</label><input type="text" value="${esc(ex.outcome)}" oninput="bindExam('outcome',this.value)" placeholder="ODI 32% / NDI 18%"></div>
-    </div>`:''}
-    <label class="fl">Other findings</label>
-    <input type="text" value="${esc(D.objectiveNotes)}" oninput="bindText('objectiveNotes',this.value)" placeholder="Optional">
-  </div>
-
-  <div class="card">
-    <div class="clabel">Assessment</div>
-    <label class="fl" style="margin-top:0;">Diagnoses <span class="hint">(carried over from last visit — edit if changed)</span></label>
-    <textarea oninput="bindText('dx',this.value)" placeholder="M54.50 Low back pain, unspecified&#10;M99.03 Segmental dysfunction, lumbar">${esc(D.dx)}</textarea>
-    <label class="fl">Progress</label>${single('progress',OPT.progress)}
-    <label class="fl">Notes</label>
-    <input type="text" value="${esc(D.assessmentNotes)}" oninput="bindText('assessmentNotes',this.value)" placeholder="Optional">
-  </div>
-
-  <div class="card">
-    <div class="clabel">Treatment Rendered</div>
-    <label class="fl" style="margin-top:0;">CMT segments &nbsp;<span class="cpt" id="cpt-inline">—</span></label>
-    ${Object.entries(OPT.segments).map(([g,opts])=>`<div class="seg-grp"><span class="gl">${g}</span>${chips('segments',opts,'sm')}</div>`).join('')}
-    <label class="fl">Technique</label>${chips('technique',OPT.technique)}
-    <label class="fl">Extremity adjusting</label>${chips('extremity',OPT.extremity)}
-    <label class="fl">Therapies</label>${chips('modalities',OPT.modalities)}
-    <input type="text" style="margin-top:6px;" value="${esc(D.modalityNotes)}" oninput="bindText('modalityNotes',this.value)" placeholder="Details (e.g., Shockwave L plantar fascia 2000 pulses @ 2.0 bar; Laser 8 min)">
-    <label class="fl">Response</label>${chips('response',OPT.response)}
-  </div>
-
-  <div class="card">
-    <div class="clabel">Plan</div>
-    ${chips('plan',OPT.plan)}
-    <div class="grid2">
-      <div><label class="fl">Frequency</label><input type="text" value="${esc(D.frequency)}" oninput="bindText('frequency',this.value)" placeholder="2x/wk × 4 wks"></div>
-      <div><label class="fl">Next visit</label><input type="text" value="${esc(D.nextVisit)}" oninput="bindText('nextVisit',this.value)" placeholder="Thu / 3-4 days"></div>
-    </div>
-    <label class="fl">Provider notes</label>
-    <textarea oninput="bindText('providerNotes',this.value)" placeholder="Optional">${esc(D.providerNotes)}</textarea>
-  </div>`;
+  <div class="card"><div class="clabel">Note type</div><div class="vt">${Object.keys(TYPES).map(t=>`<button class="${D.visitType===t?'on':''}" onclick="setVT('${t}')">${t}</button>`).join('')}</div></div>
+  ${TYPES[D.visitType].map(k=>SEC[k]()).join('')}
+  ${card('Provider notes',area('providerNotes','Optional'))}`;
   updateCPT();
 }
 
+// ── ACTIONS ──
+function copyLast(){
+  const v=curV(),lp=lastProvider(v);if(!lp){toast('No previous signed visit to copy.',true);return;}
+  const D=D_();['adj','ext','mods','palp','legLength','dxList','frequency','duration','homeCare'].forEach(k=>{if(lp[k]!=null)D[k]=JSON.parse(JSON.stringify(lp[k]));});
+  if(lp.sw&&lp.sw.dose)D.sw.dose=JSON.parse(JSON.stringify(lp.sw.dose));
+  if(lp.ms)['tech','pressure','duration','areas'].forEach(k=>{if(lp.ms[k]!=null)D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});
+  rerender();toast('Copied treatment from last visit. Adjust anything that changed.');
+}
+async function savePrefs(){const v=curV(),val=D_().carePrefs;try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;toast('Care preferences saved.');}catch(e){toast(esc(e.message),true);}}
+async function setRoom(room){const v=curV();try{await api('setStatus',{visitId:v.visitId,status:room?'in-room':'waiting',room:room||''});v.room=room||'';v.status=room?'in-room':'waiting';renderQueue();rerender();}catch(e){toast(esc(e.message),true);}}
+async function removeVisit(){const v=curV();if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show. Nothing gets signed.)`))return;
+  try{await api('remove',{visitId:v.visitId});delete drafts[v.visitId];Q.open=Q.open.filter(x=>x.visitId!==v.visitId);closeChart();}catch(e){toast(esc(e.message),true);}}
+
+// ── SUMMARY → PDF rows (plain text; the server escapes) ──
+const lrTxt=o=>o?[o.L&&'L',o.R&&'R'].filter(Boolean).join('/'):'';
+function summarize(v,D){
+  const out=[],add=(h,rows,text)=>{rows=(rows||[]).filter(r=>r&&r[1]);if(rows.length||text)out.push({h,rows,text:text||''});};
+  const secs=TYPES[D.visitType];
+  const used=k=>secs.includes(k)||(secs.includes('adjunct')&&(k==='adjust'||k==='mods'));
+  const FN=Object.fromEntries(O.findings);
+  if(used('vitals')){const x=D.vitals;add('Vitals',[['Vitals',[x.ht&&'Ht '+x.ht,x.wt&&'Wt '+x.wt,x.bpS&&'BP '+x.bpS+'/'+(x.bpD||'—'),x.hr&&'Pulse '+x.hr,x.resp&&'Resp '+x.resp].filter(Boolean).join(' · ')]]);}
+  if(used('posture'))add('Posture',[['Posture',D.posture.join(', ')]]);
+  if(used('rom')){const rows=[];Object.keys(O.spineROM).forEach(rg=>{const r=O.spineROM[rg].map(m=>{const o=(D.rom[rg]||{})[m]||{};return o.v?m+' '+o.v+(o.p?' (painful)':''):'';}).filter(Boolean);if(r.length)rows.push([rg+' ROM',r.join(', ')]);});
+    Object.keys(D.xrom||{}).forEach(j=>{const r=Object.entries(D.xrom[j]).map(([m,o])=>[o.L&&('L '+m+' '+o.L+(o.Lp?' (painful)':'')),o.R&&('R '+m+' '+o.R+(o.Rp?' (painful)':''))].filter(Boolean).join(', ')).filter(Boolean);if(r.length)rows.push([j+' ROM',r.join('; ')]);});
+    add('Range of Motion',rows);}
+  if(used('ortho')){const rows=[];Object.keys(O.ortho).forEach(t=>{const r=O.ortho[t].map(tn=>{const n=tn.split('|')[0];const o=D.ortho[okey(n)];if(!o)return '';
+      const f=x=>x==='+'?'POSITIVE':'neg';const bits=[o.C&&f(o.C),o.L&&'L '+f(o.L),o.R&&'R '+f(o.R)].filter(Boolean);return bits.length?n+': '+bits.join(', '):'';}).filter(Boolean);if(r.length)rows.push([t,r.join('; ')]);});
+    add('Orthopedic Tests',rows);}
+  if(used('neuro')){const g=(base,list)=>list.map(r=>{const o=(D[base]||{})[r]||{};return (o.L||o.R)?`${r} L ${o.L||'—'} / R ${o.R||'—'}`:'';}).filter(Boolean).join('; ');
+    const pth=O.path.map(r=>{const o=D.path[okey(r)]||{};const f=x=>x==='+'?'POS':x?'neg':'—';return (o.L||o.R)?`${r} L ${f(o.L)} / R ${f(o.R)}`:'';}).filter(Boolean).join('; ');
+    add('Neurological',[['Reflexes (DTR)',g('dtr',O.dtr)],['Pathological reflexes',pth],['Sensory (dermatomes)',g('derm',O.derm)],['Motor (myotomes)',g('myo',O.myo)]]);}
+  if(used('outcomes')&&v.outcomes){const bl=v.baseline&&v.baseline.dos!==v.dos?v.baseline.outcomes:null;
+    add('Outcome Measures',Object.keys(v.outcomes).map(k=>[v.outcomes[k].name,v.outcomes[k].display+(bl&&bl[k]?' (baseline '+bl[k].display+')':'')]));}
+  if(used('palp')){const byF={};Object.entries(D.palp).forEach(([m,o])=>{if(!o||!(o.L||o.R))return;const f=(o.f||[]).length?o.f:['—'];f.forEach(k=>{(byF[k]=byF[k]||[]).push(m+' ('+lrTxt(o)+')');});});
+    add('Objective — Palpation',Object.entries(byF).map(([k,a])=>[FN[k]||'Findings',a.join(', ')]).concat([['Prone leg length',D.legLength]]));}
+  if(D.visitType==='Shockwave'){const sw=D.sw;
+    add('Shockwave — Contraindication Re-Check',[['Re-check',sw.recheck.join('; ')],['Session',sw.session?sw.session+(sw.sessionOf?' of '+sw.sessionOf:''):'']]);
+    add('Target Area Findings',sw.find.filter(f=>f&&f.area).map((f,i)=>[(i+1)+'. '+f.area+(f.side?' ('+f.side+')':''),['Tenderness '+(f.tender||'—')+'/3',f.trp&&'Trigger pts '+f.trp,f.tissue&&'Tissue '+f.tissue].filter(Boolean).join(' · ')]));
+    add("Shockwave Parameters — Today's Dose",sw.dose.filter(f=>f&&f.area).map((f,i)=>[(i+1)+'. '+f.area+(f.side?' ('+f.side+')':''),[f.app,f.bar&&f.bar+' bar',f.hz&&f.hz+' Hz',f.pulses&&f.pulses+' pulses',(f.nrs!==''&&f.nrs!=null)&&'NRS during '+f.nrs+'/10'].filter(Boolean).join(' · ')]).concat([['Vs last session',[sw.vsLast,sw.reason].filter(Boolean).join(': ')]]));
+    add('Post-Treatment Response',[['Skin',sw.skin],['Tolerance',sw.tol],['Post-care given',sw.post.join(', ')],['Est. improvement since session 1',sw.improve]]);}
+  if(used('dx')||D.dxList.length)add('Assessment — Diagnoses',D.dxList.map(x=>[x.code+(x.primary?' (primary)':''),x.desc]));
+  if(used('examPlan'))add('Prognosis & Plan',[['Prognosis',D.prognosis],['Chronicity',D.chronicity],['Complicating factors',D.complicating.join(', ')],['Frequency / duration',[D.frequency,D.duration].filter(Boolean).join(' for ')],['Re-exam at visit #',D.reexamAt],['Home care / education',D.homeCare.join(', ')]]);
+  if(used('adjust')){const rows=Object.keys(O.spine).map(rg=>{const segs=O.spine[rg].filter(s=>D.adj.segs[s]).map(s=>s+' '+({L:'L',R:'R',B:'Bilat'})[D.adj.segs[s]]);return segs.length?[rg,segs.join(', ')+((D.adj.tech||{})[rg]?' · '+D.adj.tech[rg]:'')]:null;}).filter(Boolean);
+    const ext=Object.entries(D.ext||{}).filter(([j,o])=>o&&(o.L||o.R)).map(([j,o])=>j+' ('+lrTxt(o)+')'+(o.tech?' · '+o.tech:''));
+    if(ext.length)rows.push(['Extremity',ext.join('; ')]);add('Treatment — Adjustments',rows);}
+  if(used('mods')){const m=D.mods,rows=[];const reg=a=>(a||[]).join('/');const j=a=>a.filter(Boolean).join(' · ');
+    if(m.traction&&m.traction.on)rows.push(['97012 Traction',j([m.traction.min&&m.traction.min+' min',reg(m.traction.reg)])]);
+    if(m.us&&m.us.on)rows.push(['97035 Ultrasound',j([m.us.duty,m.us.mhz,m.us.int,m.us.min&&m.us.min+' min',m.us.area,m.us.side])]);
+    if(m.tex&&m.tex.on)rows.push(['97110 Therapeutic exercise',j([m.tex.units&&m.tex.units+' unit(s)',reg(m.tex.reg)])]);
+    if(m.hc&&m.hc.on)rows.push(['97010 Heat / Cold',j([m.hc.type,reg(m.hc.reg)])]);
+    if(m.ir&&m.ir.on)rows.push(['IR / Thera',j([m.ir.min&&m.ir.min+' min',reg(m.ir.reg)])]);
+    if(m.estim&&m.estim.on)rows.push(['97014 E-stim',j([m.estim.type,m.estim.int,m.estim.min&&m.estim.min+' min',m.estim.area])]);
+    if(m.mfr&&m.mfr.on)rows.push(['97140 Manual therapy / MFR',j([m.mfr.min&&m.mfr.min+' min',reg(m.mfr.reg)])]);
+    if(m.laser&&m.laser.on)rows.push(['Laser',j([m.laser.min&&m.laser.min+' min',m.laser.area,m.laser.side])]);
+    if(m.recovery&&m.recovery.on)rows.push(['Recovery',reg(m.recovery.types)||'Yes']);
+    if(m.swm&&m.swm.on)rows.push(['Shockwave',j([m.swm.area,m.swm.side,m.swm.app,m.swm.bar&&m.swm.bar+' bar',m.swm.hz&&m.swm.hz+' Hz',m.swm.pulses&&m.swm.pulses+' pulses'])]);
+    rows.forEach(r=>{if(!r[1])r[1]='Performed';});add('Modalities / Procedures',rows);}
+  if(D.visitType==='Massage'){const ms=D.ms;const areas=Object.entries(ms.areas).filter(([a,o])=>o&&(o.L||o.R)).map(([a,o])=>a+(o.L&&o.R?'':' ('+lrTxt(o)+')'));
+    add('Massage Session',[['Areas worked',areas.join(', ')],['Techniques',ms.tech.join(', ')],['Pressure',ms.pressure],['Duration',ms.duration?ms.duration+' min':''],['Findings',ms.find.join(', ')],['Response',ms.resp.join(', ')],['Home care',ms.home.join(', ')],['Next session',ms.next],['Therapist notes',ms.notes]]);}
+  if(used('assess'))add('Assessment',[['Response',D.response],['Dx',D.dxStatus],['Tx plan & goals',D.txStatus],['Flags',(D.flags||[]).join(', ')],['Notable findings',D.notable]]);
+  if(used('response'))add('Response & Plan',[['Response to care',D.respCare],['Return',D.returnIn],['Next visit',D.nextNotes]]);
+  add('Billing',[['Suggested CPT',cptFor(D)]]);
+  if(D.providerNotes)add('Provider Notes',[],D.providerNotes);
+  return out;
+}
+
 async function signNote(){
-  if(signing)return;
-  const v=curV(),D=drafts[selId];if(!v)return;
-  const clinical=(v.subjective.services||[]).some(k=>k!=='wl');
-  if(clinical&&!(D.segments.length||D.extremity.length||D.modalities.length)&&!confirm('No treatment selected. Sign anyway?'))return;
-  if(clinical&&!D.dx.trim()&&!confirm('No diagnosis entered. Sign anyway?'))return;
-  if(!confirm(`Sign ${D.visitType} note for ${v.name}?\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
+  if(signing)return;const v=curV(),D=D_();if(!v)return;
+  if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
+  if(['New Exam','Re-Exam'].includes(D.visitType)&&!D.dxList.length&&!confirm('No diagnosis confirmed. Sign anyway?'))return;
+  if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
-  const provider={...D,cpt:cptFor(D)};delete provider.carePrefs;
+  const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);
   try{
-    const r=await api('complete',{visitId:v.visitId,provider,carePrefs:D.carePrefs});
-    toast(`✓ Signed — <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">open PDF</a>`,false,10000);
+    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),carePrefs:D.carePrefs});
+    toast(`✓ Signed. <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}
 }
 
-// ── NEW-ARRIVAL CHIME ──
 function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,a.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.15,a.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+i*.18+.35);o.start(a.currentTime+i*.18);o.stop(a.currentTime+i*.18+.4);});}catch(e){}}
-
-// ── PRIVACY LOCK ──
 function lockNow(){$('lock').classList.add('on');}
 function unlock(){$('lock').classList.remove('on');bumpIdle();}
 function bumpIdle(){clearTimeout(idleT);idleT=setTimeout(lockNow,LOCK_MS);}
-['mousemove','keydown','click','scroll'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+['mousemove','keydown','scroll'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
 
-// ── BOOT ──
 window.addEventListener('load',()=>{
   loadCfg();bumpIdle();
-  if(!cfg.url||!cfg.key){openSettings();}
-  refresh();pollT=setInterval(refresh,POLL_MS);
+  if(!cfg.url||!cfg.key||!cfg.signerId){openSettings();if(cfg.url&&cfg.key)testSettings();}
+  refresh();setInterval(refresh,POLL_MS);
 });
 window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.preventDefault();e.returnValue='';}});
 </script>

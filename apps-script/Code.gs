@@ -29,7 +29,7 @@ const CLINIC = {
  */
 const PROVIDERS = [
   { id: 'dc-rudy', name: 'Jonathan Urrutia, DC', role: 'DC', license: '' },
-  { id: 'lmt-1', name: 'Arwen Boyer Earll, LMT', role: 'LMT', license: 'TX Lic# MT01' }
+  { id: 'lmt-1', name: 'Arwen Boyer Earll, LMT', role: 'LMT', license: 'TX Lic# MT013666' }
 ];
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',

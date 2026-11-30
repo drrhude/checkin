@@ -388,6 +388,18 @@ const ES={
 "You're all checked in. Have a seat and we'll be right with you.":'Ya está registrado. Tome asiento y enseguida lo atendemos.','Your check-in PIN':'Su PIN de registro',
 "Snap a photo! You'll use it to check in next time.":'¡Tómele una foto! Lo usará para registrarse la próxima vez.','⚠ Please let the front desk know about your symptoms right away.':'⚠ Por favor avise a la recepción sobre sus síntomas de inmediato.',
 'Ready for the next patient in':'Siguiente paciente en',
+'Welcome to Colleyville Chiropractic':'Bienvenido a Colleyville Chiropractic',
+"Let's get your new-patient paperwork done before your visit. It takes about 10 minutes, and you'll create a PIN so check-in at the office takes seconds.":'Vamos a completar sus formularios de paciente nuevo antes de su visita. Toma unos 10 minutos y creará un PIN para que registrarse en la oficina tome solo segundos.',
+'Start my paperwork':'Empezar mis formularios','New patients':'Pacientes nuevos',
+'Your answers go straight to our secure, HIPAA-protected system. Nothing is saved on your phone.':'Sus respuestas van directo a nuestro sistema seguro y protegido por HIPAA. Nada se guarda en su teléfono.',
+'📱 I did my paperwork online':'📱 Ya llené mis formularios en línea','Just enter the PIN you created':'Solo ingrese el PIN que creó',
+"Here's what you told us when you filled it out.":'Esto nos dijo cuando llenó sus formularios.',
+'Your paperwork is done and securely sent to our office.':'Sus formularios están completos y se enviaron de forma segura a nuestra oficina.',
+'When you arrive, tap':'Cuando llegue, toque','"I did my paperwork online"':'"Ya llené mis formularios en línea"','on the iPad and enter this PIN. Screenshot this page!':'en el iPad e ingrese este PIN. ¡Tómele captura a esta pantalla!',
+'Questions? Call (817) 420-7696 · 1001 Glade Rd, Suite 120, Colleyville, TX':'¿Preguntas? Llame al (817) 420-7696 · 1001 Glade Rd, Suite 120, Colleyville, TX',
+'You already have a check-in PIN with us. Just use it on the iPad when you arrive, or ask the front desk for help.':'Ya tiene un PIN de registro con nosotros. Úselo en el iPad cuando llegue, o pida ayuda en la recepción.',
+'Not allowed.':'No permitido.',
+
 "Progress check: this helps us measure how much you're improving.":'Revisión de progreso: nos ayuda a medir cuánto está mejorando.',
 // ── Errors ──
 'Please enter your first and last name.':'Por favor ingrese su nombre y apellido.','Please choose your full date of birth.':'Por favor elija su fecha de nacimiento completa.','Please choose at least one service.':'Por favor elija al menos un servicio.',
@@ -404,6 +416,8 @@ const ES={
 const ES_PAT=[
   [/^Hi (.+)! What are you here for today\?$/,m=>`¡Hola ${m[1]}! ¿A qué viene hoy?`],
   [/^Welcome back, (.+)!$/,m=>`¡Bienvenido de nuevo, ${m[1]}!`],
+  [/^Thanks for doing your paperwork, (.+)!$/,m=>`¡Gracias por llenar sus formularios, ${m[1]}!`],
+  [/^You're all set, (.*)!$/,m=>`¡Todo listo, ${m[1]}!`],
   [/^Thank you, (.*)!$/,m=>`¡Gracias, ${m[1]}!`],
   [/^Here's what you told us last time \((.+)\)\.$/,m=>`Esto nos dijo la última vez (${m[1]}).`],
   [/^\(Form (I-\d)\)$/,m=>`(Formulario ${m[1]})`],
@@ -431,6 +445,9 @@ function tr1(k){
 const CFG_KEY='cvc_checkin_cfg_v3';
 const IDLE_MS=4*60*1000;
 let cfg={}, FORMS=null, idleT=null, LANG='en';
+// Pre-visit paperwork link (patient's own phone): checkin.html#home&u=<script url>&k=<remote key>
+const HOME=/^#home/.test(location.hash);
+if(HOME){const hp=new URLSearchParams(location.hash.slice(1).replace(/^home&?/,''));cfg={url:hp.get('u')||'',key:hp.get('k')||''};}
 function t(x){if(LANG!=='es'||x==null)return x;const k=String(x).trim();const v=tr1(k);return v==null?x:String(x).replace(k,v);}
 function translateDom(root){
   if(LANG!=='es'||!root)return;
@@ -685,7 +702,13 @@ function render(keepScroll){
 
 // ════════════════════ SCREENS ════════════════════
 const SCREENS={
-welcome:{nav:false,html:()=>`
+welcome:{nav:false,html:()=>HOME?`
+  <div style="padding-top:24px"></div>
+  <h1 class="center" style="font-size:2.4rem">Welcome to Colleyville Chiropractic</h1>
+  <p class="lead center">Let's get your new-patient paperwork done before your visit. It takes about 10 minutes, and you'll create a PIN so check-in at the office takes seconds.</p>
+  <div class="center" style="margin:-4px 0 18px"><button class="langbtn${LANG==='es'?' es':''}" onclick="toggleLang()">${LANG==='es'?'🌐 English':'🌐 ¿Prefiere español? Toque aquí'}</button></div>
+  <div class="bigbtn primary" style="max-width:420px;margin:0 auto" onclick="startMode('new')"><div class="ic">📝</div><div class="t">Start my paperwork</div><div class="s">New patients</div></div>
+  <p class="center" style="margin-top:22px;color:var(--ink-sm);font-size:.9rem">Your answers go straight to our secure, HIPAA-protected system. Nothing is saved on your phone.</p>`:`
   <div style="padding-top:30px"></div>
   <h1 class="center" style="font-size:3rem">Welcome</h1>
   <p class="lead center">Are you here as a new patient or an established patient?</p>
@@ -693,7 +716,8 @@ welcome:{nav:false,html:()=>`
   <div class="big2">
     <div class="bigbtn" onclick="startMode('new')"><div class="ic">👋</div><div class="t">I'm a New Patient</div><div class="s">First visit with us</div></div>
     <div class="bigbtn primary" onclick="startMode('est')"><div class="ic">✓</div><div class="t">I'm an Established Patient</div><div class="s">I've been here before</div></div>
-  </div>`},
+  </div>
+  <div class="bigbtn" style="margin-top:16px;padding:18px" onclick="startMode('est')"><div class="t" style="font-size:1.2rem">📱 I did my paperwork online</div><div class="s">Just enter the PIN you created</div></div>`},
 
 pin:{nav:false,html:()=>`
   <h1 class="center">Welcome back!</h1>
@@ -728,8 +752,8 @@ services:{html:()=>`
   <div class="svc">${SERVICES.map(s=>`<div class="bigbtn${has(s.k)?' on':''}" onclick="togSvc('${s.k}')"><div class="ic" style="font-size:1.8rem;margin-bottom:6px">${s.ic}</div><div class="t">${s.n}</div><div class="s">${s.d}</div></div>`).join('')}</div>`},
 
 returning:{nav:false,html:()=>{const L=S.last;return `
-  <h1>Welcome back, ${esc(S.found.firstName)}!</h1>
-  <p class="lead">Here's what you told us last time (${esc(L.dos)}).</p>
+  <h1>${S.found.preRegistered?'Thanks for doing your paperwork, '+esc(S.found.firstName)+'!':'Welcome back, '+esc(S.found.firstName)+'!'}</h1>
+  <p class="lead">${S.found.preRegistered?'Here\'s what you told us when you filled it out.':'Here\'s what you told us last time ('+esc(L.dos)+').'}</p>
   <div class="card soft"><dl class="kv">
     ${(L.regions||[]).length?`<dt>Area(s)</dt><dd>${esc(L.regions.map(r=>r.name+(r.side?' ('+r.side+')':'')+(r.pain!==''&&r.pain!=null?' — '+r.pain+'/10':'')).join(', '))}</dd>`:''}
     ${(L.symptoms||[]).length?`<dt>Felt like</dt><dd>${esc(L.symptoms.join(', '))}</dd>`:''}
@@ -910,7 +934,15 @@ sign:{nextLabel:'Submit Check-In →',html:()=>`
     <div style="text-align:right;margin-top:6px"><button class="link" style="font-size:.9rem" onclick="clearSig()">Clear</button></div>
   </div>`,after:()=>setupSig()},
 
-done:{nav:false,html:()=>`
+done:{nav:false,html:()=>HOME?`
+  <div class="done">
+    <div class="ok">✓</div>
+    <h1>You're all set, ${esc(S.patient.firstName)}!</h1>
+    <p class="lead">Your paperwork is done and securely sent to our office.</p>
+    <div class="pinshow"><span style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-dk);font-weight:700">Your check-in PIN</span><b>${esc(S.newPin)}</b></div>
+    <p class="lead" style="margin-top:14px">When you arrive, tap <b>"I did my paperwork online"</b> on the iPad and enter this PIN. Screenshot this page!</p>
+    <p style="color:var(--ink-sm);font-size:.9rem">Questions? Call (817) 420-7696 · 1001 Glade Rd, Suite 120, Colleyville, TX</p>
+  </div>`:`
   <div class="done">
     <div class="ok">✓</div>
     <h1>Thank you, ${esc(S.patient.firstName||S.found&&S.found.firstName||'')}!</h1>
@@ -920,7 +952,7 @@ done:{nav:false,html:()=>`
     ${S.sub.redFlags==='Yes'||Object.values(S.ix.redFlagScreen||{}).includes('Yes')?'<div class="rfdone">⚠ Please let the front desk know about your symptoms right away.</div>':''}
     <p style="margin-top:22px;color:var(--ink-sm)">Ready for the next patient in <b id="cd">${S.newPin?30:15}</b>s</p>
     <button class="btn btn-go" style="margin-top:12px;max-width:340px" onclick="resetAll()">Start Next Patient →</button>
-  </div>`,after:()=>{let n=S.newPin?30:15;clearInterval(window._cd);window._cd=setInterval(()=>{n--;const el=document.getElementById('cd');if(el)el.textContent=n;if(n<=0)resetAll();},1000);}}
+  </div>`,after:()=>{if(HOME)return;let n=S.newPin?30:15;clearInterval(window._cd);window._cd=setInterval(()=>{n--;const el=document.getElementById('cd');if(el)el.textContent=n;if(n<=0)resetAll();},1000);}}
 };
 // Outcome-measure screens
 Object.keys(OM).forEach(k=>{SCREENS['om_'+k]={html:()=>omHtml(k)};});
@@ -964,8 +996,9 @@ const VALIDATE={
     if(!f||!l)return 'Please enter your first and last name.';
     if(!dob)return 'Please choose your full date of birth.';
     S.patient.dob=dob;
-    const r=await api('lookup',{firstName:f,lastName:l,dob});
-    if(r.found){applyFound(r);}else{S.found=null;S.patient.patientId='';}
+    if(HOME){S.found=null;S.patient.patientId='';}
+    else{const r=await api('lookup',{firstName:f,lastName:l,dob});
+    if(r.found){applyFound(r);}else{S.found=null;S.patient.patientId='';}}
     S.pin1='';S.pin2='';S.pinStage=1;
     return '';
   },
@@ -1000,6 +1033,7 @@ function toIdentify(){S.idMode=true;S.pinEntry='';go('identify');}
 function resetAll(){clearInterval(window._cd);location.reload();}
 function applyFound(r){
   S.found=r;S.patient.patientId=r.patientId;S.last=r.last;
+  if(r.preRegistered&&r.last&&(r.last.services||[]).length)S.services=r.last.services.slice();
   S.prefsOnFile=!!(r.prefs&&r.prefs.neck);if(r.prefs)S.prefs=Object.assign(S.prefs,r.prefs);
   if(r.last&&r.last.massage)S.sub.massage=Object.assign({focus:[],pressure:'',avoid:[],notes:''},r.last.massage);
 }
@@ -1045,7 +1079,7 @@ async function submit(){
     intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:Object.keys(outcomes).length?outcomes:null,forms:isNew?S.forms:null,
     signature:document.getElementById('sig').toDataURL('image/png')
   };
-  await api('checkin',payload);
+  await api(HOME?'preregister':'checkin',payload);
 }
 
 // ════════════════════ SIGNATURE ════════════════════
@@ -1065,7 +1099,7 @@ function clearSig(){const c=document.getElementById('sig');c.getContext('2d').cl
 function sigEmpty(){const c=document.getElementById('sig');return !c||!c._dirty;}
 
 // ════════════════════ CONFIG / API ════════════════════
-function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}setDot(cfg.url&&cfg.key?'':'off');}
+function loadCfg(){if(HOME)return;try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}setDot(cfg.url&&cfg.key?'':'off');}
 function openSettings(){document.getElementById('settings').classList.add('open');document.getElementById('cfg-url').value=cfg.url||'';document.getElementById('cfg-key').value=cfg.key||'';document.getElementById('cfg-msg').textContent='';}
 function closeSettings(){document.getElementById('settings').classList.remove('open');}
 async function saveSettings(){
@@ -1092,13 +1126,17 @@ let _formsP=null;
 function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{lang:LANG}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
 
 // ════════════════════ IDLE RESET (privacy) ════════════════════
-function bumpIdle(){clearTimeout(idleT);if(S.cur&&S.cur!=='welcome')idleT=setTimeout(resetAll,IDLE_MS);}
+function bumpIdle(){clearTimeout(idleT);if(HOME)return;if(S.cur&&S.cur!=='welcome')idleT=setTimeout(resetAll,IDLE_MS);}
 
 // ════════════════════ BOOT ════════════════════
 window.addEventListener('load',()=>{
   ['cvc_checkin_local_v2','drive_token','drive_token_expiry','drive_client_id','cvc_checkin_cfg_v2'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
-  loadCfg();render();
-  if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
+  loadCfg();
+  if(HOME){document.getElementById('dot').style.display='none';document.querySelector('.gear').style.display='none';document.querySelector('.watermark').style.display='none';
+    if(navigator.language&&/^es/i.test(navigator.language))LANG='es';}
+  render();
+  if(HOME){if(!cfg.url||!cfg.key){document.getElementById('screen').innerHTML='<div class="screen"><h1>Link problem</h1><p class="lead">This paperwork link is incomplete. Please call us at (817) 420-7696.</p></div>';return;}loadForms();}
+  else if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
 });
 </script>
 </body>

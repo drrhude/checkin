@@ -10,6 +10,14 @@
 
 New Sheet columns and a **New Patient Packets** folder are created automatically the first time v4 runs.
 
+## Pre-visit paperwork link (new patients do it at home)
+1. After deploying the new `Code.gs`, pick **`showPatientLink`** in the function dropdown and click **Run**.
+2. Copy the link from the Execution log. It's the same link for every new patient.
+3. Save it as a text/email template in Jane or GoHighLevel so it goes out when a new patient books.
+4. When they arrive, they tap **"I did my paperwork online"** on the iPad, enter their PIN, and sign. The waiting room lists everyone who finished at home under **Paperwork Done Online**, so the front desk can upload their packet to Jane early.
+
+The link can only *submit* new-patient paperwork. It can't look anyone up or read any data. If it ever gets abused, run `rotateKeys` and get a fresh link.
+
 # First-time setup (about 10 minutes, one time)
 
 **How it works:**

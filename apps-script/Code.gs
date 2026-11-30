@@ -33,7 +33,7 @@ const PROVIDERS = [
 ];
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',
-  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl'];
+  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
   'newPatient','outcomesJson','signerName'];
@@ -67,6 +67,7 @@ function setup() {
   }
   if (!props.getProperty('KIOSK_KEY')) props.setProperty('KIOSK_KEY', 'k-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('DOCTOR_KEY')) props.setProperty('DOCTOR_KEY', 'd-' + Utilities.getUuid().replace(/-/g, '').slice(0, 24));
+  if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   ensureSchema_(true);
   showKeys();
 }
@@ -79,18 +80,31 @@ function showKeys() {
   Logger.log('Signed notes folder: https://drive.google.com/drive/folders/' + p.getProperty('NOTES_FOLDER_ID'));
 }
 
+/**
+ * Run this AFTER deploying to get the link you text to new patients so they can do their paperwork at home.
+ * The link only lets someone submit new-patient paperwork. It cannot look up or read anyone's information.
+ */
+function showPatientLink() {
+  ensureSchema_(true);
+  const p = PropertiesService.getScriptProperties();
+  const url = ScriptApp.getService().getUrl();
+  Logger.log('Text this link to new patients:');
+  Logger.log('https://drrhude.github.io/checkin/checkin.html#home&u=' + encodeURIComponent(url) + '&k=' + p.getProperty('REMOTE_KEY'));
+}
+
 /** Run this if a key ever leaks — then update the ⚙ settings on the iPad/computers. */
 function rotateKeys() {
   const p = PropertiesService.getScriptProperties();
-  p.deleteProperty('KIOSK_KEY'); p.deleteProperty('DOCTOR_KEY');
+  p.deleteProperty('KIOSK_KEY'); p.deleteProperty('DOCTOR_KEY'); p.deleteProperty('REMOTE_KEY');
   setup();
 }
 
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v4')) return;
+  if (!force && cache.get('schema_v5')) return;
   const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('INTAKE_FOLDER_ID')) {
     const root = DriveApp.getFolderById(props.getProperty('ROOT_FOLDER_ID'));
     props.setProperty('INTAKE_FOLDER_ID', root.createFolder('New Patient Packets').getId());
@@ -104,7 +118,7 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v4', '1', 3600);
+  cache.put('schema_v5', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
@@ -120,9 +134,19 @@ function doPost(e) {
   const props = PropertiesService.getScriptProperties();
   const kioskKey = props.getProperty('KIOSK_KEY');
   const docKey = props.getProperty('DOCTOR_KEY');
+  const remoteKey = props.getProperty('REMOTE_KEY');
   const isDoc = !!docKey && req.key === docKey;
   const isKiosk = isDoc || (!!kioskKey && req.key === kioskKey);
-  if (!isKiosk) return json_({ ok: false, error: 'Not authorized — check the key in ⚙ Settings.' });
+  const isRemote = !isKiosk && !!remoteKey && req.key === remoteKey;
+  if (!isKiosk && !isRemote) return json_({ ok: false, error: 'Not authorized — check the key in ⚙ Settings.' });
+
+  // Patients' phones (pre-visit paperwork link): can only submit new paperwork, never look anyone up.
+  if (isRemote) {
+    const remoteActions = { ping: () => ({ role: 'home' }), forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }), pinAvailable: pinAvailable_, preregister: preregister_ };
+    if (!remoteActions[req.action]) return json_({ ok: false, error: 'Not allowed.' });
+    try { ensureSchema_(); return json_(Object.assign({ ok: true }, remoteActions[req.action](req))); }
+    catch (err) { console.error(err); return json_({ ok: false, error: String(err.message || err) }); }
+  }
 
   const kioskActions = {
     ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 4, providers: isDoc ? PROVIDERS : undefined }),
@@ -217,23 +241,25 @@ function regions_(s) {
 // ───────────────────────────── KIOSK ACTIONS ─────────────────────────────
 function patientSummary_(p) {
   const all = visitsFor_(p.patientId);               // newest first
+  const pre = all.length ? null : parse_(p.preJson, null);   // did paperwork online, first visit today
   const last = all[0];
-  const s = last ? parse_(last.subjectiveJson, {}) : null;
+  const s = last ? parse_(last.subjectiveJson, {}) : (pre ? pre.subjective : null);
+  const lastDos = last ? normDob_(last.dos) : (pre ? String(pre.completedAt).slice(0, 10) : '');
   const omIdx = all.findIndex(v => v.outcomesJson);
-  const om = omIdx === -1 ? null : {
-    dos: normDob_(all[omIdx].dos),
-    visitsSince: omIdx,
-    daysSince: Math.floor((new Date(today_()) - new Date(normDob_(all[omIdx].dos))) / 86400000)
+  const omDos = omIdx > -1 ? normDob_(all[omIdx].dos) : (pre && pre.outcomes ? String(pre.completedAt).slice(0, 10) : '');
+  const om = !omDos ? null : {
+    dos: omDos, visitsSince: omIdx > -1 ? omIdx : 0,
+    daysSince: Math.floor((new Date(today_()) - new Date(omDos)) / 86400000)
   };
   return {
-    found: true, om: om,
+    found: true, om: om, preRegistered: !!pre,
     patientId: p.patientId,
     firstName: p.firstName,
     hasPin: !!pinOf_(p.pin),
     carePrefs: p.carePrefs || '',
     prefs: parse_(p.prefsJson, null),
     last: s ? {
-      dos: normDob_(last.dos), services: s.services || [], overall: s.overall || '', pain: s.pain || 0,
+      dos: lastDos, services: s.services || [], overall: s.overall || '', pain: s.pain || 0,
       regions: regions_(s), otherReg: s.otherReg || '', symptoms: s.symptoms || [],
       funcImpact: s.funcImpact || '', rom: s.rom || '', adl: s.adl || '', goals: s.goals || [],
       massage: s.massage || null, wlGoalWeight: s.wlGoalWeight || ''
@@ -281,12 +307,20 @@ function prefsText_(pr) {
   return bits.join(' · ');
 }
 
+/** New patient finishing paperwork on their own phone before the visit. Saves everything + the signed packet, but no visit yet. */
+function preregister_(req) {
+  req.isNewPatient = true;
+  req.preregister = true;
+  return checkin_(req);
+}
+
 function checkin_(req) {
   return withLock_(() => {
     const pt = req.patient || {};
     let p = null;
-    if (pt.patientId) p = rows_('Patients').find(r => r.patientId === pt.patientId) || null;
+    if (pt.patientId && !req.preregister) p = rows_('Patients').find(r => r.patientId === pt.patientId) || null;
     if (!p && pt.firstName) p = findPatient_(pt.firstName, pt.lastName, pt.dob);
+    if (req.preregister && p && pinOf_(p.pin)) throw new Error('You already have a check-in PIN with us. Just use it on the iPad when you arrive, or ask the front desk for help.');
 
     if (req.newPin != null && req.newPin !== '') {
       const chk = pinAvailable_({ pin: String(req.newPin), patientId: p ? p.patientId : '' });
@@ -336,7 +370,23 @@ function checkin_(req) {
     const regs = regions_(s);
     const maxPain = regs.reduce((m, r) => Math.max(m, Number(r.pain) || 0), 0);
     s.pain = maxPain;
-    const visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
+    // Arrival after doing paperwork online: this is their new-patient visit; bring the home answers along.
+    const pre = !req.preregister ? parse_(p.preJson, null) : null;
+    const firstVisit = pre && !visitsFor_(p.patientId).length;
+    if (firstVisit) {
+      req.isNewPatient = true;
+      if (!req.outcomes && pre.outcomes) req.outcomes = pre.outcomes;
+      if (!s.vas && pre.subjective && pre.subjective.vas) s.vas = pre.subjective.vas;
+      s.paperworkOnline = String(pre.completedAt).slice(0, 10);
+      if (!sigId && pre.sigFileId) sigId = pre.sigFileId;
+    }
+
+    let visitId = '';
+    if (req.preregister) {
+      s.completedOnline = true;
+      setCells_('Patients', p._row, { preJson: JSON.stringify({ completedAt: now_(), services: s.services, subjective: s, outcomes: req.outcomes || null, sigFileId: sigId }).slice(0, 45000) });
+    } else {
+    visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
     appendObj_('Visits', {
       visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName,
       checkedInAt: now_(), dos: today_(), status: 'waiting', room: '',
@@ -346,8 +396,9 @@ function checkin_(req) {
       subjectiveJson: JSON.stringify(s).slice(0, 45000), ptSigFileId: sigId,
       newPatient: req.isNewPatient ? 'Yes' : '', outcomesJson: req.outcomes ? JSON.stringify(req.outcomes).slice(0, 20000) : ''
     });
+    }
 
-    // New patient packet → signed PDF in Drive
+    // New patient packet → signed PDF in Drive (only when the paperwork itself was just submitted)
     if (req.isNewPatient && intake) {
       try {
         const html = buildPacketHtml_(p, intake, req.forms || {}, req.outcomes || {}, s, sigId, prefs);
@@ -357,7 +408,7 @@ function checkin_(req) {
         setCells_('Patients', p._row, { intakeFileId: file.getId(), intakeUrl: file.getUrl() });
       } catch (err) { console.error('packet pdf failed', err); }
     }
-    return { visitId: visitId, firstName: p.firstName };
+    return { visitId: visitId, firstName: p.firstName, preregistered: !!req.preregister };
   });
 }
 
@@ -395,6 +446,11 @@ function queue_() {
         history: history(v.patientId)
       };
     }),
+    pre: rows_('Patients').filter(p => p.preJson && !visits.some(v => v.patientId === p.patientId)).map(p => {
+      const pr = parse_(p.preJson, {});
+      return { name: p.firstName + ' ' + p.lastName, completedAt: pr.completedAt, intakeUrl: p.intakeUrl || '' };
+    }).filter(x => String(x.completedAt).slice(0, 10) >= Utilities.formatDate(new Date(Date.now() - 21 * 86400000), CLINIC.tz, 'yyyy-MM-dd'))
+      .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))),
     done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl, janeUploaded: v.janeUploaded === 'Yes' }))
   };
 }

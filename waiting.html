@@ -183,6 +183,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <div class="sec-h">Waiting <span class="ct" id="ct-wait">0</span></div><div id="q-wait"></div>
     <div class="sec-h">In Room <span class="ct" id="ct-room">0</span></div><div id="q-room"></div>
     <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div><div id="q-done"></div>
+    <div class="sec-h">Paperwork Done Online <span class="ct" id="ct-pre">0</span></div><div id="q-pre"></div>
     <p class="hint" style="margin-top:8px;">Front desk: check "In Jane" once a PDF is uploaded to the patient's chart.</p>
   </aside>
   <main class="main" id="main">
@@ -380,6 +381,8 @@ function renderQueue(newIds){
   $('ct-wait').textContent=wait.length;$('ct-room').textContent=room.length;$('ct-done').textContent=Q.done.length;
   $('q-wait').innerHTML=wait.map(v=>qCard(v,newIds&&newIds.includes(v.visitId))).join('')||'<div class="empty">No one waiting.</div>';
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
+  const pre=Q.pre||[];$('ct-pre').textContent=pre.length;
+  $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
   $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }

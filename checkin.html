@@ -767,7 +767,7 @@ async function saveSettings(){
   const url=document.getElementById('cfg-url').value.trim();
   const key=document.getElementById('cfg-key').value.trim();
   const st=document.getElementById('cfg-status');
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){st.className='cfg-status err';st.textContent='That URL should start with https://script.google.com/macros/s/ and end with /exec';return;}
+  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[^\/]+\/exec$/.test(url)){st.className='cfg-status err';st.textContent='That should be the Apps Script web-app URL ending in /exec';return;}
   st.className='cfg-status';st.textContent='Testing connection…';
   try{
     const r=await api('ping',{},{url,key});

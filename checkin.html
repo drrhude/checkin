@@ -33,6 +33,8 @@ button,input,select,textarea{font-family:inherit;}
 .top-r{display:flex;align-items:center;gap:10px;}
 .dot{width:10px;height:10px;border-radius:50%;background:#cfd2c2;}
 .dot.ok{background:var(--olive);} .dot.err,.dot.off{background:var(--red);}
+.langbtn{border:1.5px solid var(--olive);background:var(--white);color:var(--olive-dk);border-radius:100px;padding:7px 16px;font-weight:700;font-size:.92rem;cursor:pointer;}
+.langbtn.es{background:var(--olive-dk);color:#fff;}
 .gear{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--white);color:var(--ink-sm);font-size:1rem;cursor:pointer;}
 .prog{height:4px;background:var(--border-lt);}
 .prog i{display:block;height:100%;background:var(--olive);width:0;transition:width .35s ease;}
@@ -170,9 +172,9 @@ textarea{min-height:84px;resize:vertical;}
   <div class="top">
     <div class="brand">
       <img src="cvc-logo-olive.png" alt="Colleyville Chiropractic">
-      <div><div class="brand-t">Patient <em>Check-In</em></div><div class="brand-s">Colleyville Chiropractic | CVC Spine</div></div>
+      <div><div class="brand-t" id="brand-t">Patient <em>Check-In</em></div><div class="brand-s">Colleyville Chiropractic | CVC Spine</div></div>
     </div>
-    <div class="top-r"><span class="dot" id="dot"></span><button class="gear" onclick="openSettings()" aria-label="Settings">⚙</button></div>
+    <div class="top-r"><button class="langbtn" id="langbtn" onclick="toggleLang()">Español</button><span class="dot" id="dot"></span><button class="gear" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </div>
   <div class="prog"><i id="prog"></i></div>
   <div id="screen"></div>
@@ -181,6 +183,245 @@ textarea{min-height:84px;resize:vertical;}
 </div>
 
 <script>
+// ════════════════ ESPAÑOL — kiosk translations (patient-facing only; stored values stay English for the chart) ════════════════
+const ES={
+// ── Chrome / nav ──
+'Check-In':'Registro','Patient':'Paciente','Colleyville Chiropractic | CVC Spine':'Colleyville Chiropractic | CVC Spine',
+'Next →':'Siguiente →','← Back':'← Atrás','← Start over':'← Empezar de nuevo','Submit Check-In →':'Enviar registro →','Start Next Patient →':'Siguiente paciente →',
+'Optional':'Opcional','(optional)':'(opcional)','(all that apply)':'(todas las que apliquen)','(select all that apply)':'(seleccione todas las que apliquen)','Select all that apply.':'Seleccione todas las que apliquen.',
+'Select…':'Seleccione…','Yes':'Sí','No':'No','N/A':'No aplica','Other':'Otro','None':'Ninguno','Nothing':'Nada','Clear':'Borrar','Loading forms…':'Cargando formularios…',
+// ── Welcome / PIN ──
+'Welcome':'Bienvenido','Are you here as a new patient or an established patient?':'¿Es usted paciente nuevo o paciente establecido?',
+"I'm a New Patient":'Soy paciente nuevo','First visit with us':'Primera visita con nosotros',"I'm an Established Patient":'Soy paciente establecido',"I've been here before":'Ya he venido antes',
+'Welcome back!':'¡Bienvenido de nuevo!','Enter your 4-digit check-in PIN.':'Ingrese su PIN de registro de 4 dígitos.',
+'This is my first time signing in':'Es mi primera vez registrándome','Forgot my PIN':'Olvidé mi PIN',
+"Let's get you set up":'Vamos a registrarlo',"Let's find you":'Vamos a buscarlo',
+"Start with your name and birthday. You'll create a PIN so checking in next time takes seconds.":'Empiece con su nombre y fecha de nacimiento. Creará un PIN para que la próxima vez registrarse tome solo segundos.',
+'Enter your name and birthday so we can set up your check-in PIN.':'Ingrese su nombre y fecha de nacimiento para crear su PIN de registro.',
+'First Name':'Nombre','Last Name':'Apellido','First':'Nombre','Last':'Apellido','Date of Birth':'Fecha de nacimiento','Month':'Mes','Day':'Día','Year':'Año',
+'January':'Enero','February':'Febrero','March':'Marzo','April':'Abril','May':'Mayo','June':'Junio','July':'Julio','August':'Agosto','September':'Septiembre','October':'Octubre','November':'Noviembre','December':'Diciembre',
+'Create your PIN':'Cree su PIN','Set a new PIN':'Cree un PIN nuevo',
+"Pick 4 numbers you'll remember. Next time, this is all you'll need to check in.":'Elija 4 números que pueda recordar. La próxima vez, es todo lo que necesitará para registrarse.',
+'Enter the same 4 numbers again to confirm.':'Ingrese los mismos 4 números otra vez para confirmar.',
+'PIN not found. Try again, or tap "Forgot my PIN".':'No encontramos ese PIN. Intente de nuevo o toque "Olvidé mi PIN".',
+"Those didn't match. Let's try again.":'No coinciden. Intentemos de nuevo.',
+'Please use exactly 4 numbers.':'Use exactamente 4 números.','That one is too easy to guess — try a different 4 numbers.':'Ese es muy fácil de adivinar. Pruebe otros 4 números.',
+'That PIN is already taken — please pick a different one.':'Ese PIN ya está en uso. Por favor elija otro.','Too many tries — please see the front desk.':'Demasiados intentos. Por favor pase a la recepción.',
+// ── Services ──
+'What are you here for today?':'¿A qué viene hoy?','Chiropractic':'Quiropráctica','Adjustment, spine & joint care':'Ajuste, columna y articulaciones','Shockwave':'Ondas de choque',
+'ESWT soft-tissue therapy':'Terapia de tejidos blandos (ESWT)','NeuroPath':'NeuroPath','Peripheral nerve wellness':'Bienestar de nervios periféricos','Weight Loss':'Pérdida de peso',
+'Nutrition & body composition':'Nutrición y composición corporal','Massage':'Masaje','Therapeutic massage':'Masaje terapéutico',
+// ── Returning ──
+'Area(s)':'Área(s)','Felt like':'Se sentía','✓ Nothing\'s Changed':'✓ Nada ha cambiado','Same as last time — just a few quick questions & sign':'Igual que la última vez: solo unas preguntas rápidas y firme',
+"Something's Different — Update My Answers →":'Algo es diferente: actualizar mis respuestas →',
+// ── Prefs ──
+'How do you like to be adjusted?':'¿Cómo prefiere que lo ajusten?','Quick questions so we can tailor your care. We\'ll keep this on file. You can change it anytime.':'Preguntas rápidas para personalizar su atención. Lo guardaremos en su expediente y puede cambiarlo cuando quiera.',
+'Have you had chiropractic care before?':'¿Ha recibido atención quiropráctica antes?','Never':'Nunca','A few times':'Algunas veces','Regularly':'Regularmente',
+'For your NECK, what do you prefer?':'Para su CUELLO, ¿qué prefiere?','For your MID & LOW BACK?':'¿Para la ESPALDA MEDIA Y BAJA?',
+'Hands-on (manual)':'Manual (con las manos)','Gentle instrument (Activator)':'Instrumento suave (Activator)','No preference':'Sin preferencia',"Please don't adjust my neck":'Por favor no ajusten mi cuello','Drop table':'Mesa de caída (drop)',
+'Adjustments can make a "pop" sound (just gas releasing). How do you feel about that?':'Los ajustes pueden hacer un sonido de "crujido" (solo es gas que se libera). ¿Cómo se siente al respecto?',
+'Totally fine':'No me molesta','Prefer to avoid it':'Prefiero evitarlo','Not sure':'No estoy seguro',
+'Muscle / soft-tissue pressure':'Presión en músculos / tejidos blandos','Light':'Ligera','Medium':'Media','Firm':'Firme','Deep':'Profunda',
+'Anything we should avoid?':'¿Algo que debamos evitar?','Lying face down':'Acostado boca abajo','Lying on my side':'Acostado de lado','Neck twisting':'Girar el cuello','Pressure on my chest':'Presión en el pecho',
+'Anything else to avoid?':'¿Algo más que evitar?','Anything else we should know?':'¿Algo más que debamos saber?','e.g., recent surgery, pregnancy, past bad experience…':'ej., cirugía reciente, embarazo, mala experiencia anterior…',
+// ── Complaint ──
+'How are you feeling?':'¿Cómo se siente?','Where are you hurting?':'¿Dónde le duele?','Tap every area that bothers you, then rate each one.':'Toque cada área que le moleste y califique cada una.',
+'Compared to your last visit':'Comparado con su última visita','😊 Better':'😊 Mejor','😐 Same':'😐 Igual','😟 Worse':'😟 Peor','Areas':'Áreas',
+'Neck':'Cuello','Mid-Back':'Espalda media','Low Back':'Espalda baja','SI / Pelvis':'Sacroilíaca / Pelvis','Shoulder':'Hombro','Elbow':'Codo','Wrist / Hand':'Muñeca / Mano','Hip':'Cadera','Knee':'Rodilla',
+'Ankle / Foot':'Tobillo / Pie','Feet / Hands (Neuropathy)':'Pies / Manos (Neuropatía)','Headache / TMJ':'Dolor de cabeza / Mandíbula (ATM)','No Pain Today':'Sin dolor hoy','Where else?':'¿Dónde más?',
+'Pain right now — each area (0 = none, 10 = worst)':'Dolor ahora mismo, cada área (0 = nada, 10 = el peor)','Left':'Izquierdo','Right':'Derecho','Both':'Ambos','No pain':'Sin dolor','Worst imaginable':'El peor imaginable',
+'Over the past week':'Durante la última semana','At its worst':'En su peor momento','At its best':'En su mejor momento','On average':'En promedio',
+'What does it feel like?':'¿Cómo se siente el dolor?','Sharp':'Agudo','Dull / Aching':'Sordo / Molesto','Burning':'Ardor','Throbbing':'Punzante / Pulsátil','Stabbing':'Como puñalada',
+'Tingling / Pins & Needles':'Hormigueo / Piquetes','Numbness':'Entumecimiento','Weakness':'Debilidad','Stiffness':'Rigidez','Radiating Down Arm / Leg':'Se corre por el brazo / pierna',
+'Today':'Hoy','How much is it affecting you?':'¿Cuánto le está afectando?','Mild':'Leve','Moderate':'Moderado','Severe':'Severo','Movement / range of motion':'Movimiento / rango de movimiento',
+'Normal':'Normal','Slightly Limited':'Un poco limitado','Limited':'Limitado','Work / daily activities':'Trabajo / actividades diarias','Some Limitation':'Algo limitado','Difficult':'Difícil',
+// ── Massage ──
+'Your massage today':'Su masaje de hoy','Help your therapist plan your session.':'Ayude a su terapeuta a planear su sesión.','Where should we focus?':'¿Dónde debemos enfocarnos?',
+'Full body':'Cuerpo completo','Shoulders':'Hombros','Upper back':'Espalda alta','Low back':'Espalda baja','Glutes / Hips':'Glúteos / Caderas','Legs':'Piernas','Feet':'Pies','Arms / Hands':'Brazos / Manos',
+'Pressure':'Presión','Any areas to avoid?':'¿Alguna área que evitar?','Face':'Cara','Abdomen':'Abdomen','Glutes':'Glúteos','Anything else?':'¿Algo más?',
+'e.g., recent injury, sensitive spots, allergies to oils/lotions':'ej., lesión reciente, zonas sensibles, alergia a aceites/cremas',
+// ── Weight loss ──
+'Weight-loss check-in':'Control de pérdida de peso','Quick update on your progress.':'Actualización rápida de su progreso.','Current weight (lbs)':'Peso actual (lbs)','Goal weight (lbs)':'Peso meta (lbs)',
+'e.g. 182':'ej. 182','e.g. 165':'ej. 165','Progress since last visit':'Progreso desde la última visita','Losing':'Bajando','Maintaining':'Manteniendo','Gaining':'Subiendo',
+'Nutrition plan':'Plan de nutrición','On track':'Al día','Mostly':'Casi siempre','Struggling':'Me cuesta','Exercise':'Ejercicio','Sometimes':'A veces','Rarely':'Rara vez','Water':'Agua',
+'64+ oz':'64+ oz','32–64 oz':'32–64 oz','Under 32 oz':'Menos de 32 oz','Sleep':'Sueño','Good':'Bien','Fair':'Regular','Poor':'Mal','Biggest struggles this week':'Mayores retos esta semana',
+'Cravings':'Antojos','Time / Prep':'Tiempo / Preparación','Eating out':'Comer fuera','Stress eating':'Comer por estrés','Energy':'Energía','None this week':'Ninguno esta semana',
+// ── Safety ──
+'Quick safety check':'Revisión rápida de seguridad','Four quick questions, then sign.':'Cuatro preguntas rápidas y luego firme.','✓ Using your answers from last visit.':'✓ Usando sus respuestas de la última visita.',
+'Any new injuries since your last visit?':'¿Alguna lesión nueva desde su última visita?','What happened?':'¿Qué pasó?',
+'Any NEW numbness, weakness, or bowel/bladder changes?':'¿Algún entumecimiento, debilidad o cambio NUEVO en el control de la vejiga o intestinos?',
+'⚠ Please let the front desk know right away. The doctor will check this first.':'⚠ Por favor avise a la recepción de inmediato. El doctor revisará esto primero.',
+'Any changes to your medications?':'¿Algún cambio en sus medicamentos?','Which ones?':'¿Cuáles?','Any new health conditions or diagnoses?':'¿Alguna condición de salud o diagnóstico nuevo?','Please describe':'Por favor describa',
+'Goals for today':'Metas para hoy','Pain relief':'Aliviar el dolor','Mobility':'Movilidad','Posture':'Postura','Sport / performance':'Deporte / rendimiento','Maintenance':'Mantenimiento','Stress relief':'Aliviar el estrés',
+'Interested in learning more about…':'Me interesa saber más sobre…','Membership plans':'Planes de membresía','Anything else for the doctor?':'¿Algo más para el doctor?',
+// ── NP info (I-1) ──
+'About you':'Sobre usted','Basic information so we can prepare for your visit.':'Información básica para preparar su visita.','Patient information':'Información del paciente',
+'Middle initial':'Inicial del segundo nombre','Sex':'Sexo','Female':'Femenino','Male':'Masculino','Prefer not to say':'Prefiero no decir','Marital status':'Estado civil','Single':'Soltero(a)',
+'Married':'Casado(a)','Divorced':'Divorciado(a)','Widowed':'Viudo(a)','Preferred language':'Idioma preferido','English':'Inglés','Spanish':'Español','Contact':'Contacto',
+'Mobile phone':'Teléfono celular','Email':'Correo electrónico','Street address':'Dirección','Apt / Unit':'Apto / Unidad','City':'Ciudad','State':'Estado','ZIP':'Código postal',
+'Best way to reach you':'Mejor forma de contactarlo','Call':'Llamada','Text':'Mensaje de texto','OK to leave a voicemail?':'¿Podemos dejarle un mensaje de voz?',
+'Emergency contact':'Contacto de emergencia','Full name':'Nombre completo','Relationship':'Parentesco','Phone':'Teléfono','Spouse':'Esposo(a)','Partner':'Pareja','Parent':'Padre / Madre',
+'Child':'Hijo(a)','Sibling':'Hermano(a)','Friend':'Amigo(a)','Employment':'Empleo','Employer':'Empleador','Occupation':'Ocupación','Work phone':'Teléfono del trabajo',
+'Employment status':'Situación laboral','Full-time':'Tiempo completo','Part-time':'Medio tiempo','Self-employed':'Trabajo por cuenta propia','Retired':'Jubilado(a)','Student':'Estudiante','Not employed':'Sin empleo',
+'How did you hear about us?':'¿Cómo supo de nosotros?','Google Search':'Búsqueda en Google','Facebook / Instagram Ad':'Anuncio de Facebook / Instagram','BCBS Provider Site':'Sitio de proveedores de BCBS',
+'Postcard / Mailer':'Postal / Correo','Friend / Family Referral':'Recomendación de amigo / familiar','Doctor Referral':'Recomendación de un doctor','If referred, who can we thank?':'Si alguien lo recomendó, ¿a quién le agradecemos?',
+// ── History (I-2) ──
+'Your health history':'Su historial de salud','This helps us keep your care safe and effective. All answers are confidential.':'Esto nos ayuda a que su atención sea segura y efectiva. Todas las respuestas son confidenciales.',
+'Your main concern':'Su molestia principal','In your own words':'En sus propias palabras','e.g., Low back pain that shoots down my left leg when I sit…':'ej., Dolor de espalda baja que se corre a mi pierna izquierda cuando me siento…',
+'When did it start?':'¿Cuándo empezó?','Within the last week':'En la última semana','1–4 weeks ago':'Hace 1–4 semanas','1–3 months ago':'Hace 1–3 meses','3–6 months ago':'Hace 3–6 meses','6–12 months ago':'Hace 6–12 meses','Over a year ago':'Hace más de un año',
+'How did it start?':'¿Cómo empezó?','Gradually / no clear cause':'Poco a poco / sin causa clara','Injury':'Lesión','Car accident':'Accidente de auto','Work injury':'Lesión de trabajo','Sports':'Deportes','Slept wrong':'Dormí en mala posición',
+'Is it getting…':'¿Está…','Better':'Mejorando','Worse':'Empeorando','The same':'Igual','Comes and goes':'Va y viene',
+'What makes it better?':'¿Qué lo mejora?','Rest':'Descanso','Heat':'Calor','Ice':'Hielo','Stretching':'Estiramientos','Movement':'Movimiento','Medication':'Medicamento','Nothing helps':'Nada ayuda',
+'What makes it worse?':'¿Qué lo empeora?','Sitting':'Estar sentado','Standing':'Estar de pie','Walking':'Caminar','Bending':'Agacharse','Lifting':'Levantar cosas','Twisting':'Girar el cuerpo','Sleeping':'Dormir','Driving':'Manejar','Computer / looking down':'Computadora / ver hacia abajo',
+'How is this affecting your daily life, work, sleep, or activities?':'¿Cómo afecta esto su vida diaria, trabajo, sueño o actividades?',
+'Medical history':'Historial médico','Have you ever been diagnosed with…':'¿Alguna vez le han diagnosticado…','High Blood Pressure':'Presión alta','Heart Disease':'Enfermedad del corazón','Stroke / TIA':'Derrame cerebral / mini derrame (TIA)',
+'Diabetes':'Diabetes','Cancer':'Cáncer','Osteoporosis':'Osteoporosis','Arthritis':'Artritis','Asthma / COPD':'Asma / EPOC','Thyroid Disease':'Enfermedad de la tiroides','Kidney Disease':'Enfermedad de los riñones','Liver Disease':'Enfermedad del hígado',
+'Anxiety / Depression':'Ansiedad / Depresión','Seizures / Epilepsy':'Convulsiones / Epilepsia','Bleeding Disorders':'Trastornos de sangrado','Autoimmune Disease':'Enfermedad autoinmune','Other conditions not listed':'Otras condiciones no mencionadas',
+'Red flag screen — please answer honestly':'Preguntas de seguridad: por favor conteste con honestidad',
+'Unexplained weight loss in the last 6 months?':'¿Pérdida de peso sin explicación en los últimos 6 meses?','Recent trauma or fall (within last 6 weeks)?':'¿Golpe o caída reciente (en las últimas 6 semanas)?',
+'Loss of bowel or bladder control?':'¿Pérdida del control de la vejiga o intestinos?','Numbness in groin / saddle area?':'¿Entumecimiento en la ingle / zona de la entrepierna?','Fever, chills, or night sweats?':'¿Fiebre, escalofríos o sudores nocturnos?',
+'History of cancer?':'¿Antecedentes de cáncer?','Progressive weakness in arms or legs?':'¿Debilidad que va empeorando en brazos o piernas?','Severe headache different from your usual headaches?':'¿Dolor de cabeza fuerte, diferente a sus dolores de cabeza normales?',
+'Pregnant or possibility of pregnancy?':'¿Embarazada o posibilidad de embarazo?',
+'Surgeries, injuries & medications':'Cirugías, lesiones y medicamentos','Surgeries / procedures':'Cirugías / procedimientos','Surgery, year — or "None"':'Cirugía, año, o "Ninguna"',
+'Prior injuries (auto, work, sports, falls)':'Lesiones anteriores (auto, trabajo, deportes, caídas)','Injury, body area, year, treated? — or "None"':'Lesión, parte del cuerpo, año, ¿recibió tratamiento?, o "Ninguna"',
+'Current medications':'Medicamentos actuales','Name, dose, how often — or "None"':'Nombre, dosis, con qué frecuencia, o "Ninguno"','Drug allergies':'Alergias a medicamentos','Food / environmental allergies':'Alergias a alimentos / ambientales',
+'Lifestyle':'Estilo de vida','1–2x / week':'1–2 veces / semana','3–4x / week':'3–4 veces / semana','5+ x / week':'5+ veces / semana','Tobacco':'Tabaco','Former':'Antes sí','Current':'Actualmente',
+'Alcohol':'Alcohol','Occasional':'Ocasional','Weekly':'Semanal','Daily':'Diario','Sleep (hrs/night)':'Sueño (horas/noche)','Under 5':'Menos de 5','Caffeine (cups/day)':'Cafeína (tazas/día)',
+'Water (oz/day)':'Agua (oz/día)','Under 32':'Menos de 32','Your job involves…':'Su trabajo incluye…','Repetitive motion':'Movimientos repetitivos','Computer work':'Trabajo en computadora','Physical labor':'Trabajo físico pesado',
+'Family history':'Historial familiar','Has anyone in your immediate family had…':'¿Alguien en su familia directa ha tenido…','Stroke':'Derrame cerebral','Mental Health Conditions':'Condiciones de salud mental','Other Hereditary Conditions':'Otras condiciones hereditarias',
+'Goals for care':'Metas de su tratamiento','What do you want to achieve? Be as specific as possible.':'¿Qué quiere lograr? Sea lo más específico posible.',
+'e.g., Play golf without back pain, sleep through the night…':'ej., Jugar golf sin dolor de espalda, dormir toda la noche…',
+'I certify that the information provided above is accurate and complete to the best of my knowledge. I understand that omissions or inaccuracies may affect the safety and effectiveness of my care, and I agree to notify Colleyville Chiropractic of any changes to my health status.':
+ 'Certifico que la información anterior es correcta y completa a mi mejor saber. Entiendo que omisiones o errores pueden afectar la seguridad y efectividad de mi atención, y me comprometo a informar a Colleyville Chiropractic de cualquier cambio en mi salud.',
+// ── Outcome measures ──
+'Neck Disability Index':'Índice de Discapacidad Cervical (NDI)','Oswestry Disability Index':'Índice de Discapacidad de Oswestry (ODI)','QuickDASH':'QuickDASH','Lower Extremity Functional Scale':'Escala Funcional de Extremidades Inferiores (LEFS)',
+'Select the ONE statement in each section that best describes your situation today.':'Seleccione UNA frase en cada sección que mejor describa su situación hoy.',
+'Rate your ability in the PAST WEEK, based on your condition, regardless of how you perform the task.':'Califique su capacidad en la ÚLTIMA SEMANA según su condición, sin importar cómo realice la actividad.',
+'For each activity, how much difficulty does your problem cause TODAY?':'Para cada actividad, ¿cuánta dificultad le causa su problema HOY?',
+'Prefer not to answer':'Prefiero no contestar',
+'Pain Intensity':'Intensidad del dolor','Personal Care':'Cuidado personal','Personal Care (washing, dressing, etc.)':'Cuidado personal (lavarse, vestirse, etc.)','Reading':'Lectura','Headaches':'Dolores de cabeza','Concentration':'Concentración','Work':'Trabajo',
+'Recreation':'Recreación','Sex Life (if applicable)':'Vida sexual (si aplica)','Social Life':'Vida social','Traveling':'Viajar',
+'I have no pain at the moment':'No tengo dolor en este momento','The pain is very mild at the moment':'El dolor es muy leve en este momento','The pain is moderate at the moment':'El dolor es moderado en este momento',
+'The pain is fairly severe at the moment':'El dolor es bastante fuerte en este momento','The pain is very severe at the moment':'El dolor es muy fuerte en este momento','The pain is the worst imaginable at the moment':'El dolor es el peor imaginable en este momento',
+'I can look after myself normally without causing extra pain':'Puedo cuidarme normalmente sin que me cause más dolor','I can look after myself normally but it causes extra pain':'Puedo cuidarme normalmente pero me causa más dolor',
+'It is painful to look after myself and I am slow and careful':'Me duele cuidarme y lo hago despacio y con cuidado','I need some help but manage most of my personal care':'Necesito algo de ayuda pero hago la mayor parte de mi cuidado personal',
+'I need help every day in most aspects of self-care':'Necesito ayuda todos los días en la mayoría de mi cuidado personal','I do not get dressed, I wash with difficulty and stay in bed':'No me visto, me lavo con dificultad y me quedo en cama',
+'I do not get dressed, wash with difficulty, and stay in bed':'No me visto, me lavo con dificultad y me quedo en cama',
+'I can lift heavy weights without extra pain':'Puedo levantar cosas pesadas sin más dolor','I can lift heavy weights but it gives extra pain':'Puedo levantar cosas pesadas pero me da más dolor',
+'Pain prevents me from lifting heavy weights off the floor, but I can manage if conveniently positioned':'El dolor me impide levantar cosas pesadas del piso, pero puedo si están en una posición cómoda',
+'Pain prevents me from lifting heavy weights off the floor, but I can manage if conveniently positioned (e.g., on a table)':'El dolor me impide levantar cosas pesadas del piso, pero puedo si están en una posición cómoda (ej., en una mesa)',
+'Pain prevents me from lifting heavy weights, but I can manage light to medium weights':'El dolor me impide levantar cosas pesadas, pero puedo con cosas ligeras o medianas',
+'I can only lift very light weights':'Solo puedo levantar cosas muy ligeras','I cannot lift or carry anything at all':'No puedo levantar ni cargar nada','I cannot lift or carry anything':'No puedo levantar ni cargar nada',
+'I can read as much as I want with no neck pain':'Puedo leer todo lo que quiera sin dolor de cuello','I can read as much as I want with slight neck pain':'Puedo leer todo lo que quiera con un poco de dolor de cuello',
+'I can read as much as I want with moderate neck pain':'Puedo leer todo lo que quiera con dolor de cuello moderado','I cannot read as much as I want because of moderate neck pain':'No puedo leer todo lo que quiero por dolor de cuello moderado',
+'I can hardly read at all because of severe neck pain':'Casi no puedo leer por dolor de cuello fuerte','I cannot read at all':'No puedo leer nada',
+'I have no headaches at all':'No tengo dolores de cabeza','I have slight headaches that come infrequently':'Tengo dolores de cabeza leves que vienen de vez en cuando','I have moderate headaches that come infrequently':'Tengo dolores de cabeza moderados que vienen de vez en cuando',
+'I have moderate headaches that come frequently':'Tengo dolores de cabeza moderados que vienen seguido','I have severe headaches that come frequently':'Tengo dolores de cabeza fuertes que vienen seguido','I have headaches almost all the time':'Tengo dolor de cabeza casi todo el tiempo',
+'I can concentrate fully when I want with no difficulty':'Puedo concentrarme por completo cuando quiero sin dificultad','I can concentrate fully when I want with slight difficulty':'Puedo concentrarme por completo cuando quiero con poca dificultad',
+'I have a fair degree of difficulty concentrating when I want':'Tengo bastante dificultad para concentrarme cuando quiero','I have a lot of difficulty concentrating when I want':'Tengo mucha dificultad para concentrarme cuando quiero',
+'I have a great deal of difficulty concentrating when I want':'Tengo muchísima dificultad para concentrarme cuando quiero','I cannot concentrate at all':'No puedo concentrarme nada',
+'I can do as much work as I want to':'Puedo trabajar todo lo que quiero','I can do my usual work but no more':'Puedo hacer mi trabajo de siempre pero nada más','I can do most of my usual work but no more':'Puedo hacer la mayor parte de mi trabajo de siempre pero nada más',
+'I cannot do my usual work':'No puedo hacer mi trabajo de siempre','I can hardly do any work at all':'Casi no puedo trabajar','I cannot do any work at all':'No puedo trabajar nada',
+'I can drive my car without any neck pain':'Puedo manejar sin dolor de cuello','I can drive my car as long as I want with slight neck pain':'Puedo manejar todo lo que quiero con un poco de dolor de cuello',
+'I can drive my car as long as I want with moderate neck pain':'Puedo manejar todo lo que quiero con dolor de cuello moderado','I cannot drive my car as long as I want because of moderate neck pain':'No puedo manejar todo lo que quiero por dolor de cuello moderado',
+'I can hardly drive at all because of severe neck pain':'Casi no puedo manejar por dolor de cuello fuerte','I cannot drive my car at all':'No puedo manejar nada',
+'I have no trouble sleeping':'No tengo problemas para dormir','My sleep is slightly disturbed (less than 1 hour sleepless)':'Mi sueño está un poco alterado (menos de 1 hora sin dormir)',
+'My sleep is mildly disturbed (1-2 hours sleepless)':'Mi sueño está levemente alterado (1-2 horas sin dormir)','My sleep is moderately disturbed (2-3 hours sleepless)':'Mi sueño está moderadamente alterado (2-3 horas sin dormir)',
+'My sleep is greatly disturbed (3-5 hours sleepless)':'Mi sueño está muy alterado (3-5 horas sin dormir)','My sleep is completely disturbed (5-7 hours sleepless)':'Mi sueño está totalmente alterado (5-7 horas sin dormir)',
+'I am able to engage in all my recreation activities with no neck pain':'Puedo hacer todas mis actividades recreativas sin dolor de cuello','I am able to engage in all my recreation activities with some neck pain':'Puedo hacer todas mis actividades recreativas con algo de dolor de cuello',
+'I am able to engage in most but not all of my usual recreation activities':'Puedo hacer la mayoría, pero no todas, mis actividades recreativas','I am able to engage in a few of my usual recreation activities':'Puedo hacer pocas de mis actividades recreativas',
+'I can hardly do any recreation activities':'Casi no puedo hacer actividades recreativas','I cannot do any recreation activities at all':'No puedo hacer ninguna actividad recreativa',
+'Pain does not prevent me walking any distance':'El dolor no me impide caminar cualquier distancia','Pain prevents me walking more than 1 mile':'El dolor me impide caminar más de 1 milla','Pain prevents me walking more than 1/4 mile':'El dolor me impide caminar más de 1/4 de milla',
+'Pain prevents me walking more than 100 yards':'El dolor me impide caminar más de 100 yardas','I can only walk using a stick or crutches':'Solo puedo caminar con bastón o muletas','I am in bed most of the time':'Estoy en cama la mayor parte del tiempo',
+'I can sit in any chair as long as I like':'Puedo sentarme en cualquier silla todo el tiempo que quiera','I can only sit in my favorite chair as long as I like':'Solo puedo sentarme en mi silla favorita todo el tiempo que quiera',
+'Pain prevents me from sitting more than 1 hour':'El dolor me impide estar sentado más de 1 hora','Pain prevents me from sitting more than 1/2 hour':'El dolor me impide estar sentado más de 1/2 hora',
+'Pain prevents me from sitting more than 10 minutes':'El dolor me impide estar sentado más de 10 minutos','Pain prevents me from sitting at all':'El dolor me impide sentarme',
+'I can stand as long as I want without extra pain':'Puedo estar de pie todo lo que quiera sin más dolor','I can stand as long as I want but it gives extra pain':'Puedo estar de pie todo lo que quiera pero me da más dolor',
+'Pain prevents me from standing more than 1 hour':'El dolor me impide estar de pie más de 1 hora','Pain prevents me from standing more than 1/2 hour':'El dolor me impide estar de pie más de 1/2 hora',
+'Pain prevents me from standing more than 10 minutes':'El dolor me impide estar de pie más de 10 minutos','Pain prevents me from standing at all':'El dolor me impide estar de pie',
+'My sleep is never disturbed by pain':'El dolor nunca altera mi sueño','My sleep is occasionally disturbed by pain':'El dolor a veces altera mi sueño','Because of pain I have less than 6 hours sleep':'Por el dolor duermo menos de 6 horas',
+'Because of pain I have less than 4 hours sleep':'Por el dolor duermo menos de 4 horas','Because of pain I have less than 2 hours sleep':'Por el dolor duermo menos de 2 horas','Pain prevents me from sleeping at all':'El dolor no me deja dormir',
+'My sex life is normal and causes no extra pain':'Mi vida sexual es normal y no me causa más dolor','My sex life is normal but causes some extra pain':'Mi vida sexual es normal pero me causa algo más de dolor',
+'My sex life is nearly normal but is very painful':'Mi vida sexual es casi normal pero muy dolorosa','My sex life is severely restricted by pain':'Mi vida sexual está muy limitada por el dolor',
+'My sex life is nearly absent because of pain':'Casi no tengo vida sexual por el dolor','Pain prevents any sex life at all':'El dolor me impide tener vida sexual',
+'My social life is normal and causes no extra pain':'Mi vida social es normal y no me causa más dolor','My social life is normal but increases my pain':'Mi vida social es normal pero aumenta mi dolor',
+'Pain has no significant effect on my social life apart from limiting more energetic activities':'El dolor no afecta mucho mi vida social, salvo limitar actividades más intensas',
+'Pain has restricted my social life and I do not go out as often':'El dolor ha limitado mi vida social y no salgo tan seguido','Pain has restricted my social life to my home':'El dolor ha limitado mi vida social a mi casa',
+'I have no social life because of pain':'No tengo vida social por el dolor',
+'I can travel anywhere without pain':'Puedo viajar a cualquier lugar sin dolor','I can travel anywhere but it gives me extra pain':'Puedo viajar a cualquier lugar pero me da más dolor','Pain is bad but I manage journeys over 2 hours':'El dolor es fuerte pero aguanto viajes de más de 2 horas',
+'Pain restricts me to journeys of less than 1 hour':'El dolor me limita a viajes de menos de 1 hora','Pain restricts me to short necessary journeys under 30 minutes':'El dolor me limita a viajes cortos y necesarios de menos de 30 minutos',
+'Pain prevents me from traveling except to receive treatment':'El dolor me impide viajar excepto para recibir tratamiento',
+'Open a tight or new jar':'Abrir un frasco apretado o nuevo','Do heavy household chores (e.g., wash walls, floors)':'Hacer quehaceres pesados de la casa (ej., lavar paredes, pisos)','Carry a shopping bag or briefcase':'Cargar una bolsa de compras o un portafolio',
+'Wash your back':'Lavarse la espalda','Use a knife to cut food':'Usar un cuchillo para cortar comida','Recreational activities that take some force/impact through your arm, shoulder, or hand':'Actividades recreativas que requieren fuerza o impacto en el brazo, hombro o mano',
+'To what extent did your problem interfere with normal social activities with family, friends, or groups?':'¿Cuánto interfirió su problema con sus actividades sociales normales con familia, amigos o grupos?',
+'Were you limited in your work or other daily activities as a result of your arm, shoulder, or hand problem?':'¿Estuvo limitado en su trabajo u otras actividades diarias por su problema de brazo, hombro o mano?',
+'Arm, shoulder, or hand pain':'Dolor de brazo, hombro o mano','Tingling (pins and needles) in your arm, shoulder, or hand':'Hormigueo (piquetes) en el brazo, hombro o mano',
+'During the past week, how much difficulty have you had sleeping because of pain in your arm, shoulder, or hand?':'Durante la última semana, ¿cuánta dificultad ha tenido para dormir por dolor en el brazo, hombro o mano?',
+'Unable':'No puedo','Not at all':'Nada','Slightly':'Un poco','Moderately':'Moderadamente','Quite a bit':'Bastante','Extremely':'Muchísimo','Not limited':'Sin limitación','Very':'Muy limitado','Extreme':'Extremo',
+'Any of your usual work, housework, or school activities':'Cualquiera de sus actividades normales de trabajo, casa o escuela','Your usual hobbies, recreational or sporting activities':'Sus pasatiempos, actividades recreativas o deportivas',
+'Getting into or out of the bath':'Entrar o salir de la tina / regadera','Walking between rooms':'Caminar de un cuarto a otro','Putting on your shoes or socks':'Ponerse los zapatos o calcetines','Squatting':'Ponerse en cuclillas',
+'Lifting an object, like a bag of groceries, from the floor':'Levantar algo del piso, como una bolsa del mandado','Performing light activities around your home':'Hacer actividades ligeras en la casa','Performing heavy activities around your home':'Hacer actividades pesadas en la casa',
+'Getting into or out of a car':'Subir o bajar de un carro','Walking 2 blocks':'Caminar 2 cuadras','Walking a mile':'Caminar una milla','Going up or down 10 stairs (about 1 flight of stairs)':'Subir o bajar 10 escalones (como 1 piso)',
+'Standing for 1 hour':'Estar de pie por 1 hora','Sitting for 1 hour':'Estar sentado por 1 hora','Running on even ground':'Correr en terreno plano','Running on uneven ground':'Correr en terreno disparejo',
+'Making sharp turns while running fast':'Dar vueltas rápidas mientras corre','Hopping':'Brincar en un pie','Rolling over in bed':'Voltearse en la cama',
+'No difficulty':'Sin dificultad','A little':'Un poco','Extreme / Unable':'Extrema / No puedo',
+// ── Forms screens ──
+'HIPAA Privacy':'Privacidad HIPAA','How we protect your health information.':'Cómo protegemos su información de salud.',
+'I authorize Colleyville Chiropractic to communicate with me by:':'Autorizo a Colleyville Chiropractic a comunicarse conmigo por:','Phone calls':'Llamadas','Text messages (SMS)':'Mensajes de texto (SMS)','Voicemail messages':'Mensajes de voz','Mail to my address':'Correo a mi dirección',
+'People allowed to receive my health info (optional)':'Personas autorizadas a recibir mi información de salud (opcional)','Name, relationship, phone — e.g., Jane Doe, spouse, 817-555-0100':'Nombre, parentesco, teléfono. Ej., María Pérez, esposa, 817-555-0100',
+'Clinic Policies':'Políticas de la clínica','Please read each section and check to confirm.':'Lea cada sección y marque para confirmar.','I have read and understand this section.':'He leído y entiendo esta sección.',
+'Informed Consent':'Consentimiento informado','What chiropractic care involves, its benefits, risks and alternatives.':'Qué incluye la atención quiropráctica, sus beneficios, riesgos y alternativas.',
+'Acknowledgment of understanding':'Reconocimiento de entendimiento','Consent to treatment':'Consentimiento para tratamiento',
+'Insurance':'Seguro médico','Will you be using insurance for chiropractic care?':'¿Usará seguro médico para su atención quiropráctica?',"Yes, I'll use insurance":'Sí, usaré mi seguro','No, cash / membership':'No, pago en efectivo / membresía',
+'Primary insurance':'Seguro principal','Carrier':'Aseguradora','Carrier name':'Nombre de la aseguradora','Member ID':'Número de miembro','Group number':'Número de grupo','Plan name (if known)':'Nombre del plan (si lo sabe)',
+'Carrier phone (back of card)':'Teléfono de la aseguradora (atrás de la tarjeta)','Are you the policyholder?':'¿Es usted el titular de la póliza?','Relationship to policyholder':'Parentesco con el titular',
+'Policyholder name':'Nombre del titular','Policyholder date of birth':'Fecha de nacimiento del titular','Policyholder employer':'Empleador del titular','MM/DD/YYYY':'MM/DD/AAAA',
+'Secondary insurance (if any)':'Seguro secundario (si tiene)','Group #':'Grupo #',"No problem. We'll skip the insurance form.":'No hay problema. Saltaremos el formulario del seguro.',
+// ── Sign / done ──
+'Almost done!':'¡Casi termina!','One signature covers every form you agreed to.':'Una sola firma cubre todos los formularios que aceptó.','Please confirm and sign.':'Por favor confirme y firme.',
+'By signing below, I adopt this as my electronic signature on each form I reviewed and agreed to today: Patient Intake, Health Questionnaire, HIPAA Privacy Acknowledgment, Clinic Policies, Informed Consent, and Insurance Authorization & Assignment of Benefits.':
+ 'Al firmar abajo, adopto esta como mi firma electrónica en cada formulario que revisé y acepté hoy: Registro del Paciente, Cuestionario de Salud, Reconocimiento de Privacidad HIPAA, Políticas de la Clínica, Consentimiento Informado, y Autorización de Seguro y Asignación de Beneficios.',
+'By signing below, I adopt this as my electronic signature on each form I reviewed and agreed to today: Patient Intake, Health Questionnaire, HIPAA Privacy Acknowledgment, Clinic Policies, Informed Consent.':
+ 'Al firmar abajo, adopto esta como mi firma electrónica en cada formulario que revisé y acepté hoy: Registro del Paciente, Cuestionario de Salud, Reconocimiento de Privacidad HIPAA, Políticas de la Clínica y Consentimiento Informado.',
+'I agree to sign these forms electronically.':'Acepto firmar estos formularios electrónicamente.',"I confirm the information I provided today is accurate, and I consent to today's care.":'Confirmo que la información que di hoy es correcta y doy mi consentimiento para la atención de hoy.',
+'Sign here':'Firme aquí','✍ Sign with your finger':'✍ Firme con su dedo',
+"You're all checked in. Have a seat and we'll be right with you.":'Ya está registrado. Tome asiento y enseguida lo atendemos.','Your check-in PIN':'Su PIN de registro',
+"Snap a photo! You'll use it to check in next time.":'¡Tómele una foto! Lo usará para registrarse la próxima vez.','⚠ Please let the front desk know about your symptoms right away.':'⚠ Por favor avise a la recepción sobre sus síntomas de inmediato.',
+'Ready for the next patient in':'Siguiente paciente en',
+// ── Errors ──
+'Please enter your first and last name.':'Por favor ingrese su nombre y apellido.','Please choose your full date of birth.':'Por favor elija su fecha de nacimiento completa.','Please choose at least one service.':'Por favor elija al menos un servicio.',
+'Please answer the neck and back questions.':'Por favor conteste las preguntas del cuello y la espalda.','Please tap how you feel compared to last visit.':'Por favor indique cómo se siente comparado con su última visita.',
+'Please tap the areas that bother you (or "No Pain Today").':'Por favor toque las áreas que le molestan (o "Sin dolor hoy").','Please choose a pressure.':'Por favor elija la presión.','Please answer each safety question.':'Por favor conteste cada pregunta de seguridad.',
+'Please fill in at least your mobile phone and sex.':'Por favor llene al menos su teléfono celular y sexo.','Please add an emergency contact.':'Por favor agregue un contacto de emergencia.','Please answer every red flag question.':'Por favor conteste todas las preguntas de seguridad.',
+'Please describe your main concern.':'Por favor describa su molestia principal.','Please check the box certifying your answers.':'Por favor marque la casilla que certifica sus respuestas.','Please check the acknowledgment to continue.':'Por favor marque el reconocimiento para continuar.',
+'Please check each section and the final acknowledgment.':'Por favor marque cada sección y el reconocimiento final.','Please check each statement and the consent to treatment.':'Por favor marque cada frase y el consentimiento para tratamiento.',
+"Please tell us whether you'll use insurance.":'Por favor díganos si usará seguro médico.','Please enter your carrier and member ID.':'Por favor ingrese su aseguradora y número de miembro.','Please check each insurance acknowledgment.':'Por favor marque cada reconocimiento del seguro.',
+'Please check the box above your signature.':'Por favor marque la casilla arriba de su firma.','Please sign in the box.':'Por favor firme en el recuadro.',
+"Can't reach the server. Check the Wi-Fi and try again.":'No hay conexión con el servidor. Revise el Wi-Fi e intente de nuevo.','The connection timed out. Please try again.':'La conexión tardó demasiado. Intente de nuevo.',
+'Check-in is not set up yet. Please let the front desk know.':'El registro aún no está configurado. Por favor avise a la recepción.','Unexpected response from server.':'Respuesta inesperada del servidor.'
+};
+const ES_PAT=[
+  [/^Hi (.+)! What are you here for today\?$/,m=>`¡Hola ${m[1]}! ¿A qué viene hoy?`],
+  [/^Welcome back, (.+)!$/,m=>`¡Bienvenido de nuevo, ${m[1]}!`],
+  [/^Thank you, (.*)!$/,m=>`¡Gracias, ${m[1]}!`],
+  [/^Here's what you told us last time \((.+)\)\.$/,m=>`Esto nos dijo la última vez (${m[1]}).`],
+  [/^\(Form (I-\d)\)$/,m=>`(Formulario ${m[1]})`],
+  [/^(\d+)\/(\d+) answered$/,m=>`${m[1]}/${m[2]} respondidas`],
+  [/^Please rate your pain for (.+)\.$/,m=>`Por favor califique su dolor: ${tr1(m[1])}.`],
+  [/^Which side — (.+)\?$/,m=>`¿Qué lado? (${tr1(m[1])})`],
+  [/^Please answer all (\d+) questions \((\d+) done\)\.$/,m=>`Por favor conteste las ${m[1]} preguntas (${m[2]} listas).`],
+  [/^(\d+) · (.+)$/,m=>`${m[1]} · ${tr1(m[2])}`],
+  [/^(\d+)\. (.+)$/,m=>`${m[1]}. ${tr1(m[2])}`]
+];
+function tr1(k){
+  if(ES[k]!=null)return ES[k];
+  for(const [re,f] of ES_PAT){const m=k.match(re);if(m)return f(m);}
+  for(const sep of [' — ',' · ',' + ',', ']){if(k.includes(sep)){const parts=k.split(sep);const out=parts.map(p=>/^[\d\s\/\-–.%()]+$/.test(p)?p:(ES[p]!=null?ES[p]:null));if(out.every(x=>x!=null))return out.join(sep);}}
+  return null;
+}
+
+</script>
+<script>
 // ════════════════════════════════════════════════════════════════
 // CVC CHECK-IN v4 — iPad kiosk
 // Nothing about patients is stored on this iPad. Everything goes straight to the
@@ -188,7 +429,15 @@ textarea{min-height:84px;resize:vertical;}
 // ════════════════════════════════════════════════════════════════
 const CFG_KEY='cvc_checkin_cfg_v3';
 const IDLE_MS=4*60*1000;
-let cfg={}, FORMS=null, idleT=null;
+let cfg={}, FORMS=null, idleT=null, LANG='en';
+function t(x){if(LANG!=='es'||x==null)return x;const k=String(x).trim();const v=tr1(k);return v==null?x:String(x).replace(k,v);}
+function translateDom(root){
+  if(LANG!=='es'||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const k=n.nodeValue.trim();if(!k)continue;const v=tr1(k);if(v!=null)n.nodeValue=n.nodeValue.replace(k,v);}
+  root.querySelectorAll('[placeholder]').forEach(e=>{const v=tr1(e.placeholder.trim());if(v!=null)e.placeholder=v;});
+}
+function toggleLang(){LANG=LANG==='es'?'en':'es';FORMS=null;_formsP=null;loadForms();bumpIdle();render(true);}
 
 const SERVICES=[
   {k:'chiro',n:'Chiropractic',ic:'🦴',d:'Adjustment, spine & joint care'},
@@ -402,7 +651,7 @@ async function next(){
   finally{if(btn)btn.disabled=false;}
 }
 function back(){const f=flow();const i=f.indexOf(S.cur);if(i<=0)return;let p=f[i-1];if(p==='createPin'&&S.cur==='services')p='identify';if(p==='pin'||p==='identify'){S.pinEntry='';S.pin1='';S.pin2='';S.pinStage=1;}go(p);}
-function showErr(m){const e=document.getElementById('err');e.textContent=m;e.classList.add('on');e.scrollIntoView({behavior:'smooth',block:'center'});}
+function showErr(m){const e=document.getElementById('err');e.textContent=t(m);e.classList.add('on');e.scrollIntoView({behavior:'smooth',block:'center'});}
 function hideErr(){document.getElementById('err').classList.remove('on');}
 
 // ── RENDER ──
@@ -414,6 +663,10 @@ function render(keepScroll){
   document.getElementById('screen').innerHTML=`<div class="screen"${keepScroll?' style="animation:none"':''}>${scr.html()}</div>`;
   const nav=scr.nav===false?'':`${i>0&&S.cur!=='done'?'<button class="btn btn-ghost" onclick="back()">← Back</button>':''}<button class="btn btn-go" id="nextbtn" onclick="next()">${scr.nextLabel||'Next →'}</button>`;
   document.getElementById('nav').innerHTML=nav;
+  translateDom(document.getElementById('screen'));translateDom(document.getElementById('nav'));
+  document.getElementById('langbtn').textContent=LANG==='es'?'English':'Español';document.getElementById('langbtn').classList.toggle('es',LANG==='es');
+  document.getElementById('brand-t').innerHTML=LANG==='es'?'Registro de <em>Pacientes</em>':'Patient <em>Check-In</em>';
+  document.documentElement.lang=LANG;
   if(scr.after)scr.after();
   if(keepScroll)window.scrollTo(0,y);
 }
@@ -424,6 +677,7 @@ welcome:{nav:false,html:()=>`
   <div style="padding-top:30px"></div>
   <h1 class="center" style="font-size:3rem">Welcome</h1>
   <p class="lead center">Are you here as a new patient or an established patient?</p>
+  <div class="center" style="margin:-8px 0 14px"><button class="langbtn${LANG==='es'?' es':''}" onclick="toggleLang()">${LANG==='es'?'🌐 English':'🌐 ¿Prefiere español? Toque aquí'}</button></div>
   <div class="big2">
     <div class="bigbtn" onclick="startMode('new')"><div class="ic">👋</div><div class="t">I'm a New Patient</div><div class="s">First visit with us</div></div>
     <div class="bigbtn primary" onclick="startMode('est')"><div class="ic">✓</div><div class="t">I'm an Established Patient</div><div class="s">I've been here before</div></div>
@@ -478,8 +732,8 @@ prefs:{html:()=>`
   <p class="lead">Quick questions so we can tailor your care. We'll keep this on file. You can change it anytime.</p>
   <div class="card">
     <div class="q">Have you had chiropractic care before?</div>${chips('prefs.experience',['Never','A few times','Regularly'])}
-    <div class="q">For your <b>neck</b>, what do you prefer?</div>${chips('prefs.neck',['Hands-on (manual)','Gentle instrument (Activator)','No preference','Please don\'t adjust my neck'],false,'stack')}
-    <div class="q">For your <b>mid & low back</b>?</div>${chips('prefs.back',['Hands-on (manual)','Gentle instrument (Activator)','Drop table','No preference'],false,'stack')}
+    <div class="q">For your NECK, what do you prefer?</div>${chips('prefs.neck',['Hands-on (manual)','Gentle instrument (Activator)','No preference','Please don\'t adjust my neck'],false,'stack')}
+    <div class="q">For your MID &amp; LOW BACK?</div>${chips('prefs.back',['Hands-on (manual)','Gentle instrument (Activator)','Drop table','No preference'],false,'stack')}
     <div class="q">Adjustments can make a "pop" sound (just gas releasing). How do you feel about that?</div>${chips('prefs.audible',['Totally fine','Prefer to avoid it','Not sure'])}
     <div class="q">Muscle / soft-tissue pressure</div>${chips('prefs.pressure',['Light','Medium','Firm'])}
     <div class="q">Anything we should avoid? <small>(select all that apply)</small></div>${chips('prefs.avoid',['Lying face down','Lying on my side','Neck twisting','Pressure on my chest','Nothing'],true)}
@@ -741,17 +995,17 @@ async function findByPin(){
   const msg=document.getElementById('pinmsg');
   try{
     const r=await api('pinLookup',{pin:S.pinEntry});
-    if(!r.found){S.pinEntry='';render(true);const d=document.getElementById('dots');d.classList.add('shake');document.getElementById('pinmsg').textContent='PIN not found. Try again, or tap "Forgot my PIN".';return;}
+    if(!r.found){S.pinEntry='';render(true);const d=document.getElementById('dots');d.classList.add('shake');document.getElementById('pinmsg').textContent=t('PIN not found. Try again, or tap "Forgot my PIN".');return;}
     applyFound(r);S.patient.firstName=r.firstName;go('services');
-  }catch(e){S.pinEntry='';render(true);document.getElementById('pinmsg').textContent=e.message;}
+  }catch(e){S.pinEntry='';render(true);document.getElementById('pinmsg').textContent=t(e.message);}
 }
 async function confirmPin(){
-  if(S.pin1!==S.pin2){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent='Those didn\'t match. Let\'s try again.';return;}
+  if(S.pin1!==S.pin2){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent=t('Those didn\'t match. Let\'s try again.');return;}
   try{
     const r=await api('pinAvailable',{pin:S.pin1,patientId:S.patient.patientId});
-    if(!r.available){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent=r.reason;return;}
+    if(!r.available){S.pin1='';S.pin2='';S.pinStage=1;render(true);document.getElementById('pinmsg').textContent=t(r.reason);return;}
     S.newPin=S.pin1;go('services');
-  }catch(e){S.pin2='';render(true);document.getElementById('pinmsg').textContent=e.message;}
+  }catch(e){S.pin2='';render(true);document.getElementById('pinmsg').textContent=t(e.message);}
 }
 function togSvc(k){const i=S.services.indexOf(k);if(i>-1)S.services.splice(i,1);else S.services.push(k);render(true);}
 function oneTap(){
@@ -774,7 +1028,7 @@ async function submit(){
   if(!clinical()){sub.regions=sub.regions||[];}
   const payload={
     patient:{patientId:S.patient.patientId,firstName:S.patient.firstName.trim(),lastName:S.patient.lastName.trim(),dob:S.patient.dob},
-    newPin:S.newPin||null,isNewPatient:isNew,services:S.services,subjective:sub,
+    newPin:S.newPin||null,isNewPatient:isNew,lang:LANG,services:S.services,subjective:sub,
     prefs:needsPrefs()||(has('chiro')&&S.prefsDirty)?S.prefs:null,
     intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:isNew?outcomes:null,forms:isNew?S.forms:null,
     signature:document.getElementById('sig').toDataURL('image/png')
@@ -823,7 +1077,7 @@ async function api(action,payload,override){
   setDot('ok');return d;
 }
 let _formsP=null;
-function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
+function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{lang:LANG}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
 
 // ════════════════════ IDLE RESET (privacy) ════════════════════
 function bumpIdle(){clearTimeout(idleT);if(S.cur&&S.cur!=='welcome')idleT=setTimeout(resetAll,IDLE_MS);}

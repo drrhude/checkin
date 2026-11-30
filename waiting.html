@@ -371,7 +371,7 @@ function qCard(v,isNew){
   return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
     <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
     <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}
+    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
       ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
@@ -411,9 +411,15 @@ function newDraft(v){
     sw:{recheck:[],find:[{}],dose:[{}],vsLast:'',reason:'',skin:'',tol:'',post:[],improve:'',session:'',sessionOf:''},
     ms:{areas:{},tech:[],pressure:'',duration:'',find:[],resp:[],home:[],next:'',notes:''},
     respCare:'',returnIn:'',frequency:lp&&lp.frequency||'',duration:lp&&lp.duration||'',reexamAt:'',homeCare:[],nextNotes:'',providerNotes:''};
+  // Saved patient preferences → today's defaults (changes in this chart are for this visit only)
+  const pf=v.prefs||{};
+  const P2T={'Hands-on (manual)':'Diversified','Gentle instrument (Activator)':'Activator','Drop table':'Thompson drop',"Please don't adjust my neck":'DNP'};
+  if(P2T[pf.neck])D.adj.tech.Cervical=P2T[pf.neck];
+  if(P2T[pf.back])['Thoracic','Lumbar','Sacral','Pelvic'].forEach(rg=>D.adj.tech[rg]=P2T[pf.back]);
+  if(pf.pressure&&!D.ms.pressure)D.ms.pressure=pf.pressure;
   regs.filter(r=>REG2AREA[r.name]).slice(0,3).forEach((r,i)=>{D.sw.find[i]={area:REG2AREA[r.name],side:SIDE1[r.side]||''};});
   if(D.sw.find[0].area)D.sw.dose[0]={area:D.sw.find[0].area,side:D.sw.find[0].side};
-  if(s.massage){(s.massage.focus||[]).forEach(f=>(MT2AREA[f]||[]).forEach(a=>D.ms.areas[a]={L:true,R:true}));D.ms.pressure=s.massage.pressure||'';}
+  if(s.massage){(s.massage.focus||[]).forEach(f=>(MT2AREA[f]||[]).forEach(a=>D.ms.areas[a]={L:true,R:true}));D.ms.pressure=s.massage.pressure||D.ms.pressure;}
   if(lp&&lp.sw){if(lp.sw.dose&&lp.sw.dose[0]&&lp.sw.dose[0].bar)D.sw.dose=lp.sw.dose.map(x=>Object.assign({},x));if(lp.sw.session){D.sw.session=String(+lp.sw.session+1);D.sw.sessionOf=lp.sw.sessionOf||'';}}
   if(lp&&lp.ms){['tech','duration'].forEach(k=>{if(lp.ms[k])D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});}
   return D;
@@ -588,7 +594,8 @@ function prefsCard(v,D){
   const p=v.prefs;
   return `<div class="card pref"><div class="clabel">Care preferences: every visit${v.prefsUpdatedBy?` <span class="act hint">updated by ${esc(v.prefsUpdatedBy)}</span>`:''}</div>
   ${p&&p.neck?`<div class="chips" style="margin-bottom:8px">${[['Neck',p.neck],['Back',p.back],['Pop sound',p.audible],['Pressure',p.pressure],['Avoid',(p.avoid||[]).filter(a=>a!=='Nothing').concat(p.avoidOther?[p.avoidOther]:[]).join(', ')]].filter(x=>x[1]).map(([k,val])=>`<span class="tag ot" style="font-size:.76rem;padding:4px 10px">${k}: ${esc(val)}</span>`).join('')}</div>`:''}
-  <div style="display:flex;gap:8px"><textarea style="min-height:40px;background:#fff" data-b="carePrefs" placeholder="e.g., Activator on neck, manual everywhere else">${esc(D.carePrefs)}</textarea><button class="btn btn-lt" onclick="savePrefs()" style="align-self:flex-start">Save</button></div></div>`;
+  <div style="display:flex;gap:8px"><textarea style="min-height:40px;background:#fff" data-b="carePrefs" placeholder="e.g., Activator on neck, manual everywhere else">${esc(D.carePrefs)}</textarea><button class="btn btn-lt" onclick="savePrefs()" style="align-self:flex-start" title="Save as this patient's standing preference">Save for all visits</button></div>
+  <div class="hint" style="margin-top:4px">Pre-fills today's techniques${p&&p.pressure?' &amp; pressure':''}. Edits here or in the chart apply to <b>this visit only</b> unless you click <b>Save for all visits</b>.${D.carePrefs!==(v.carePrefs||'')?' <b style="color:var(--brass-dk)">· Visit-specific change</b>':''}</div></div>`;
 }
 function intakeCard(v){
   const ix=v.intake;if(!ix)return '';const cc=ix.cc||{};
@@ -625,7 +632,7 @@ function renderChart(){
   $('sb-who').textContent=v.name+' · '+D.visitType;
   $('chart').innerHTML=`
   <div class="pt-head"><div><div class="pt-name">${esc(v.name)}</div>
-    <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
+    <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
     ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
@@ -654,7 +661,7 @@ function copyLast(){
   if(lp.ms)['tech','pressure','duration','areas'].forEach(k=>{if(lp.ms[k]!=null)D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});
   rerender();toast('Copied treatment from last visit. Adjust anything that changed.');
 }
-async function savePrefs(){const v=curV(),val=D_().carePrefs;try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;toast('Care preferences saved.');}catch(e){toast(esc(e.message),true);}}
+async function savePrefs(){const v=curV(),val=D_().carePrefs;try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;rerender();toast('Saved as standing preferences for every visit.');}catch(e){toast(esc(e.message),true);}}
 async function setRoom(room){const v=curV();try{await api('setStatus',{visitId:v.visitId,status:room?'in-room':'waiting',room:room||''});v.room=room||'';v.status=room?'in-room':'waiting';renderQueue();rerender();}catch(e){toast(esc(e.message),true);}}
 async function removeVisit(){const v=curV();if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show. Nothing gets signed.)`))return;
   try{await api('remove',{visitId:v.visitId});delete drafts[v.visitId];Q.open=Q.open.filter(x=>x.visitId!==v.visitId);closeChart();}catch(e){toast(esc(e.message),true);}}
@@ -720,7 +727,7 @@ async function signNote(){
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);
   try{
-    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),carePrefs:D.carePrefs});
+    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null});
     toast(`✓ Signed. <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}

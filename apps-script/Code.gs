@@ -126,7 +126,7 @@ function doPost(e) {
 
   const kioskActions = {
     ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 4, providers: isDoc ? PROVIDERS : undefined }),
-    forms: () => ({ forms: FORMS }),
+    forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_ };
@@ -325,6 +325,7 @@ function checkin_(req) {
 
     const s = req.subjective || {};
     s.services = (req.services || []).slice(0, 6);
+    s.lang = req.lang === 'es' ? 'es' : 'en';
     const regs = regions_(s);
     const maxPain = regs.reduce((m, r) => Math.max(m, Number(r.pain) || 0), 0);
     s.pain = maxPain;
@@ -437,10 +438,8 @@ function complete_(req) {
     const pr = req.provider || {};
     const signedAt = Utilities.formatDate(new Date(), CLINIC.tz, "MMM d, yyyy 'at' h:mm a");
 
-    if (req.carePrefs != null && clip_(req.carePrefs, 800) !== String(p.carePrefs || '')) {
-      setCells_('Patients', p._row, { carePrefs: clip_(req.carePrefs, 800), prefsUpdatedAt: now_(), prefsUpdatedBy: 'provider' });
-      p.carePrefs = req.carePrefs;
-    }
+    // Visit-specific preference edits print on this note only; standing prefs change only via "Save for all visits".
+    if (req.visitPrefs != null) pr.visitPrefs = clip_(req.visitPrefs, 800);
 
     const html = buildNoteHtml_(v, p, s, pr, req.summary || [], signer, signedAt);
     const fname = [p.lastName, p.firstName, normDob_(v.dos), (pr.visitType || 'Visit').replace(/\s+/g, '')].join('_').replace(/[^\w\-]/g, '') + '.pdf';
@@ -542,7 +541,8 @@ function subjectiveNarrative_(s) {
   if (s.medChg) t += s.medChg === 'Yes' ? 'Medication change: ' + (s.medTxt || 'unspecified') + '. ' : 'No medication changes. ';
   if (s.newCond) t += s.newCond === 'Yes' ? 'New condition: ' + (s.condTxt || 'unspecified') + '. ' : 'No new health conditions. ';
   if ((s.goals || []).length) t += 'Goals: ' + s.goals.join(', ') + '. ';
-  if (s.ptNotes) t += 'Patient comment: "' + s.ptNotes + '"';
+  if (s.ptNotes) t += 'Patient comment: "' + s.ptNotes + '"' + (s.lang === 'es' ? ' (written in Spanish)' : '') + ' ';
+  if (s.lang === 'es') t += 'Check-in completed in Spanish.';
   return esc_(t);
 }
 
@@ -566,7 +566,8 @@ function buildNoteHtml_(v, p, s, pr, summary, signer, signedAt) {
     (s.pain ? ' &nbsp;·&nbsp; Max pain <b>' + esc_(s.pain) + '/10</b>' : '') + (s.isOneTap ? ' &nbsp;·&nbsp; One-tap: no changes' : '') + '</div>' +
     (rf ? '<div class="rf">RED FLAG: patient reports new or worsening neurological symptoms.</div>' : '') +
     '<h3>Subjective</h3><div class="nar">' + subjectiveNarrative_(s) + (pr.subjectiveAddendum ? '<br><b>Provider addendum:</b> ' + esc_(pr.subjectiveAddendum) : '') + '</div>' +
-    (p.carePrefs ? '<div class="pref"><b>Patient care preferences:</b> ' + esc_(p.carePrefs) + '</div>' : '') +
+    (pr.visitPrefs != null ? '<div class="pref"><b>Care preferences — this visit:</b> ' + esc_(pr.visitPrefs || 'None') + '</div>'
+      : (p.carePrefs ? '<div class="pref"><b>Patient care preferences:</b> ' + esc_(p.carePrefs) + '</div>' : '')) +
     summaryHtml_(summary) +
     '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
     (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
@@ -581,7 +582,8 @@ function buildPacketHtml_(p, ix, forms, om, s, sigId, prefs) {
   const signedAt = Utilities.formatDate(new Date(), CLINIC.tz, "MMM d, yyyy 'at' h:mm a");
   const sigBlock = '<div class="esig">Patient signature: ' + (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:42px;vertical-align:middle">' : '(on file)') +
     ' &nbsp; ' + esc_(p.firstName + ' ' + p.lastName) + ' · signed electronically ' + esc_(signedAt) + ' (CT)</div>';
-  const who = '<div class="pt"><span class="pn">' + esc_(p.firstName + ' ' + (ix.mi ? ix.mi + '. ' : '') + p.lastName) + '</span> &nbsp; DOB ' + esc_(normDob_(p.dob)) + ' &nbsp;·&nbsp; ' + esc_(today_()) + '</div>';
+  const who = '<div class="pt"><span class="pn">' + esc_(p.firstName + ' ' + (ix.mi ? ix.mi + '. ' : '') + p.lastName) + '</span> &nbsp; DOB ' + esc_(normDob_(p.dob)) + ' &nbsp;·&nbsp; ' + esc_(today_()) +
+    (s.lang === 'es' ? ' &nbsp;·&nbsp; <b>Completed in Spanish</b> (patient read and agreed to the Spanish text shown)' : '') + '</div>';
   const page = (tag, title, body, first) => (first ? '' : '<div class="pb"></div>') + header_(tag, today_()) + '<h2>' + esc_(title) + '</h2>' + who + body + sigBlock;
   const agree = (ok, txt) => '<div class="legal">' + (ok ? '☑' : '☐') + ' ' + esc_(txt) + '</div>';
 
@@ -628,7 +630,8 @@ function buildPacketHtml_(p, ix, forms, om, s, sigId, prefs) {
       (o.items || []).map((it, i) => it.a == null ? '' : row_(String(i + 1) + '. ' + it.q, esc_(it.label) + ' (' + esc_(it.a) + ')')).join('') + '</table>';
   }).join('');
 
-  const fh = FORMS.hipaa, fp = FORMS.policies, fc = FORMS.consent, fi = FORMS.insurance;
+  const FX = s.lang === 'es' ? FORMS_ES : FORMS;
+  const fh = FX.hipaa, fp = FX.policies, fc = FX.consent, fi = FX.insurance;
   const i3 = '<div class="legal">' + fh.body.map(esc_).join('<br><br>') + '</div><h3>Communication Authorization</h3>' +
     '<div class="legal">' + (list_(ix.comm) || 'None selected') + '</div>' +
     (ix.authorized ? '<div class="legal"><b>Authorized to receive PHI on my behalf:</b> ' + esc_(ix.authorized) + '</div>' : '') +
@@ -754,6 +757,105 @@ const FORMS = {
       'I assign my insurance benefits directly to Colleyville Chiropractic.',
       'I understand that benefit verification is not a guarantee of payment.',
       'I accept responsibility for any charges not paid by my insurance carrier.'
+    ]
+  }
+};
+
+// ───────────────────────────── FORMULARIOS EN ESPAÑOL ─────────────────────────────
+// Spanish versions of the same forms. Patients who choose Español on the iPad read and sign these,
+// and the signed packet PDF prints the Spanish text they agreed to.
+const FORMS_ES = {
+  hipaa: {
+    title: 'Reconocimiento de Privacidad HIPAA',
+    body: [
+      'Su información de salud está protegida. Colleyville Chiropractic se compromete a proteger la privacidad de su información de salud protegida ("PHI") de acuerdo con la Ley de Portabilidad y Responsabilidad del Seguro Médico de 1996 (HIPAA) y las leyes aplicables del estado de Texas.',
+      'Cómo podemos usar su información. Podemos usar y divulgar su PHI sin su autorización para los siguientes fines: Tratamiento — para proporcionar, coordinar o administrar su atención médica y servicios relacionados (por ejemplo, compartirla con proveedores que lo refieren, centros de imágenes o médicos supervisores). Pago — para obtener el pago de los servicios que brindamos (por ejemplo, facturar a su aseguradora, verificar su cobertura, cobrar pagos). Operaciones de atención médica — para apoyar actividades del negocio (por ejemplo, control de calidad, capacitación del personal, auditorías, servicios legales). Requerido por ley — cuando la divulgación es requerida por leyes federales, estatales o locales (por ejemplo, reportar abuso, actividades de salud pública, órdenes judiciales).',
+      'Otros usos requieren su autorización por escrito. Cualquier uso o divulgación de su PHI que no se describa arriba se hará solo con su autorización por escrito, la cual puede revocar en cualquier momento.',
+      'Sus derechos. Usted tiene derecho a: (1) solicitar restricciones en ciertos usos y divulgaciones; (2) solicitar comunicaciones confidenciales; (3) revisar y obtener copia de su PHI; (4) corregir su PHI; (5) recibir un registro de las divulgaciones; (6) recibir una copia en papel de este aviso; y (7) presentar una queja ante nosotros o ante el Departamento de Salud y Servicios Humanos de los EE. UU. sin represalias.',
+      'Preferencias de comunicación. Al proporcionar su número de teléfono y correo electrónico, usted autoriza a Colleyville Chiropractic a contactarlo sobre citas, tratamiento, facturación y comunicaciones relacionadas con su salud. Puede cancelar esta autorización en cualquier momento.',
+      'Fecha de vigencia. Este aviso está vigente a partir de la fecha indicada abajo y permanece vigente hasta ser reemplazado. El Aviso de Prácticas de Privacidad completo está disponible en la recepción y en nuestro sitio web.'
+    ],
+    ack: 'Reconozco que he recibido y revisado el Aviso de Prácticas de Privacidad de Colleyville Chiropractic. Entiendo mis derechos bajo HIPAA y doy mi consentimiento para el uso y la divulgación de mi información de salud para tratamiento, pago y operaciones de atención médica.'
+  },
+  policies: {
+    title: 'Reconocimiento de Políticas de la Clínica',
+    sections: [
+      { h: 'Citas y horarios', items: [
+        'Llegada. Por favor llegue 10 minutos antes para su primera visita y 5 minutos antes para las visitas de seguimiento. Si llega tarde, es posible que tengamos que reprogramar su cita por respeto al tiempo de otros pacientes.',
+        'Cancelaciones. Requerimos 24 horas de aviso para cancelar o cambiar una cita. Las cancelaciones con menos de 24 horas de aviso pueden tener un cargo del 50%.',
+        'Inasistencias. Las citas perdidas sin aviso tendrán un cargo del 50% por inasistencia. Las inasistencias repetidas pueden resultar en la baja de la clínica.',
+        'Compromiso con el plan de cuidado. Los planes de tratamiento están diseñados para lograr resultados clínicos. La constancia es esencial. Faltar a visitas programadas puede afectar sus resultados y el tiempo de recuperación.'] },
+      { h: 'Pagos y políticas financieras', items: [
+        'Pago al momento del servicio. Los copagos, deducibles, visitas en efectivo y montos a cargo del paciente se pagan al momento del servicio. Aceptamos efectivo, tarjeta de crédito/débito, HSA/FSA y ACH.',
+        'Verificación del seguro. Aunque verificamos sus beneficios como cortesía, usted es el responsable final de conocer su cobertura. La verificación no garantiza el pago de su aseguradora.',
+        'Reclamos negados. Si su seguro niega un reclamo, usted sigue siendo responsable del saldo. Le daremos la documentación para apoyar apelaciones.',
+        'Membresías / programas de cuidado. Las membresías mensuales se cobran automáticamente en la misma fecha cada mes. Las cancelaciones requieren 30 días de aviso por escrito. Consulte su contrato de inscripción para los términos completos.',
+        'Pagos devueltos. Los cheques devueltos o pagos automáticos rechazados pueden tener un cargo de procesamiento de $35.'] },
+      { h: 'Conducta en la clínica', items: [
+        'Teléfonos celulares. Por favor silencie su teléfono en las áreas de tratamiento. Puede contestar llamadas en la sala de espera. No se permite tomar fotos ni grabar video dentro de la clínica sin aprobación del personal.',
+        'Niños. Por seguridad, los niños deben estar supervisados en todo momento. Los cuartos de tratamiento no son apropiados para niños sin supervisión.',
+        'Ambiente de respeto. Nos comprometemos a mantener un ambiente respetuoso e inclusivo para pacientes y personal. El comportamiento abusivo, amenazante o discriminatorio puede resultar en la baja de la clínica.'] },
+      { h: 'Comunicación y expedientes', items: [
+        'Recordatorios de citas. Enviamos recordatorios por mensaje de texto y/o correo electrónico. Pueden aplicar cargos normales por mensajes. Puede cancelarlos en cualquier momento.',
+        'Solicitud de expedientes. Las solicitudes de expedientes se procesan en un plazo de 15 días hábiles. Puede aplicar un cargo razonable de acuerdo con la ley de Texas.',
+        'Reseñas y recomendaciones. Su opinión honesta nos ayuda a mejorar. Si tuvo una gran experiencia, compartirla con amigos, familiares o en línea significa mucho para nuestro equipo.'] },
+      { h: 'Clima y cierres de la clínica', items: [
+        'Mal clima. Si la clínica cierra, le avisaremos por mensaje de texto y/o correo electrónico. Los cierres también se publicarán en nuestro perfil de Google y en nuestro sitio web.'] }
+    ],
+    ack: 'Reconozco que he leído, entiendo y acepto las políticas de Colleyville Chiropractic. Entiendo que estas políticas existen para brindar atención de calidad a todos los pacientes y que no cumplirlas puede afectar mi atención o resultar en mi baja de la clínica.'
+  },
+  consent: {
+    title: 'Consentimiento Informado para Atención Quiropráctica',
+    sections: [
+      { h: 'Naturaleza de la atención quiropráctica', items: [
+        'La atención quiropráctica en Colleyville Chiropractic puede incluir, entre otros:',
+        '• Manipulación / ajustes de la columna — movimiento manual o con instrumento de las articulaciones para restaurar el movimiento y reducir el dolor',
+        '• Terapias de tejidos blandos — incluyendo movilización de tejidos blandos con instrumento, liberación miofascial y estiramientos',
+        '• Ejercicios terapéuticos — rehabilitación correctiva y tratamiento basado en movimiento',
+        '• Modalidades — incluyendo estimulación eléctrica, ultrasonido, terapias de calor y crioterapia',
+        '• Terapia de ondas de choque (ESWT) — terapia de ondas de presión enfocadas o radiales para condiciones de tejidos blandos',
+        '• Bienestar de nervios periféricos (NeuroPath) — protocolos sensoriales y de rehabilitación para la salud de los nervios periféricos',
+        '• Asesoría de estilo de vida — recomendaciones de nutrición, ergonomía, postura y cuidado en casa'] },
+      { h: 'Beneficios esperados', items: [
+        'La atención quiropráctica tiene como objetivo reducir el dolor, restaurar la función y mejorar la salud musculoesquelética en general. Los beneficios comunes que reportan los pacientes incluyen: menos dolor y rigidez; mejor rango de movimiento y función de las articulaciones; mejor postura y mecánica del cuerpo; menos tensión muscular y dolores de cabeza; mejor rendimiento deportivo y recuperación; y mejor calidad de vida y tolerancia a las actividades diarias.',
+        'No se puede garantizar ningún resultado específico. La respuesta a la atención varía según la condición, la gravedad, el tiempo que lleva el problema, la edad, el estilo de vida y el cumplimiento del plan de tratamiento recomendado.'] },
+      { h: 'Alternativas a la atención quiropráctica', items: [
+        'Usted tiene derecho a considerar alternativas a la atención quiropráctica, incluyendo entre otras: manejo médico (medicamentos, inyecciones, cirugía); fisioterapia; acupuntura o masaje terapéutico; ejercicio en casa y autocuidado; observar y esperar (sin tratamiento).',
+        'Los riesgos y beneficios de cada alternativa deben hablarse con el proveedor correspondiente. Usted no está obligado a recibir atención quiropráctica y puede retirar su consentimiento en cualquier momento.'] },
+      { h: 'Riesgos importantes', items: [
+        'Como con cualquier procedimiento de salud, la atención quiropráctica tiene ciertos riesgos. Aunque las complicaciones graves son raras, usted debe conocer lo siguiente:',
+        'Comunes (generalmente leves y de corta duración): dolor, rigidez, cansancio o dolor de cabeza leve temporal después del tratamiento, que generalmente se quita en 24–48 horas.',
+        'Poco comunes: fractura de costilla u otra fractura menor en pacientes con huesos débiles (por ejemplo, osteoporosis); empeoramiento de una hernia de disco existente; distensión muscular; moretones.',
+        'Raros: lesión de un nervio, lesión de disco que requiera más tratamiento.',
+        'Muy raros: lesión de la arteria vertebrobasilar o derrame cerebral asociado con la manipulación de la parte alta del cuello (cervical). La investigación actual estima que estos eventos ocurren aproximadamente entre 1 de cada 400,000 y 1 de cada varios millones de manipulaciones cervicales. Los pacientes con ciertos factores de riesgo vascular pueden tener un mayor riesgo y serán evaluados para ello.',
+        'Su proveedor hará un examen y evaluación completos para identificar cualquier contraindicación o señal de alarma antes de iniciar la atención. Si se identifican factores de riesgo, se puede recomendar tomar imágenes o coordinar la atención con otro proveedor antes de iniciar el tratamiento.'] }
+    ],
+    acks: [
+      'He leído y entiendo la naturaleza de la atención quiropráctica descrita arriba.',
+      'Entiendo los beneficios esperados y los riesgos importantes de la atención quiropráctica, incluyendo los riesgos raros pero graves asociados con la manipulación cervical (del cuello).',
+      'Entiendo que no se garantiza ningún resultado específico y que la respuesta a la atención varía en cada persona.',
+      'Se me informó sobre alternativas razonables a la atención quiropráctica.',
+      'He tenido la oportunidad de hacer preguntas y mis preguntas fueron contestadas a mi satisfacción.',
+      'Entiendo que puedo retirar mi consentimiento y suspender la atención en cualquier momento.',
+      'He informado todo mi historial médico, medicamentos y condiciones relevantes a mi mejor saber.'
+    ],
+    consent: 'Habiendo sido informado(a) por completo, doy mi consentimiento voluntario para recibir examen y tratamiento quiropráctico por parte de los doctores y el personal de Colleyville Chiropractic | CVC Spine. Autorizo el uso de cualquier tratamiento, modalidad o procedimiento que se considere clínicamente apropiado durante mi atención.'
+  },
+  insurance: {
+    title: 'Autorización de Seguro y Asignación de Beneficios',
+    body: [
+      'Autorización para divulgar información. Autorizo a Colleyville Chiropractic | CVC Spine ("la Clínica") a divulgar cualquier información médica, de facturación o de tratamiento necesaria para procesar reclamos de seguro, verificar beneficios, obtener autorizaciones previas o apelar reclamos negados con mi(s) aseguradora(s), Medicare, Medicaid o cualquier otro pagador.',
+      'Asignación de beneficios. Por la presente asigno a la Clínica todos los derechos, títulos e intereses de los beneficios médicos que mi(s) aseguradora(s) deban pagarme por los servicios prestados. Autorizo e instruyo a mi(s) aseguradora(s) a pagar directamente a la Clínica por los servicios prestados, en una cantidad que no exceda los cargos regulares de esos servicios.',
+      'Autorización para firmar reclamos. Autorizo a la Clínica a firmar en mi nombre cualquier documento necesario para presentar reclamos, apelar negaciones o gestionar de otra forma el pago de mi(s) aseguradora(s).',
+      'La verificación de beneficios no es una garantía. Entiendo que la verificación de beneficios que hace la Clínica es un estimado de cortesía basado en la información de mi aseguradora. No es una garantía de pago. El pago real se determina cuando mi aseguradora procesa y resuelve el reclamo.',
+      'Responsabilidad del paciente. Entiendo y acepto que soy el responsable final de todos los cargos por los servicios prestados, incluyendo deducibles, copagos, coaseguro y cualquier monto a cargo del paciente; servicios que se determinen como no cubiertos, no médicamente necesarios o negados por mi aseguradora; servicios prestados después de agotar mis beneficios; y servicios prestados si mi cobertura venció, fue cancelada o no está vigente.',
+      'Validez de copias. Una fotocopia, escaneo o versión electrónica de esta autorización será tan válida y efectiva como el original.'
+    ],
+    acks: [
+      'Autorizo la divulgación de mi información de salud para la facturación y el procesamiento de reclamos.',
+      'Asigno mis beneficios de seguro directamente a Colleyville Chiropractic.',
+      'Entiendo que la verificación de beneficios no es una garantía de pago.',
+      'Acepto la responsabilidad de cualquier cargo que mi aseguradora no pague.'
     ]
   }
 };

@@ -388,6 +388,7 @@ const ES={
 "You're all checked in. Have a seat and we'll be right with you.":'Ya está registrado. Tome asiento y enseguida lo atendemos.','Your check-in PIN':'Su PIN de registro',
 "Snap a photo! You'll use it to check in next time.":'¡Tómele una foto! Lo usará para registrarse la próxima vez.','⚠ Please let the front desk know about your symptoms right away.':'⚠ Por favor avise a la recepción sobre sus síntomas de inmediato.',
 'Ready for the next patient in':'Siguiente paciente en',
+"Progress check: this helps us measure how much you're improving.":'Revisión de progreso: nos ayuda a medir cuánto está mejorando.',
 // ── Errors ──
 'Please enter your first and last name.':'Por favor ingrese su nombre y apellido.','Please choose your full date of birth.':'Por favor elija su fecha de nacimiento completa.','Please choose at least one service.':'Por favor elija al menos un servicio.',
 'Please answer the neck and back questions.':'Por favor conteste las preguntas del cuello y la espalda.','Please tap how you feel compared to last visit.':'Por favor indique cómo se siente comparado con su última visita.',
@@ -602,6 +603,15 @@ function keyPress(target,key){
 }
 
 // ── FLOW ──
+// Outcome measures: new patients always; established patients when due —
+// never done in this system, 28+ days since the last one (BCBS 4-week re-exam), or every 3rd shockwave visit.
+function omDue(){
+  if(S.mode==='new')return true;
+  const o=S.found&&S.found.om;if(!o)return true;
+  if(o.daysSince>=28)return true;
+  if(has('sw')&&o.visitsSince>=3)return true;
+  return false;
+}
 function needsPrefs(){return has('chiro')&&(S.mode==='new'||!S.prefsOnFile);}
 function omList(){
   const n=S.sub.regions.map(r=>r.name),l=[];
@@ -629,7 +639,9 @@ function flow(){
   }else{
     if(needsPrefs())f.push('prefs');
     if(S.last&&(clinical()||has('mt')))f.push('returning');
-    if(!S.isOneTap){if(clinical())f.push('complaint');if(has('mt'))f.push('massage');}
+    if(!S.isOneTap&&clinical())f.push('complaint');
+    if(clinical()&&omDue())omList().forEach(k=>f.push('om_'+k));
+    if(!S.isOneTap&&has('mt'))f.push('massage');
     if(has('wl'))f.push('wl');
     f.push('safety','sign','done');
   }
@@ -754,7 +766,7 @@ complaint:{html:()=>{
       ${SIDED.includes(r.name)?`<span class="sides">${['Left','Right','Both'].map(sd=>`<span class="chip${r.side===sd?' on':''}" data-rside="${sd}" data-idx="${i}">${sd}</span>`).join('')}</span>`:''}</div>
       <div class="pain">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${r.pain===n?'on':''}${n>=7?' hi':''}" data-rpain="${n}" data-idx="${i}">${n}</button>`).join('')}</div>
       <div class="painlbl"><span>No pain</span><span>Worst imaginable</span></div></div>`).join('')}</div>`:''}
-  ${!est?`<div class="card"><div class="cl">Over the past week</div><div class="grid3">
+  ${(!est||has('sw'))?`<div class="card"><div class="cl">Over the past week</div><div class="grid3">
     ${sel('sub.vas.worst','At its worst',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}${sel('sub.vas.best','At its best',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}${sel('sub.vas.avg','On average',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}</div></div>`:''}
   ${S.sub.regions.length?`<div class="card"><div class="cl">What does it feel like? <span style="font-weight:400;letter-spacing:0;text-transform:none">(all that apply)</span></div>${chips('sub.symptoms',CHARACTER,true)}</div>`:''}
   ${est?`<div class="card"><div class="cl">Today</div>
@@ -927,7 +939,7 @@ function omHtml(k){
   if(D.type==='lefs')body=D.items.map((q,i)=>`<div class="card omq"><div class="n">${i+1}. ${esc(q)}</div>
     ${chips('om.'+k+'.'+i,LEFS_OPTS.map(([v,l])=>[String(v),l]),false,'scale5')}</div>`).join('');
   const answered=A.filter(x=>x!=null&&x!=='').length;
-  return `<h1>${esc(D.name)}</h1><p class="lead">${esc(D.intro)} <b style="color:var(--olive-dk)">${answered}/${total} answered</b></p>${body}`;
+  return `<h1>${esc(D.name)}</h1>${S.mode==='est'?'<div class="card soft" style="font-weight:600;color:var(--olive-dk)">Progress check: this helps us measure how much you\'re improving.</div>':''}<p class="lead">${esc(D.intro)} <b style="color:var(--olive-dk)">${answered}/${total} answered</b></p>${body}`;
 }
 function scoreOM(k){
   const D=OM[k],A=S.om[k];const items=[];
@@ -1020,17 +1032,17 @@ function somethingDifferent(){S.isOneTap=false;const L=S.last;
 
 async function submit(){
   const isNew=S.mode==='new';
-  const outcomes={};if(isNew&&clinical())omList().forEach(k=>outcomes[k]=scoreOM(k));
+  const outcomes={};flow().filter(x=>x.indexOf('om_')===0).forEach(x=>{const k=x.slice(3);outcomes[k]=scoreOM(k);});
   const sub=JSON.parse(JSON.stringify(S.sub));sub.isOneTap=S.isOneTap;sub.sigTime=new Date().toLocaleString();
   if(isNew){sub.overall='First Visit';sub.redFlags=Object.values(S.ix.redFlagScreen).some(v=>v==='Yes')?'Yes':'No';}
-  else delete sub.vas;
+  else if(!has('sw')||!sub.vas||[sub.vas.worst,sub.vas.best,sub.vas.avg].every(x=>x===''))delete sub.vas;
   if(!has('mt'))delete sub.massage;
   if(!clinical()){sub.regions=sub.regions||[];}
   const payload={
     patient:{patientId:S.patient.patientId,firstName:S.patient.firstName.trim(),lastName:S.patient.lastName.trim(),dob:S.patient.dob},
     newPin:S.newPin||null,isNewPatient:isNew,lang:LANG,services:S.services,subjective:sub,
     prefs:needsPrefs()||(has('chiro')&&S.prefsDirty)?S.prefs:null,
-    intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:isNew?outcomes:null,forms:isNew?S.forms:null,
+    intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:Object.keys(outcomes).length?outcomes:null,forms:isNew?S.forms:null,
     signature:document.getElementById('sig').toDataURL('image/png')
   };
   await api('checkin',payload);

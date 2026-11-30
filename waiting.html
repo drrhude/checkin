@@ -470,10 +470,10 @@ function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable p
 
 // ════════════════════ SECTIONS ════════════════════
 const TYPES={
-  'Daily Visit':['palp','adjust','ext','mods','assess','response'],
+  'Daily Visit':['palp','adjust','ext','mods','assess','dx','response'],
   'New Exam':['vitals','posture','rom','ortho','neuro','outcomes','palp','dx','examPlan','adjust','ext','mods'],
   'Re-Exam':['outcomes','vitals','posture','rom','ortho','neuro','palp','dx','assess','examPlan','adjust','ext','mods'],
-  'Shockwave':['swCheck','swFind','swDose','swPost','adjunct','assess','response'],
+  'Shockwave':['outcomes','swCheck','swFind','swDose','swPost','adjunct','assess','dx','response'],
   'Massage':['ms']
 };
 const okey=n=>n.replace(/[.']/g,'');
@@ -648,6 +648,7 @@ function renderChart(){
       ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}</div>
   </div>
   <div class="card"><div class="clabel">Note type</div><div class="vt">${Object.keys(TYPES).map(t=>`<button class="${D.visitType===t?'on':''}" onclick="setVT('${t}')">${t}</button>`).join('')}</div></div>
+  ${v.outcomes&&!TYPES[D.visitType].includes('outcomes')?SEC.outcomes():''}
   ${TYPES[D.visitType].map(k=>SEC[k]()).join('')}
   ${card('Provider notes',area('providerNotes','Optional'))}`;
   updateCPT();
@@ -684,7 +685,7 @@ function summarize(v,D){
   if(used('neuro')){const g=(base,list)=>list.map(r=>{const o=(D[base]||{})[r]||{};return (o.L||o.R)?`${r} L ${o.L||'—'} / R ${o.R||'—'}`:'';}).filter(Boolean).join('; ');
     const pth=O.path.map(r=>{const o=D.path[okey(r)]||{};const f=x=>x==='+'?'POS':x?'neg':'—';return (o.L||o.R)?`${r} L ${f(o.L)} / R ${f(o.R)}`:'';}).filter(Boolean).join('; ');
     add('Neurological',[['Reflexes (DTR)',g('dtr',O.dtr)],['Pathological reflexes',pth],['Sensory (dermatomes)',g('derm',O.derm)],['Motor (myotomes)',g('myo',O.myo)]]);}
-  if(used('outcomes')&&v.outcomes){const bl=v.baseline&&v.baseline.dos!==v.dos?v.baseline.outcomes:null;
+  if(v.outcomes&&Object.keys(v.outcomes).length){const bl=v.baseline&&v.baseline.dos!==v.dos?v.baseline.outcomes:null;
     add('Outcome Measures',Object.keys(v.outcomes).map(k=>[v.outcomes[k].name,v.outcomes[k].display+(bl&&bl[k]?' (baseline '+bl[k].display+')':'')]));}
   if(used('palp')){const byF={};Object.entries(D.palp).forEach(([m,o])=>{if(!o||!(o.L||o.R))return;const f=(o.f||[]).length?o.f:['—'];f.forEach(k=>{(byF[k]=byF[k]||[]).push(m+' ('+lrTxt(o)+')');});});
     add('Objective — Palpation',Object.entries(byF).map(([k,a])=>[FN[k]||'Findings',a.join(', ')]).concat([['Prone leg length',D.legLength]]));}
@@ -719,13 +720,34 @@ function summarize(v,D){
   return out;
 }
 
+function glance(v,D){
+  const s=v.subjective||{},regs=regsOf(s);
+  const tx=[];
+  const rg=Object.keys(O.spine).filter(r=>O.spine[r].some(x=>D.adj.segs[x]));
+  if(rg.length)tx.push('CMT: '+rg.map(r=>r+((D.adj.tech||{})[r]?' ('+D.adj.tech[r]+')':'')).join(', '));
+  const ex=Object.entries(D.ext||{}).filter(([j,o])=>o&&(o.L||o.R)).map(([j,o])=>j+' '+lrTxt(o));if(ex.length)tx.push('Extremity: '+ex.join(', '));
+  const MN={traction:'Traction',us:'Ultrasound',tex:'Ther-ex',hc:'Heat/Cold',ir:'IR',estim:'E-stim',mfr:'Manual therapy/MFR',laser:'Laser',recovery:'Recovery',swm:'Shockwave'};
+  const md=Object.keys(MN).filter(k=>D.mods[k]&&D.mods[k].on).map(k=>MN[k]);if(md.length)tx.push('Modalities: '+md.join(', '));
+  if(D.visitType==='Shockwave'){const d=D.sw.dose.filter(x=>x&&x.area).map(x=>x.area+(x.side?' '+x.side:'')+(x.bar?' @ '+x.bar+' bar':'')+(x.pulses?' × '+x.pulses:''));if(d.length)tx.push('Shockwave: '+d.join('; '));}
+  if(D.visitType==='Massage'){const a=Object.entries(D.ms.areas).filter(([k,o])=>o&&(o.L||o.R)).map(([k])=>k);tx.push('Massage: '+[a.join(', '),D.ms.duration&&D.ms.duration+' min',D.ms.pressure].filter(Boolean).join(' · '));}
+  const om=v.outcomes?Object.keys(v.outcomes).map(k=>{const o=v.outcomes[k],b=v.baseline&&v.baseline.dos!==v.dos&&v.baseline.outcomes[k];return o.short+' '+o.display.split(' · ').slice(0,2).join(' ')+(b&&o.score!=null&&b.score!=null?' (Δ '+(o.score-b.score>0?'+':'')+(Math.round((o.score-b.score)*10)/10)+' vs '+v.baseline.dos+')':'');}).join('; '):'';
+  return [
+    ['Visit',(()=>{const sv=(s.services||[]).map(k=>SVC[k]||k).join(' + ');return sv&&sv!==D.visitType?D.visitType+' · '+sv:D.visitType;})()],
+    ['Complaints',regs.map(r=>r.name+(r.side?' ('+r.side+')':'')+(r.pain!==''&&r.pain!=null?' '+r.pain+'/10':'')).join('; ')],
+    ['Outcome measures',om],
+    ['Diagnoses',D.dxList.map(x=>x.code+(x.desc?' '+x.desc:'')).join('; ')],
+    ['Treatment',tx.join(' | ')],
+    ['Billing (suggested)',cptFor(D)],
+    ['Plan',[D.frequency&&D.frequency+(D.duration?' for '+D.duration:''),D.reexamAt&&'re-exam at visit #'+D.reexamAt,D.returnIn&&'return '+D.returnIn,D.ms.next&&D.visitType==='Massage'&&'next session '+D.ms.next].filter(Boolean).join(' · ')]
+  ];
+}
 async function signNote(){
   if(signing)return;const v=curV(),D=D_();if(!v)return;
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
   if(['New Exam','Re-Exam'].includes(D.visitType)&&!D.dxList.length&&!confirm('No diagnosis confirmed. Sign anyway?'))return;
   if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
-  const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);
+  const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
     const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null});
     toast(`✓ Signed. <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);

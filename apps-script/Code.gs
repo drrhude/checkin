@@ -216,10 +216,17 @@ function regions_(s) {
 
 // ───────────────────────────── KIOSK ACTIONS ─────────────────────────────
 function patientSummary_(p) {
-  const last = visitsFor_(p.patientId)[0];
+  const all = visitsFor_(p.patientId);               // newest first
+  const last = all[0];
   const s = last ? parse_(last.subjectiveJson, {}) : null;
+  const omIdx = all.findIndex(v => v.outcomesJson);
+  const om = omIdx === -1 ? null : {
+    dos: normDob_(all[omIdx].dos),
+    visitsSince: omIdx,
+    daysSince: Math.floor((new Date(today_()) - new Date(normDob_(all[omIdx].dos))) / 86400000)
+  };
   return {
-    found: true,
+    found: true, om: om,
     patientId: p.patientId,
     firstName: p.firstName,
     hasPin: !!pinOf_(p.pin),
@@ -565,15 +572,54 @@ function buildNoteHtml_(v, p, s, pr, summary, signer, signedAt) {
     ' &nbsp;·&nbsp; Services: ' + esc_((s.services || []).map(k => SVC_NAMES[k] || k).join(', ')) +
     (s.pain ? ' &nbsp;·&nbsp; Max pain <b>' + esc_(s.pain) + '/10</b>' : '') + (s.isOneTap ? ' &nbsp;·&nbsp; One-tap: no changes' : '') + '</div>' +
     (rf ? '<div class="rf">RED FLAG: patient reports new or worsening neurological symptoms.</div>' : '') +
+    glanceHtml_(pr.glance) +
     '<h3>Subjective</h3><div class="nar">' + subjectiveNarrative_(s) + (pr.subjectiveAddendum ? '<br><b>Provider addendum:</b> ' + esc_(pr.subjectiveAddendum) : '') + '</div>' +
     (pr.visitPrefs != null ? '<div class="pref"><b>Care preferences — this visit:</b> ' + esc_(pr.visitPrefs || 'None') + '</div>'
       : (p.carePrefs ? '<div class="pref"><b>Patient care preferences:</b> ' + esc_(p.carePrefs) + '</div>' : '')) +
+    historyHtml_(parse_(p.intakeJson, null), v.newPatient === 'Yes', s) +
     summaryHtml_(summary) +
     '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
     (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
     (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:46px;margin-top:4px">' : '') +
     '<div class="esig">Electronically signed by <b>' + esc_(signer.name) + '</b>' + (signer.license ? ' (' + esc_(signer.license) + ')' : '') +
     ' on ' + esc_(signedAt) + ' (CT).</div></body></html>';
+}
+
+/** At-a-glance box at the top of every note: [['Complaints','…'], ['Diagnoses','…'], …] from waiting.html. */
+function glanceHtml_(g) {
+  const rows = (g || []).filter(r => r && r[1]).slice(0, 12);
+  if (!rows.length) return '';
+  return '<div style="border:1.5px solid #6b6e4f;border-radius:6px;padding:8px 12px;margin:10px 0 4px;background:#fbfbf8">' +
+    '<div class="tag" style="color:#6b6e4f;margin-bottom:4px">Visit Summary</div><table class="d">' +
+    rows.map(r => row_(String(r[0]), esc_(r[1]))).join('') + '</table></div>';
+}
+
+/** Intake / history in the visit note. Full on the new-patient visit, condensed (meds, history, allergies) afterward. */
+function historyHtml_(ix, full, s) {
+  if (!ix) return '';
+  const cc = ix.cc || {};
+  const rf = Object.keys(ix.redFlagScreen || {}).filter(k => ix.redFlagScreen[k] === 'Yes');
+  const hx = [(ix.medHx || []).filter(x => x !== 'None').join(', '), ix.medOther].filter(Boolean).join(', ');
+  let rows = '';
+  if (full) {
+    rows += row_('Chief complaint', esc_(cc.describe)) +
+      row_('Onset / mechanism / course', esc_([cc.onset, cc.mechanism, cc.trend].filter(Boolean).join(' · '))) +
+      row_('Better with', list_(cc.better)) + row_('Worse with', list_(cc.worse)) +
+      row_('Functional impact', esc_(cc.impact));
+  }
+  rows += row_('Past medical history', esc_(hx || 'None reported')) +
+    row_('Surgeries', esc_(ix.surgeries || 'None reported')) +
+    (full ? row_('Prior injuries', esc_(ix.injuries || 'None reported')) : '') +
+    row_('Medications', esc_(ix.meds || 'None reported')) +
+    row_('Allergies', esc_('Drug: ' + (ix.allergiesDrug || 'None') + ' · Food/env: ' + (ix.allergiesEnv || 'None')));
+  if (full) {
+    rows += row_('Red flag screen', rf.length ? '<b style="color:#9e3b2f">POSITIVE: ' + esc_(rf.join('; ')) + '</b>' : 'Negative (all 9 items)') +
+      row_('Family history', esc_((ix.familyHx || []).filter(x => x !== 'None').join(', ') || 'None reported')) +
+      row_('Social / lifestyle', esc_([ix.exercise && 'Exercise ' + ix.exercise, ix.tobacco && 'Tobacco ' + ix.tobacco, ix.alcohol && 'Alcohol ' + ix.alcohol,
+        ix.sleep && 'Sleep ' + ix.sleep + ' h', ix.occupation && 'Occupation ' + ix.occupation, (ix.occDemands || []).length && 'Job demands ' + ix.occDemands.join(', ')].filter(Boolean).join(' · '))) +
+      row_('Patient goals', esc_(ix.careGoals));
+  }
+  return '<h3>' + (full ? 'History (New Patient Intake)' : 'History (from intake, on file)') + '</h3><table class="d">' + rows + '</table>';
 }
 
 // ───────────────────────────── NEW PATIENT PACKET PDF ─────────────────────────────

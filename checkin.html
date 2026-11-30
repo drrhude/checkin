@@ -3,24 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>CVC Spine & Sport — Patient Check-In</title>
+<title>Patient Check-In — Colleyville Chiropractic | CVC Spine</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CVC Check-In">
+<link rel="apple-touch-icon" href="cvc-logo-olive.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<script src="https://apis.google.com/js/api.js" async defer onload="gapiLoaded()"></script>
-<script src="https://accounts.google.com/gsi/client" async defer onload="gisLoaded()"></script>
 <style>
 :root {
-  --sage:#5a8f6e;--sage-dk:#2f5c43;--sage-lt:#b8d8c4;--sage-xl:#eaf4ee;
-  --ink:#182820;--ink-md:#3b4e41;--ink-sm:#677a6e;
-  --cream:#f6faf7;--white:#ffffff;
-  --border:#c8dcd0;--border-lt:#e2ede7;
-  --gold:#c08a32;--gold-lt:#fdf3e3;--gold-dk:#8a6020;
-  --red:#c0392b;--red-lt:#fdf0ee;
-  --blue:#2563a8;--blue-lt:#eaf1fc;
-  --purple:#6a4a8f;--purple-lt:#f0eaf7;
-  --teal:#2a8a8e;--teal-lt:#e5f4f5;
+  /* CVC brand — olive/sage/bone, brass accent */
+  --sage:#6b6e4f;--sage-dk:#55583f;--sage-lt:#dce0d2;--sage-xl:#eef0e8;
+  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#7c7e72;
+  --cream:#f7f8f4;--white:#ffffff;
+  --border:#d6d9cb;--border-lt:#e8eae0;
+  --gold:#b08d57;--gold-lt:#f5eddf;--gold-dk:#8a6c3e;
+  --red:#9e3b2f;--red-lt:#f6e3df;
+  --blue:#3e4032;--blue-lt:#eef0e8;
+  --purple:#3e4032;--purple-lt:#e6e8de;
+  --teal:#7d8466;--teal-lt:#eef0e8;
   --radius:13px;--radius-sm:8px;
-  --shadow:0 2px 10px rgba(0,0,0,.06);
-  --shadow-md:0 6px 24px rgba(0,0,0,.1);
+  --shadow:0 2px 10px rgba(28,29,25,.05);
+  --shadow-md:0 6px 24px rgba(28,29,25,.09);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html{font-size:16px;}
@@ -46,9 +48,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);l
 .svc-pills{display:flex;gap:5px;flex-wrap:wrap;}
 .svc-pill{font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:100px;letter-spacing:.04em;}
 .svc-pill.chiro{background:var(--sage-xl);color:var(--sage-dk);border:1px solid var(--sage-lt);}
-.svc-pill.sw{background:var(--gold-lt);color:var(--gold-dk);border:1px solid #e8c97a;}
-.svc-pill.wl{background:var(--teal-lt);color:var(--teal);border:1px solid #a8d4d6;}
-.svc-pill.np{background:var(--purple-lt);color:var(--purple);border:1px solid #d0bae0;}
+.svc-pill.sw{background:var(--gold-lt);color:var(--gold-dk);border:1px solid #e2cfa8;}
+.svc-pill.wl{background:var(--teal-lt);color:var(--teal);border:1px solid #d6d9cb;}
+.svc-pill.np{background:var(--purple-lt);color:var(--purple);border:1px solid #cfd2c2;}
 
 /* PROGRESS */
 .progress-strip{background:var(--white);border-bottom:1px solid var(--border-lt);padding:10px 20px 12px;}
@@ -73,10 +75,10 @@ h2{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--ink);margin
 /* CARDS */
 .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:13px;box-shadow:var(--shadow);}
 .card.sage{background:var(--sage-xl);border-color:var(--sage-lt);}
-.card.gold{background:var(--gold-lt);border-color:#e8c97a;}
-.card.red{background:var(--red-lt);border-color:#e8b4ad;}
-.card.blue{background:var(--blue-lt);border-color:#b5cef0;}
-.card.teal{background:var(--teal-lt);border-color:#a8d4d6;}
+.card.gold{background:var(--gold-lt);border-color:#e2cfa8;}
+.card.red{background:var(--red-lt);border-color:#e2b8b0;}
+.card.blue{background:var(--blue-lt);border-color:#d6d9cb;}
+.card.teal{background:var(--teal-lt);border-color:#d6d9cb;}
 .clabel{font-size:.64rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage-dk);margin-bottom:13px;display:flex;align-items:center;gap:8px;}
 .clabel::after{content:'';flex:1;height:1px;background:var(--border-lt);}
 .clabel.red{color:var(--red);}
@@ -94,8 +96,8 @@ input[type=text],input[type=number],input[type=date],input[type=password],textar
   font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);
   outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;
 }
-input:focus,textarea:focus,select:focus{border-color:var(--sage);background:var(--white);box-shadow:0 0 0 3px rgba(90,143,110,.14);}
-input::placeholder,textarea::placeholder{color:#b0c4b8;}
+input:focus,textarea:focus,select:focus{border-color:var(--sage);background:var(--white);box-shadow:0 0 0 3px rgba(107,110,79,.14);}
+input::placeholder,textarea::placeholder{color:#b3b6a6;}
 textarea{resize:vertical;min-height:70px;}
 .char-ct{font-size:.74rem;color:var(--ink-sm);text-align:right;margin-top:3px;}
 .field-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
@@ -153,7 +155,7 @@ input[type=range]{
   background:linear-gradient(to right,var(--sage-dk) 0%,var(--sage-dk) var(--pct,0%),var(--sage-lt) var(--pct,0%));
   height:6px;border-radius:3px;border:none;padding:0;outline:none;cursor:pointer;
 }
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--sage-dk);box-shadow:0 2px 8px rgba(47,92,67,.35);cursor:pointer;border:3px solid white;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--sage-dk);box-shadow:0 2px 8px rgba(85,88,63,.35);cursor:pointer;border:3px solid white;}
 .pain-val{background:var(--sage-dk);color:white;border-radius:9px;min-width:42px;height:38px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;flex-shrink:0;transition:background .2s;}
 .pain-val.hi{background:var(--red);}
 .pq{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;}
@@ -162,28 +164,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:.93rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;}
-.btn-green{background:var(--sage-dk);color:white;box-shadow:0 3px 14px rgba(47,92,67,.28);}
-.btn-green:hover{background:#1f4530;transform:translateY(-1px);}
+.btn-green{background:var(--sage-dk);color:white;box-shadow:0 3px 14px rgba(85,88,63,.28);}
+.btn-green:hover{background:#45482f;transform:translateY(-1px);}
 .btn-ghost{background:var(--white);border:1.5px solid var(--border);color:var(--ink-md);}
 .btn-ghost:hover{border-color:var(--sage);color:var(--sage-dk);}
-.btn-gold{background:var(--gold);color:white;box-shadow:0 3px 14px rgba(192,138,50,.28);}
-.btn-gold:hover{background:#9e7028;transform:translateY(-1px);}
+.btn-gold{background:var(--gold);color:white;box-shadow:0 3px 14px rgba(176,141,87,.28);}
+.btn-gold:hover{background:#8a6c3e;transform:translateY(-1px);}
 .btn-blue{background:var(--blue);color:white;}
-.btn-blue:hover{background:#1a4f8a;transform:translateY(-1px);}
+.btn-blue:hover{background:#2c2e24;transform:translateY(-1px);}
 .btn-full{width:100%;padding:16px;font-size:1rem;border-radius:12px;}
 .btn-row{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap;}
 .btn-lg{padding:16px 30px;font-size:1.05rem;}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
 
 /* ONE-TAP */
-.onetap{background:linear-gradient(135deg,var(--sage-dk),#1e4530);color:white;border-radius:15px;padding:22px 20px;text-align:center;cursor:pointer;border:none;width:100%;font-family:'DM Sans',sans-serif;margin-bottom:12px;box-shadow:0 6px 22px rgba(47,92,67,.3);transition:all .2s;position:relative;overflow:hidden;}
-.onetap:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(47,92,67,.4);}
+.onetap{background:linear-gradient(135deg,var(--sage-dk),#3e4032);color:white;border-radius:15px;padding:22px 20px;text-align:center;cursor:pointer;border:none;width:100%;font-family:'DM Sans',sans-serif;margin-bottom:12px;box-shadow:0 6px 22px rgba(85,88,63,.3);transition:all .2s;position:relative;overflow:hidden;}
+.onetap:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(85,88,63,.4);}
 .onetap .ot-icon{font-size:1.9rem;display:block;margin-bottom:5px;}
 .onetap .ot-title{font-family:'DM Serif Display',serif;font-size:1.35rem;display:block;margin-bottom:3px;}
 .onetap .ot-sub{font-size:.82rem;opacity:.8;display:block;}
 
 /* RED FLAG */
-.rf-alert{background:var(--red-lt);border:2px solid #e8b4ad;border-radius:11px;padding:14px 16px;margin:10px 0;display:none;}
+.rf-alert{background:var(--red-lt);border:2px solid #e2b8b0;border-radius:11px;padding:14px 16px;margin:10px 0;display:none;}
 .rf-alert.show{display:block;}
 .rf-alert strong{color:var(--red);}
 
@@ -197,7 +199,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .sig-wrap{border:2px solid var(--border);border-radius:11px;overflow:hidden;background:var(--white);position:relative;}
 .sig-bar{padding:9px 15px;border-bottom:1px solid var(--border-lt);background:var(--sage-xl);font-size:.74rem;color:var(--ink-sm);font-weight:600;display:flex;justify-content:space-between;align-items:center;}
 .sig-bar button{background:none;border:none;color:var(--sage-dk);font-size:.74rem;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700;}
-.sig-canvas{display:block;width:100%;height:140px;touch-action:none;cursor:crosshair;background:#fafefc;}
+.sig-canvas{display:block;width:100%;height:140px;touch-action:none;cursor:crosshair;background:#fbfbf8;}
 .sig-hint{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);font-size:.84rem;color:#ccc;pointer-events:none;white-space:nowrap;border-bottom:1px dashed #ddd;padding-bottom:3px;}
 
 /* WAIT / SUCCESS */
@@ -208,9 +210,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .wait-sub{color:var(--ink-sm);font-size:.95rem;line-height:1.7;max-width:360px;}
 .wait-pill{margin-top:16px;display:inline-block;background:var(--sage-xl);border:1px solid var(--sage-lt);color:var(--sage-dk);padding:6px 18px;border-radius:100px;font-size:.82rem;font-weight:600;}
 .drive-status{margin-top:14px;font-size:.86rem;padding:8px 18px;border-radius:100px;font-weight:600;}
-.drive-status.uploading{background:#eaf1fc;color:var(--blue);border:1px solid #b5cef0;}
+.drive-status.uploading{background:#eaf1fc;color:var(--blue);border:1px solid #d6d9cb;}
 .drive-status.success{background:var(--sage-xl);color:var(--sage-dk);border:1px solid var(--sage-lt);}
-.drive-status.error{background:var(--red-lt);color:var(--red);border:1px solid #e8b4ad;}
+.drive-status.error{background:var(--red-lt);color:var(--red);border:1px solid #e2b8b0;}
 .countdown{margin-top:22px;font-size:.82rem;color:var(--ink-sm);}
 .countdown strong{color:var(--sage-dk);font-size:1.1rem;}
 .reset-btn{margin-top:18px;background:var(--white);border:1.5px solid var(--border);color:var(--ink-sm);border-radius:var(--radius-sm);padding:11px 22px;font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:600;cursor:pointer;transition:all .2s;}
@@ -239,49 +241,63 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
   .topbar{padding:11px 14px;}
 }
 
-@media screen{#print-tgt{display:none;}}
+
+/* v3 additions */
+.brand-logo{height:44px;width:auto;display:block;}
+.brand-wrap{display:flex;align-items:center;gap:12px;}
+.brand-txt{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--ink-md);line-height:1.1;}
+.brand-txt em{color:var(--gold);font-style:italic;}
+.conn-dot{width:10px;height:10px;border-radius:50%;background:#cfd2c2;display:inline-block;}
+.conn-dot.ok{background:var(--sage);}
+.conn-dot.err,.conn-dot.off{background:var(--red);}
+.cfg-status{font-size:.84rem;margin:4px 0 12px;color:var(--ink-sm);min-height:1.2em;}
+.cfg-status.ok{color:var(--sage-dk);font-weight:600;}
+.cfg-status.err{color:var(--red);font-weight:600;}
+.dob-row{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;}
+.dob-row input{text-align:center;font-size:1.1rem;letter-spacing:.04em;}
+.nf-box{background:var(--gold-lt);border:1px solid #e2cfa8;color:var(--gold-dk);border-radius:10px;padding:12px 14px;font-size:.9rem;line-height:1.55;margin-top:12px;}
+.nf-box.err{background:var(--red-lt);border-color:#e2b8b0;color:var(--red);}
+.wb-title{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--ink);margin-bottom:8px;}
+.who{display:flex;align-items:center;gap:10px;background:var(--sage-xl);border:1px solid var(--sage-lt);border-radius:var(--radius);padding:12px 16px;margin-bottom:13px;font-size:.9rem;color:var(--ink-md);}
+.who strong{font-family:'DM Serif Display',serif;font-size:1.15rem;font-weight:400;color:var(--ink);}
+.onetap-note{display:none;background:var(--sage-xl);border:1px solid var(--sage-lt);border-radius:10px;padding:10px 14px;font-size:.86rem;color:var(--sage-dk);margin-bottom:13px;font-weight:600;}
+.wait-rf{display:none;margin-top:14px;background:var(--red-lt);border:1px solid #e2b8b0;color:var(--red);padding:10px 18px;border-radius:12px;font-weight:700;font-size:.9rem;}
+.watermark{position:fixed;right:-60px;bottom:-40px;width:340px;opacity:.05;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;}
+
 </style>
 </head>
 <body>
 
-<div id="print-tgt"></div>
+<img class="watermark" src="cvc-logo-olive.png" alt="">
 
-<!-- SETTINGS MODAL -->
+<!-- SETTINGS MODAL (staff only) -->
 <div class="modal-overlay" id="settings-modal">
   <div class="modal">
     <button class="close-btn" onclick="closeSettings()">✕</button>
-    <h2>⚙ Clinic Settings</h2>
-    <p style="font-size:.84rem;color:var(--ink-sm);margin-bottom:18px;">These settings save to this iPad only.</p>
-    <div class="fg"><label class="fl">Clinic Name</label><input type="text" id="cfg-clinic" placeholder="Colleyville Chiropractic | CVC Spine & Sport"></div>
-    <div class="fg"><label class="fl">Clinic Address</label><input type="text" id="cfg-address" placeholder="1001 Glade Rd, Suite 120, Colleyville, TX 76034"></div>
-    <div class="fg"><label class="fl">Phone</label><input type="text" id="cfg-phone" placeholder="(817) 420-7696"></div>
-    <div class="divider"></div>
-    <h2 style="font-size:1.1rem;margin-bottom:12px;">🔗 Google Drive & Sheets</h2>
-    <p style="font-size:.82rem;color:var(--ink-sm);margin-bottom:12px;line-height:1.6;">Auto-upload PDFs to Drive, sync patient history via Sheets.</p>
-    <div class="fg"><label class="fl">Google OAuth Client ID</label><input type="text" id="cfg-goog-id" placeholder="xxxx.apps.googleusercontent.com"></div>
-    <div class="fg"><label class="fl">Drive Folder ID <span style="font-weight:400;color:var(--ink-sm)">(where PDFs land)</span></label><input type="text" id="cfg-folder-id" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs"></div>
-    <div class="fg"><label class="fl">Google Sheet ID <span style="font-weight:400;color:var(--ink-sm)">(patient history lookup)</span></label><input type="text" id="cfg-sheet-id" placeholder="Sheet ID from URL"></div>
-    <div id="drive-auth-status" style="margin-bottom:14px;"></div>
-    <button class="btn btn-blue" id="drive-connect-btn" onclick="initDriveAuth()" style="margin-bottom:14px;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      Connect Google Drive
-    </button>
-    <div class="divider"></div>
-    <button class="btn btn-green btn-full" onclick="saveSettings()">Save Settings</button>
+    <h2>⚙ Check-In Setup</h2>
+    <p style="font-size:.84rem;color:var(--ink-sm);margin-bottom:16px;line-height:1.6;">Staff only. Paste the Apps Script web-app URL and the <strong>kiosk key</strong> from the setup log. Patient info is never saved on this iPad.</p>
+    <div class="fg"><label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="fg"><label class="fl">Kiosk key</label><input type="password" id="cfg-key" placeholder="k-…" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="cfg-status" id="cfg-status"></div>
+    <button class="btn btn-green btn-full" onclick="saveSettings()">Test &amp; Save</button>
   </div>
 </div>
 
 <!-- APP -->
 <div class="app">
   <div class="topbar">
-    <div>
-      <div class="brand" id="brand-name">CVC Spine &amp; Sport <em>Check-In</em></div>
-      <div class="brand-sub">Patient Intake</div>
+    <div class="brand-wrap">
+      <img class="brand-logo" src="cvc-logo-olive.png" alt="Colleyville Chiropractic">
+      <div>
+        <div class="brand-txt">Patient <em>Check-In</em></div>
+        <div class="brand-sub">Colleyville Chiropractic | CVC Spine</div>
+      </div>
     </div>
     <div class="topbar-right">
       <div id="svc-pills-container" class="svc-pills"></div>
-      <div id="drive-indicator" style="display:none;font-size:.74rem;font-weight:600;color:var(--blue);background:var(--blue-lt);padding:4px 10px;border-radius:100px;border:1px solid #b5cef0;">📁 Drive</div>
-      <button class="settings-btn" onclick="openSettings()">⚙</button>
+      <span class="conn-dot" id="conn-dot"></span>
+      <button class="settings-btn" onclick="openSettings()" aria-label="Settings">⚙</button>
     </div>
   </div>
 
@@ -342,34 +358,42 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
     </div>
   </div>
 
-  <!-- ═══ STEP 1: PATIENT LOOKUP ═══ -->
+  <!-- ═══ STEP 1: FIND YOUR RECORD ═══ -->
   <div class="step" id="step-1">
     <div class="inner">
       <h1>Find Your Record</h1>
-      <p class="sec-desc">Type your name below. If you've been here before, we'll load your last visit automatically.</p>
+      <p class="sec-desc">Enter your name and birthday. If you've been here before, we'll pull up your last visit so you can breeze through.</p>
       <div class="card">
-        <div class="clabel">Patient Lookup</div>
-        <div class="fg">
-          <label class="fl" style="font-size:1rem;">Your Full Name</label>
-          <input type="text" id="lookup-name" placeholder="First Last" style="font-size:1.05rem;padding:13px 15px;" oninput="searchPt(this.value)" autocomplete="name">
+        <div class="clabel">Your Info</div>
+        <div class="field-row-2">
+          <div class="fg"><label class="fl">First Name</label><input type="text" id="lk-first" placeholder="First" autocomplete="off" autocorrect="off" style="font-size:1.05rem;"></div>
+          <div class="fg"><label class="fl">Last Name</label><input type="text" id="lk-last" placeholder="Last" autocomplete="off" autocorrect="off" style="font-size:1.05rem;"></div>
         </div>
+        <div class="fg">
+          <label class="fl">Date of Birth</label>
+          <div class="dob-row">
+            <input type="text" id="dob-m" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dobJump(this,'dob-d',2)">
+            <input type="text" id="dob-d" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dobJump(this,'dob-y',2)">
+            <input type="text" id="dob-y" inputmode="numeric" maxlength="4" placeholder="YYYY">
+          </div>
+        </div>
+        <button class="btn btn-green btn-full" id="find-btn" onclick="findMe()">Find Me →</button>
         <div id="lookup-results"></div>
       </div>
-      <div class="card blue" id="returning-card" style="display:none;">
-        <div class="clabel blue">Last Visit</div>
+      <div class="card sage" id="returning-card" style="display:none;">
+        <div class="wb-title" id="welcome-back">Welcome back!</div>
         <div id="last-visit-summary"></div>
         <div style="margin-top:14px;">
           <button class="onetap" id="onetap-btn" onclick="oneTap()">
-            <span class="ot-icon">⚡</span>
-            <span class="ot-title">No Changes Since Last Visit</span>
-            <span class="ot-sub">Everything the same? Tap here — just sign &amp; submit</span>
+            <span class="ot-icon">✓</span>
+            <span class="ot-title">Nothing's Changed</span>
+            <span class="ot-sub">Same as last time? Tap here — just answer 4 quick questions &amp; sign</span>
           </button>
-          <button class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="continueWithUpdates()">Update My Answers Today →</button>
+          <button class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="continueWithUpdates()">Something's Different — Update My Answers →</button>
         </div>
       </div>
-      <div class="btn-row" style="justify-content:space-between;">
+      <div class="btn-row" style="justify-content:flex-start;">
         <button class="btn btn-ghost" onclick="goStep(0)">← Back</button>
-        <button class="btn btn-ghost" onclick="startFresh()">New Patient / Start Fresh →</button>
       </div>
     </div>
   </div>
@@ -380,11 +404,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
       <h1 id="step2-title">How are you feeling?</h1>
       <p class="sec-desc" id="step2-desc">Tap your answers — most patients finish in under 60 seconds.</p>
 
-      <div class="card">
-        <div class="clabel">Visit Info</div>
-        <div class="fg"><label class="fl">Full Name</label><input type="text" id="pt-name" placeholder="First Last" autocomplete="name"></div>
-        <div class="fg"><label class="fl">Today's Date</label><input type="date" id="pt-date"></div>
-      </div>
+      <div class="who">Checking in: <strong class="who-name">—</strong></div>
 
       <!-- ═══ CLINICAL SUBJECTIVE (Chiro, Shockwave, NeuroPath) ═══ -->
       <div id="clinical-subjective">
@@ -566,6 +586,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
     <div class="inner">
       <h1>Almost done!</h1>
       <p class="sec-desc">A few quick safety questions, then sign below.</p>
+      <div class="who">Checking in: <strong class="who-name">—</strong></div>
+      <div class="onetap-note" id="onetap-note">✓ Using your answers from last visit — just confirm the questions below and sign.</div>
 
       <div class="card">
         <div class="clabel">Since Your Last Visit</div>
@@ -640,6 +662,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
       </div>
 
       <div class="card">
+        <div class="clabel">How Do You Like to Be Treated? <span style="font-weight:400;font-size:.85em;letter-spacing:0;text-transform:none;">(optional)</span></div>
+        <p style="font-size:.82rem;color:var(--ink-sm);margin-bottom:10px;">We'll keep this on file for every visit. Update it anytime.</p>
+        <textarea id="pt-prefs" placeholder="e.g., Activator on my neck, manual adjustments everywhere else. No drop table." maxlength="400"></textarea>
+      </div>
+
+      <div class="card">
         <div class="clabel">Patient Attestation &amp; Consent</div>
         <div class="consent-box">
           <strong>Notice of Privacy Practices:</strong> By signing below you acknowledge receipt of this practice's Notice of Privacy Practices and consent to the use and disclosure of your protected health information as described therein.<br><br>
@@ -661,8 +689,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
-        <button class="btn btn-green" style="flex:1;" onclick="submitCheckin()">Submit Check-In →</button>
+        <button class="btn btn-ghost" onclick="backFrom3()">← Back</button>
+        <button class="btn btn-green" style="flex:1;" id="submit-btn" onclick="submitCheckin()">Submit Check-In →</button>
       </div>
     </div>
   </div>
@@ -671,99 +699,110 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
   <div class="wait" id="wait-screen">
     <div class="wait-icon">✓</div>
     <div class="wait-title">Thank you, <span id="wait-name">there</span>!</div>
-    <div class="wait-sub">Your check-in is complete.<br><br>Please hand the iPad to our team — your provider will be right with you.</div>
+    <div class="wait-sub">You're all checked in. Please have a seat — we'll be right with you.</div>
     <div class="wait-pill" id="wait-pill">—</div>
-    <div class="drive-status" id="drive-upload-status" style="display:none;"></div>
-    <div class="countdown" id="countdown-area" style="display:none;">Ready for next patient in <strong id="countdown-num">30</strong>s</div>
+    <div class="wait-rf" id="wait-rf">⚠ Please let the front desk know about your new symptoms right away.</div>
+    <div class="countdown">Ready for the next patient in <strong id="countdown-num">20</strong>s</div>
     <button class="reset-btn" onclick="resetToHome()">Start Next Patient →</button>
   </div>
 
 </div>
 
 <script>
-// ────────────────────────────────────────────────
-// CONFIG & STATE
-// ────────────────────────────────────────────────
-const CFG_KEY='cvc_checkin_cfg_v2';
-const DB_KEY='cvc_checkin_local_v2';
-const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
-const SHEETS_API='https://sheets.googleapis.com/v4/spreadsheets';
-
-// NOTE: new services column added at position 3 (after ptDate)
-const SHEET_HEADERS=['savedAt','patientName','ptDate','services','overall','pain','regions','otherReg','symptoms','funcImpact','rom','adl','wlWeight','wlGoalWeight','wlProgress','wlNutrition','wlExercise','wlWater','wlSleep','wlStruggles','newInjury','injuryTxt','redFlags','medChg','medTxt','newCond','condTxt','goals','interests','ptNotes','driveFileId','driveFileUrl'];
+// ════════════════════════════════════════════════
+// CVC CHECK-IN v3 — kiosk
+// Nothing about patients is stored on this iPad. Every check-in goes straight to the
+// practice's Google Apps Script (covered by the Google Workspace BAA). The iPad only
+// remembers the script URL + kiosk key (⚙ Settings).
+// ════════════════════════════════════════════════
+const CFG_KEY='cvc_checkin_cfg_v3';
 
 const SERVICE_META={
-  chiro:{name:'Chiropractic',color:'#2f5c43',colorLt:'#eaf4ee',icon:'🦴',pillClass:'chiro'},
-  sw:{name:'Shockwave',color:'#c08a32',colorLt:'#fdf3e3',icon:'⚡',pillClass:'sw'},
-  wl:{name:'Weight Loss',color:'#2a8a8e',colorLt:'#e5f4f5',icon:'⚖️',pillClass:'wl'},
-  np:{name:'NeuroPath',color:'#6a4a8f',colorLt:'#f0eaf7',icon:'🧠',pillClass:'np'}
+  chiro:{name:'Chiropractic',icon:'🦴',pillClass:'chiro'},
+  sw:{name:'Shockwave',icon:'⚡',pillClass:'sw'},
+  wl:{name:'Weight Loss',icon:'⚖️',pillClass:'wl'},
+  np:{name:'NeuroPath',icon:'🧠',pillClass:'np'}
 };
 
-let S={
+function blankState(){return{
   services:[],
-  ptName:'',ptLastName:'',ptDate:'',
+  patient:{patientId:'',firstName:'',lastName:'',dob:''},
+  carePrefs:'',isReturning:false,last:null,
   overall:'',pain:0,regions:[],otherReg:'',symptoms:[],funcImpact:'',rom:'',adl:'',
   wlWeight:'',wlGoalWeight:'',wlProgress:'',wlNutrition:'',wlExercise:'',wlWater:'',wlSleep:'',wlStruggles:[],
   newInjury:'',injuryTxt:'',redFlags:'',medChg:'',medTxt:'',newCond:'',condTxt:'',
-  goals:[],interests:[],ptNotes:'',
-  ptSig:null,ptSigTime:'',
-  isOneTap:false,loadedPt:null
-};
+  goals:[],interests:[],ptNotes:'',isOneTap:false
+};}
+let S=blankState();
 let cfg={};
-let driveToken=null,gapiReady=false,gisReady=false,tokenClient=null;
-let SHEET_ID='';
-let _noteHTMLForDrive='';
 
-// Helper: does this visit include any clinical service?
 function hasClinical(){return S.services.some(s=>['chiro','sw','np'].includes(s));}
 function hasOnlyWL(){return S.services.length===1&&S.services[0]==='wl';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 // ────────────────────────────────────────────────
 // INIT
 // ────────────────────────────────────────────────
 window.addEventListener('load',()=>{
+  // One-time cleanup: the old version kept patient history + Google tokens on the iPad. Wipe them.
+  ['cvc_checkin_local_v2','drive_token','drive_token_expiry','drive_client_id','cvc_checkin_cfg_v2'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
   loadCfg();
-  const today=new Date().toISOString().split('T')[0];
-  document.getElementById('pt-date').value=today;
   document.getElementById('consent-ts').textContent=new Date().toLocaleString();
   setupSig();
-  document.getElementById('pt-name').addEventListener('input',function(){S.ptName=this.value;});
+  if(!cfg.url||!cfg.key)setTimeout(openSettings,400);
 });
 
 function loadCfg(){
   try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}
-  if(cfg.clinic)document.getElementById('brand-name').innerHTML=cfg.clinic+' <em style="color:var(--sage);font-style:italic;">Check-In</em>';
-  if(cfg.sheet_id)SHEET_ID=cfg.sheet_id;
-  if(cfg.goog_id&&cfg.folder_id)document.getElementById('drive-indicator').style.display='flex';
+  setConnUI(cfg.url&&cfg.key?'idle':'off');
 }
-
 function openSettings(){
   document.getElementById('settings-modal').classList.add('open');
-  const f=(id,v)=>{if(document.getElementById(id)&&v)document.getElementById(id).value=v;};
-  f('cfg-clinic',cfg.clinic);f('cfg-address',cfg.address);f('cfg-phone',cfg.phone);
-  f('cfg-goog-id',cfg.goog_id);f('cfg-folder-id',cfg.folder_id);f('cfg-sheet-id',cfg.sheet_id);
-  if(driveToken)setDriveConnectedUI();
+  document.getElementById('cfg-url').value=cfg.url||'';
+  document.getElementById('cfg-key').value=cfg.key||'';
+  document.getElementById('cfg-status').textContent='';
 }
 function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
-function saveSettings(){
-  cfg={
-    clinic:document.getElementById('cfg-clinic').value.trim(),
-    address:document.getElementById('cfg-address').value.trim(),
-    phone:document.getElementById('cfg-phone').value.trim(),
-    goog_id:document.getElementById('cfg-goog-id').value.trim(),
-    folder_id:document.getElementById('cfg-folder-id').value.trim(),
-    sheet_id:document.getElementById('cfg-sheet-id').value.trim(),
-  };
-  localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
-  if(cfg.clinic)document.getElementById('brand-name').innerHTML=cfg.clinic+' <em style="color:var(--sage);font-style:italic;">Check-In</em>';
-  if(cfg.sheet_id)SHEET_ID=cfg.sheet_id;
-  if(cfg.goog_id&&cfg.folder_id)document.getElementById('drive-indicator').style.display='flex';
-  closeSettings();
-  alert('Settings saved!');
+async function saveSettings(){
+  const url=document.getElementById('cfg-url').value.trim();
+  const key=document.getElementById('cfg-key').value.trim();
+  const st=document.getElementById('cfg-status');
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){st.className='cfg-status err';st.textContent='That URL should start with https://script.google.com/macros/s/ and end with /exec';return;}
+  st.className='cfg-status';st.textContent='Testing connection…';
+  try{
+    const r=await api('ping',{},{url,key});
+    cfg={url,key};
+    try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(e){}
+    st.className='cfg-status ok';st.textContent='✓ Connected ('+r.role+'). Saved.';
+    setConnUI('ok');
+    setTimeout(closeSettings,900);
+  }catch(e){st.className='cfg-status err';st.textContent='✗ '+e.message;}
+}
+function setConnUI(state){
+  const el=document.getElementById('conn-dot');if(!el)return;
+  el.className='conn-dot '+state;
+  el.title={ok:'Connected',idle:'Configured',off:'Not set up — tap ⚙',err:'Connection problem'}[state]||'';
+}
+
+// All traffic → Apps Script. text/plain avoids a CORS preflight.
+async function api(action,payload,override){
+  const c=override||cfg;
+  if(!c.url||!c.key)throw new Error('Check-in is not set up yet — please let the front desk know.');
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),30000);
+  let res;
+  try{
+    res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:c.key,...payload}),signal:ctrl.signal,redirect:'follow'});
+  }catch(e){setConnUI('err');throw new Error(e.name==='AbortError'?'The connection timed out. Please try again.':'Can\'t reach the server — check the Wi-Fi and try again.');}
+  finally{clearTimeout(t);}
+  let data;
+  try{data=await res.json();}catch(e){setConnUI('err');throw new Error('Unexpected response from server.');}
+  if(!data.ok){throw new Error(data.error||'Something went wrong.');}
+  setConnUI('ok');
+  return data;
 }
 
 // ────────────────────────────────────────────────
-// SERVICE SELECTION (Welcome Page)
+// SERVICE SELECTION
 // ────────────────────────────────────────────────
 function toggleSvc(svc){
   const card=document.getElementById('svc-'+svc);
@@ -772,297 +811,93 @@ function toggleSvc(svc){
   else{S.services.splice(idx,1);card.classList.remove('sel');}
   updateSvcUI();
 }
-
 function updateSvcUI(){
   const n=S.services.length;
   const pill=document.getElementById('svc-count-pill');
-  const txt=document.getElementById('svc-count-text');
-  const btn=document.getElementById('svc-continue-btn');
-
-  if(n===0){
-    pill.classList.remove('show');
-    btn.disabled=true;
-  } else {
-    pill.classList.add('show');
-    txt.textContent=n===1?'1 service selected':`${n} services selected`;
-    btn.disabled=false;
-  }
-  renderSvcPills();
-}
-
-function renderSvcPills(){
-  const container=document.getElementById('svc-pills-container');
-  container.innerHTML=S.services.map(s=>{
-    const m=SERVICE_META[s];
-    return `<span class="svc-pill ${m.pillClass}">${m.icon} ${m.name}</span>`;
-  }).join('');
+  document.getElementById('svc-count-text').textContent=n===1?'1 service selected':`${n} services selected`;
+  pill.classList.toggle('show',n>0);
+  document.getElementById('svc-continue-btn').disabled=n===0;
+  document.getElementById('svc-pills-container').innerHTML=S.services.map(s=>`<span class="svc-pill ${SERVICE_META[s].pillClass}">${SERVICE_META[s].icon} ${SERVICE_META[s].name}</span>`).join('');
 }
 
 // ────────────────────────────────────────────────
-// GOOGLE AUTH (unchanged from v1)
+// FIND RECORD (name + DOB, exact match only)
 // ────────────────────────────────────────────────
-function gapiLoaded(){
-  gapi.load('client',async()=>{
-    await gapi.client.init({apiKey:'',discoveryDocs:['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']});
-    gapiReady=true;
-    tryRestoreDriveToken();
-  });
+function readDob(){
+  const m=document.getElementById('dob-m').value.trim(),d=document.getElementById('dob-d').value.trim(),y=document.getElementById('dob-y').value.trim();
+  const mm=parseInt(m,10),dd=parseInt(d,10),yy=parseInt(y,10);
+  if(!(mm>=1&&mm<=12&&dd>=1&&dd<=31&&yy>=1900&&yy<=new Date().getFullYear()))return '';
+  const dt=new Date(yy,mm-1,dd);
+  if(dt.getMonth()!==mm-1)return '';
+  return `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
 }
-function gisLoaded(){gisReady=true;if(gapiReady)tryRestoreDriveToken();}
-
-function tryRestoreDriveToken(){
-  const saved=localStorage.getItem('drive_token');
-  const expiry=parseInt(localStorage.getItem('drive_token_expiry')||'0');
-  const clientId=localStorage.getItem('drive_client_id')||cfg.goog_id||'';
-  if(!saved||!clientId)return;
-  if(Date.now()<expiry){
-    driveToken=saved;
-    window._driveClientId=clientId;
-    gapi.client.setToken({access_token:driveToken});
-    const remaining=expiry-Date.now();
-    clearTimeout(window._driveRefreshTimer);
-    window._driveRefreshTimer=setTimeout(silentRefreshDrive,remaining);
-    setDriveConnectedUI();
-    sheetsEnsureHeader().catch(e=>console.warn(e));
-  } else if(clientId&&gisReady){
-    window._driveClientId=clientId;
-    silentRefreshDrive();
-  }
+function dobJump(el,next,len){if(el.value.length>=len&&next)document.getElementById(next).focus();}
+function readIdentity(){
+  const first=document.getElementById('lk-first').value.trim();
+  const last=document.getElementById('lk-last').value.trim();
+  const dob=readDob();
+  if(!first||!last){alert('Please enter your first and last name.');return null;}
+  if(!dob){alert('Please enter your date of birth as MM / DD / YYYY.');return null;}
+  return{first,last,dob};
 }
 
-function silentRefreshDrive(){
-  if(!window._driveClientId||!gisReady)return;
-  const silent=google.accounts.oauth2.initTokenClient({
-    client_id:window._driveClientId,
-    scope:DRIVE_SCOPE,
-    callback:(resp)=>{
-      if(resp.error){console.warn('Silent refresh failed:',resp.error);return;}
-      driveToken=resp.access_token;
-      gapi.client.setToken({access_token:driveToken});
-      const expiry=Date.now()+(55*60*1000);
-      localStorage.setItem('drive_token',driveToken);
-      localStorage.setItem('drive_token_expiry',String(expiry));
-      clearTimeout(window._driveRefreshTimer);
-      window._driveRefreshTimer=setTimeout(silentRefreshDrive,55*60*1000);
+async function findMe(){
+  const id=readIdentity();if(!id)return;
+  const btn=document.getElementById('find-btn');const res=document.getElementById('lookup-results');
+  btn.disabled=true;btn.textContent='Looking you up…';res.innerHTML='';
+  document.getElementById('returning-card').style.display='none';
+  try{
+    const r=await api('lookup',{firstName:id.first,lastName:id.last,dob:id.dob});
+    S.patient={patientId:r.found?r.patientId:'',firstName:id.first,lastName:id.last,dob:id.dob};
+    if(r.found){
+      S.isReturning=true;S.last=r.last;S.carePrefs=r.carePrefs||'';
+      showReturning(r);
+    }else{
+      S.isReturning=false;S.last=null;S.carePrefs='';
+      res.innerHTML=`<div class="nf-box"><strong>We didn't find a match.</strong><br>Double-check the spelling and birthday — or if this is your first visit with us, continue below.</div>
+        <button class="btn btn-green btn-full" style="margin-top:12px;" onclick="startNew()">This is my first visit →</button>`;
     }
-  });
-  silent.requestAccessToken({prompt:''});
+  }catch(e){res.innerHTML=`<div class="nf-box err">${esc(e.message)}</div>`;}
+  finally{btn.disabled=false;btn.textContent='Find Me →';}
 }
 
-function setDriveConnectedUI(){
-  const el=document.getElementById('drive-auth-status');
-  if(el)el.innerHTML='<span style="color:var(--sage-dk);font-weight:600;font-size:.84rem;">✓ Google Drive connected</span>';
-  document.getElementById('drive-indicator').style.display='flex';
-  const btn=document.getElementById('drive-connect-btn');
-  if(btn){btn.textContent='✓ Drive Connected';btn.style.background='var(--sage-dk)';btn.disabled=true;}
-}
-
-function initDriveAuth(){
-  const clientId=document.getElementById('cfg-goog-id').value.trim()||cfg.goog_id;
-  if(!clientId){alert('Please enter your Google OAuth Client ID first.');return;}
-  if(!gisReady){
-    const btn=document.getElementById('drive-connect-btn');
-    if(btn){btn.textContent='Loading Google auth...';btn.disabled=true;}
-    let waited=0;
-    const poll=setInterval(()=>{
-      waited+=500;
-      if(gisReady){clearInterval(poll);if(btn){btn.textContent='Connect Google Drive';btn.disabled=false;}initDriveAuth();}
-      else if(waited>=8000){clearInterval(poll);if(btn){btn.textContent='Connect Google Drive';btn.disabled=false;}alert('Google auth timed out. Please reload the page.');}
-    },500);
-    return;
-  }
-  window._driveClientId=clientId;
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:DRIVE_SCOPE,callback:(resp)=>{
-    if(resp.error){alert('Drive auth failed: '+resp.error);return;}
-    driveToken=resp.access_token;
-    gapi.client.setToken({access_token:driveToken});
-    const expiry=Date.now()+(55*60*1000);
-    localStorage.setItem('drive_token',driveToken);
-    localStorage.setItem('drive_token_expiry',String(expiry));
-    localStorage.setItem('drive_client_id',clientId);
-    clearTimeout(window._driveRefreshTimer);
-    window._driveRefreshTimer=setTimeout(silentRefreshDrive,55*60*1000);
-    setDriveConnectedUI();
-    sheetsEnsureHeader().catch(e=>console.warn(e));
-  }});
-  tokenClient.requestAccessToken({prompt:'consent'});
-}
-
-// ────────────────────────────────────────────────
-// GOOGLE SHEETS
-// ────────────────────────────────────────────────
-async function sheetsEnsureHeader(){
-  if(!driveToken||!SHEET_ID)return;
-  try{
-    const r=await fetch(`${SHEETS_API}/${SHEET_ID}/values/Sheet1!A1:AZ1`,{headers:{Authorization:'Bearer '+driveToken}});
-    const d=await r.json();
-    // If headers missing OR don't include 'services' col, write/overwrite them
-    if(!d.values||!d.values[0]||!d.values[0].includes('services')){
-      await fetch(`${SHEETS_API}/${SHEET_ID}/values/Sheet1!A1?valueInputOption=RAW`,{
-        method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+driveToken},
-        body:JSON.stringify({values:[SHEET_HEADERS]})
-      });
-    }
-  }catch(e){console.warn('sheetsEnsureHeader:',e);}
-}
-
-async function sheetsWriteVisit(visitData){
-  if(!driveToken||!SHEET_ID)return;
-  await sheetsEnsureHeader();
-  const row=SHEET_HEADERS.map(k=>{
-    const v=visitData[k];
-    if(Array.isArray(v))return v.join(', ');
-    return v!==undefined&&v!==null?String(v):'';
-  });
-  try{
-    await fetch(`${SHEETS_API}/${SHEET_ID}/values/Sheet1!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{
-      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+driveToken},
-      body:JSON.stringify({values:[row]})
-    });
-  }catch(e){console.warn('sheetsWriteVisit:',e);}
-}
-
-async function sheetsReadAllVisits(){
-  if(!driveToken||!SHEET_ID)return null;
-  try{
-    const r=await fetch(`${SHEETS_API}/${SHEET_ID}/values/Sheet1!A1:AZ10000`,{headers:{Authorization:'Bearer '+driveToken}});
-    const d=await r.json();
-    if(!d.values||d.values.length<2)return {};
-    const headers=d.values[0];
-    const rows=d.values.slice(1);
-    const db={};
-    rows.forEach(row=>{
-      const obj={};
-      headers.forEach((h,i)=>{obj[h]=row[i]||'';});
-      ['regions','symptoms','goals','interests','services','wlStruggles'].forEach(k=>{if(obj[k])obj[k]=obj[k].split(', ').filter(Boolean);});
-      if(obj.pain)obj.pain=parseInt(obj.pain)||0;
-      const name=obj.patientName||'';
-      if(!name)return;
-      const k=nkey(name);
-      if(!db[k])db[k]={name,visits:[]};
-      db[k].visits.unshift(obj);
-    });
-    return db;
-  }catch(e){console.warn('sheetsReadAllVisits:',e);return null;}
-}
-
-// ────────────────────────────────────────────────
-// PATIENT LOOKUP
-// ────────────────────────────────────────────────
-function nkey(n){return n.trim().toLowerCase().replace(/\s+/g,'-');}
-function ldb(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{};}catch(e){return{};}}
-function sdb(d){localStorage.setItem(DB_KEY,JSON.stringify(d));}
-
-async function searchPt(val){
-  const div=document.getElementById('lookup-results');
-  const rc=document.getElementById('returning-card');
-  if(!val||val.length<2){div.innerHTML='';rc.style.display='none';return;}
-
-  let db=null;
-  if(driveToken&&SHEET_ID){
-    div.innerHTML='<p style="color:var(--ink-sm);font-size:.82rem;margin-top:6px;">🔍 Searching...</p>';
-    db=await sheetsReadAllVisits();
-  }
-  if(!db)db=ldb();
-
-  const q=val.toLowerCase();
-  const matches=Object.values(db).filter(p=>p.name.toLowerCase().includes(q));
-  if(!matches.length){
-    div.innerHTML='<p style="color:var(--ink-sm);font-size:.84rem;margin-top:8px;">No records found — continue as new patient below.</p>';
-    rc.style.display='none';return;
-  }
-  window._ptSearchResults={};
-  matches.forEach((p,i)=>{window._ptSearchResults['pt_'+i]=p;});
-  const src=driveToken&&SHEET_ID?'☁️ ':'';
-  div.innerHTML=`<ul style="list-style:none;padding:0;margin-top:10px;">${matches.map((p,i)=>{
-    const last=p.visits[0];
-    return`<li style="background:var(--cream);border:1.5px solid var(--border);border-radius:9px;padding:11px 15px;margin-bottom:7px;cursor:pointer;transition:border-color .2s;" onclick="loadPt('pt_${i}')" onmouseover="this.style.borderColor='var(--sage)'" onmouseout="this.style.borderColor='var(--border)'"><strong>${src}${p.name}</strong> <span style="color:var(--ink-sm);font-size:.81rem;"> — Last visit: ${last?last.ptDate||(last.savedAt||'').split('T')[0]:'—'} · Pain ${last?.pain||0}/10 · ${last?.overall||'—'}</span></li>`;
-  }).join('')}</ul>`;
-}
-
-function loadPt(key){
-  const pt=window._ptSearchResults&&window._ptSearchResults[key];
-  if(!pt||!pt.visits.length)return;
-  S.loadedPt=pt;
-  const last=pt.visits[0];
+function showReturning(r){
+  const L=r.last;
+  document.getElementById('welcome-back').textContent='Welcome back, '+r.firstName+'!';
+  document.getElementById('last-visit-summary').innerHTML=L?`<div class="lv">
+    <div class="prow"><span class="pkey">Last visit</span>${esc(L.dos)}</div>
+    <div class="prow"><span class="pkey">Pain</span>${esc(L.pain)}/10</div>
+    <div class="prow"><span class="pkey">Area(s)</span>${esc((L.regions||[]).join(', ')||'—')}</div>
+    <div class="prow"><span class="pkey">Felt like</span>${esc((L.symptoms||[]).join(', ')||'—')}</div>
+  </div>`:'<p class="sec-desc" style="margin:0;">We have your record — let\'s get you checked in.</p>';
+  // One-tap only makes sense with a prior clinical visit
+  document.getElementById('onetap-btn').style.display=(L&&!hasOnlyWL()&&(L.regions||[]).length)?'':'none';
   document.getElementById('returning-card').style.display='block';
-  document.getElementById('last-visit-summary').innerHTML=`<div style="font-size:.87rem;line-height:1.9;color:var(--ink-md);">
-    <div class="prow"><span class="pkey">Patient:</span><strong>${pt.name}</strong></div>
-    <div class="prow"><span class="pkey">Last Visit:</span>${last.ptDate||'—'}</div>
-    <div class="prow"><span class="pkey">Overall:</span><span class="badge badge-${last.overall==='Better'?'green':last.overall==='Worse'?'red':'gold'}">${last.overall||'—'}</span></div>
-    <div class="prow"><span class="pkey">Pain:</span>${last.pain||0}/10</div>
-    <div class="prow"><span class="pkey">Regions:</span>${(Array.isArray(last.regions)?last.regions.join(', '):last.regions)||'—'}</div>
-    <div class="prow"><span class="pkey">Symptoms:</span>${(Array.isArray(last.symptoms)?last.symptoms.join(', '):last.symptoms)||'—'}</div>
-  </div>`;
-  document.getElementById('pt-name').value=pt.name;
-  S.ptName=pt.name;
-  // Hide one-tap button if this visit includes weight loss (comparison to "last visit" doesn't cleanly fit)
-  const otb=document.getElementById('onetap-btn');
-  if(otb){otb.style.display=hasOnlyWL()?'none':'';}
+  document.getElementById('returning-card').scrollIntoView({behavior:'smooth',block:'start'});
 }
+
+function startNew(){S.isOneTap=false;prefillPrefs();goStep(2);const f=document.getElementById('ov-f');if(f)f.checked=true;}
+function continueWithUpdates(){S.isOneTap=false;if(S.last)prefillFromLast(S.last);prefillPrefs();goStep(2);}
 
 function oneTap(){
-  if(!S.loadedPt)return;
-  const last=S.loadedPt.visits[0];
-  const name=S.ptName||last.patientName||last.ptName||'';
-  // Preserve services from welcome page
-  const savedServices=S.services.slice();
-  S={...S,
-    ptName:name,
-    isOneTap:true,
-    ptDate:new Date().toISOString().split('T')[0],
-    services:savedServices,
-    overall:'Same',
-    pain:parseInt(last.pain)||0,
-    regions:Array.isArray(last.regions)?last.regions:(last.regions?last.regions.split(', ').filter(Boolean):[]),
-    otherReg:last.otherReg||'',
-    symptoms:Array.isArray(last.symptoms)?last.symptoms:(last.symptoms?last.symptoms.split(', ').filter(Boolean):[]),
-    funcImpact:last.funcImpact||'',
-    rom:last.rom||'',
-    adl:last.adl||'',
-    newInjury:'No',injuryTxt:'',
-    redFlags:'No',
-    medChg:'No',medTxt:'',
-    newCond:'No',condTxt:'',
-    goals:Array.isArray(last.goals)?last.goals:(last.goals?last.goals.split(', ').filter(Boolean):[]),
-    interests:[],ptNotes:'',
-    wlWeight:'',wlGoalWeight:'',wlProgress:'',wlNutrition:'',wlExercise:'',wlWater:'',wlSleep:'',wlStruggles:[],
-    ptSig:null,ptSigTime:'',
-    loadedPt:S.loadedPt
-  };
-  document.getElementById('pt-name').value=name;
-  document.getElementById('consent-ts').textContent=new Date().toLocaleString();
-  // Skip Step 2 (subjective) entirely for one-tap and jump to signature
+  const L=S.last;if(!L)return;
+  Object.assign(S,{isOneTap:true,overall:'Same',pain:parseInt(L.pain)||0,regions:L.regions||[],otherReg:L.otherReg||'',
+    symptoms:L.symptoms||[],funcImpact:L.funcImpact||'',rom:L.rom||'',adl:L.adl||'',goals:L.goals||[]});
+  prefillPrefs();
   goStep(3);
-  setTimeout(setupSig,100);
+  // No-change visit: safety answers still need a tap from the patient (don't pre-answer red flags)
 }
 
-function continueWithUpdates(){
-  if(S.loadedPt)prefillFromLast(S.loadedPt.visits[0]);
-  goStep(2);
+function prefillFromLast(L){
+  setPain(parseInt(L.pain)||0);
+  document.querySelectorAll('#step-2 [id^="r-"]').forEach(cb=>{cb.checked=(L.regions||[]).includes(cb.value);});
+  document.querySelectorAll('#step-2 [id^="sy-"]').forEach(cb=>{cb.checked=(L.symptoms||[]).includes(cb.value);});
+  if(L.otherReg){document.getElementById('other-reg-txt').value=L.otherReg;}
+  if((L.regions||[]).includes('Other'))document.getElementById('other-reg-area').style.display='block';
+  [['rom',L.rom],['adl',L.adl],['funci',L.funcImpact]].forEach(([n,v])=>{if(v){const el=document.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true;}});
+  if(L.wlGoalWeight)document.getElementById('wl-goal-weight').value=L.wlGoalWeight;
 }
-function startFresh(){S.loadedPt=null;S.isOneTap=false;goStep(2);}
-
-function prefillFromLast(last){
-  if(!last)return;
-  const regions=Array.isArray(last.regions)?last.regions:(last.regions?last.regions.split(', ').filter(Boolean):[]);
-  const symptoms=Array.isArray(last.symptoms)?last.symptoms:(last.symptoms?last.symptoms.split(', ').filter(Boolean):[]);
-  if(hasClinical()){
-    setPain(parseInt(last.pain)||0);
-    document.querySelectorAll('#step-2 [id^="r-"]').forEach(cb=>{cb.checked=regions.includes(cb.value);});
-    document.querySelectorAll('#step-2 [id^="sy-"]').forEach(cb=>{cb.checked=symptoms.includes(cb.value);});
-    ['overall','rom','adl'].forEach(name=>{
-      const val=last[name];
-      if(val){const el=document.querySelector(`input[name="${name}"][value="${val}"]`);if(el)el.checked=true;}
-    });
-    if(last.funcImpact){const el=document.querySelector(`input[name="funci"][value="${last.funcImpact}"]`);if(el)el.checked=true;}
-  }
-  if(hasOnlyWL()){
-    // Pre-fill goal weight from last visit (helpful continuity)
-    if(last.wlGoalWeight&&document.getElementById('wl-goal-weight'))document.getElementById('wl-goal-weight').value=last.wlGoalWeight;
-  }
-  if(last.ptNotes){document.getElementById('pt-notes').value=last.ptNotes;}
-}
+function prefillPrefs(){document.getElementById('pt-prefs').value=S.carePrefs||'';}
 
 // ────────────────────────────────────────────────
 // STEP NAVIGATION
@@ -1070,79 +905,43 @@ function prefillFromLast(last){
 function goStep(n){
   document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
   document.getElementById('wait-screen').classList.remove('on');
-  const el=document.getElementById('step-'+n);
-  if(el)el.classList.add('active');
-
-  for(let i=0;i<=3;i++){
-    const ps=document.getElementById('ps'+i);
-    if(!ps)continue;
-    ps.className='ps '+(i<n?'done':i===n?'active':'');
-  }
-
-  const lbls={0:'Select Service',1:'Find Record',2:'Your Check-In',3:'Sign & Submit'};
-  document.getElementById('phase-lbl').textContent=lbls[n]||'';
-
-  // When entering Step 2, configure the right subjective view
-  if(n===2){
-    configureStep2ForServices();
-  }
-  // When entering Step 3, configure the interests chips (exclude already-selected services)
-  if(n===3){
-    configureInterestsChips();
-  }
-
+  document.getElementById('step-'+n).classList.add('active');
+  for(let i=0;i<=3;i++){const ps=document.getElementById('ps'+i);ps.className='ps '+(i<n?'done':i===n?'active':'');}
+  document.getElementById('phase-lbl').textContent={0:'Select Service',1:'Find Your Record',2:'How You\'re Feeling',3:'Sign & Submit'}[n]||'';
+  const nm=`${S.patient.firstName} ${S.patient.lastName}`.trim();
+  document.querySelectorAll('.who-name').forEach(el=>el.textContent=nm||'—');
+  if(n===2)configureStep2ForServices();
+  if(n===3){configureInterestsChips();document.getElementById('onetap-note').style.display=S.isOneTap?'block':'none';setTimeout(setupSig,60);}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function configureStep2ForServices(){
-  const clinicalDiv=document.getElementById('clinical-subjective');
-  const wlDiv=document.getElementById('wl-subjective');
-  const title=document.getElementById('step2-title');
-  const desc=document.getElementById('step2-desc');
-
+  const clinicalDiv=document.getElementById('clinical-subjective'),wlDiv=document.getElementById('wl-subjective');
+  const title=document.getElementById('step2-title'),desc=document.getElementById('step2-desc');
   if(hasOnlyWL()){
-    clinicalDiv.style.display='none';
-    wlDiv.style.display='block';
+    clinicalDiv.style.display='none';wlDiv.style.display='block';
     title.textContent='How are you doing this week?';
     desc.textContent='Quick check-in on your progress, nutrition, and how you\'re feeling.';
-  } else {
-    clinicalDiv.style.display='block';
-    wlDiv.style.display='none';
+  }else{
+    clinicalDiv.style.display='block';wlDiv.style.display=S.services.includes('wl')?'block':'none';
     title.textContent='How are you feeling?';
     desc.textContent='Tap your answers — most patients finish in under 60 seconds.';
-    // If weight loss is ALSO selected alongside clinical, show BOTH
-    if(S.services.includes('wl')){
-      wlDiv.style.display='block';
-    }
   }
 }
 
 function configureInterestsChips(){
-  const container=document.getElementById('interests-chips');
-  // Available cross-sell options based on what the patient did NOT select
-  const allOptions=[
-    {id:'int-chiro',val:'Chiropractic',svc:'chiro'},
-    {id:'int-sw',val:'Shockwave Therapy',svc:'sw'},
-    {id:'int-np',val:'NeuroPath (Neuropathy)',svc:'np'},
-    {id:'int-wl',val:'Weight Loss',svc:'wl'},
-    {id:'int-mt',val:'Massage Therapy',svc:'mt'},
-    {id:'int-rr',val:'Remote Rehab',svc:'rr'},
-    {id:'int-mem',val:'Membership Plans',svc:'mem'}
+  const all=[
+    {id:'int-chiro',val:'Chiropractic',svc:'chiro'},{id:'int-sw',val:'Shockwave Therapy',svc:'sw'},
+    {id:'int-np',val:'NeuroPath (Neuropathy)',svc:'np'},{id:'int-wl',val:'Weight Loss',svc:'wl'},
+    {id:'int-mt',val:'Massage Therapy',svc:'mt'},{id:'int-mem',val:'Membership Plans',svc:'mem'}
   ];
-  // Filter out services already being received today
-  const available=allOptions.filter(o=>!S.services.includes(o.svc));
-  container.innerHTML=available.map(o=>`<input type="checkbox" id="${o.id}" value="${o.val}"><label for="${o.id}">${o.val}</label>`).join('');
-  // If the patient is doing ONLY weight loss, hide the red-flag neuro question (not relevant)
-  const rfRow=document.getElementById('redflag-row');
-  if(rfRow){
-    rfRow.style.display=hasOnlyWL()?'none':'block';
-  }
-  // Auto-set redflags to "No" if hidden so validation passes
-  if(hasOnlyWL()){
-    const rfN=document.getElementById('rf-n');if(rfN)rfN.checked=true;
-  }
+  const keep=[...document.querySelectorAll('#interests-chips input:checked')].map(c=>c.id);
+  document.getElementById('interests-chips').innerHTML=all.filter(o=>!S.services.includes(o.svc))
+    .map(o=>`<input type="checkbox" id="${o.id}" value="${o.val}"${keep.includes(o.id)?' checked':''}><label for="${o.id}">${o.val}</label>`).join('');
+  document.getElementById('redflag-row').style.display=hasOnlyWL()?'none':'block';
 }
 
+function backFrom3(){if(S.isOneTap){S.isOneTap=false;goStep(1);}else goStep(2);}
 function tog(id,show){document.getElementById(id).style.display=show?'block':'none';}
 function toggleRF(show){document.getElementById('rf-alert').className='rf-alert'+(show?' show':'');}
 function regNone(cb){if(cb.checked)document.querySelectorAll('#step-2 [id^="r-"]:not(#r-none)').forEach(c=>c.checked=false);}
@@ -1161,454 +960,96 @@ function setPain(v){document.getElementById('pain-slider').value=v;updatePain(v)
 // SIGNATURE
 // ────────────────────────────────────────────────
 function setupSig(){
-  const c=document.getElementById('pt-sig');if(!c||c._r)return;c._r=true;
-  const dpr=window.devicePixelRatio||1,w=c.offsetWidth||660;
+  const c=document.getElementById('pt-sig');if(!c||c._r||!c.offsetWidth)return;c._r=true;
+  const dpr=window.devicePixelRatio||1,w=c.offsetWidth;
   c.width=w*dpr;c.height=140*dpr;
   const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
-  ctx.strokeStyle='#1e3d2a';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='#2c2e24';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
   let draw=false,lx=0,ly=0;
   const xy=e=>{const r=c.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:s.clientX-r.left,y:s.clientY-r.top};};
-  const dn=e=>{e.preventDefault();draw=true;const p=xy(e);lx=p.x;ly=p.y;const h=document.getElementById('pt-sigh');if(h)h.style.display='none';};
+  const dn=e=>{e.preventDefault();draw=true;c._dirty=true;const p=xy(e);lx=p.x;ly=p.y;document.getElementById('pt-sigh').style.display='none';};
   const mv=e=>{if(!draw)return;e.preventDefault();const p=xy(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(p.x,p.y);ctx.stroke();lx=p.x;ly=p.y;};
   const up=e=>{e.preventDefault();draw=false;};
   c.addEventListener('mousedown',dn);c.addEventListener('mousemove',mv);c.addEventListener('mouseup',up);c.addEventListener('mouseleave',up);
   c.addEventListener('touchstart',dn,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',up,{passive:false});
 }
-function clearSig(){
-  const c=document.getElementById('pt-sig');if(!c)return;
-  c.getContext('2d').clearRect(0,0,c.width,c.height);
-  const h=document.getElementById('pt-sigh');if(h)h.style.display='block';
-}
-function sigEmpty(){
-  const c=document.getElementById('pt-sig');if(!c)return true;
-  return!Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).some(v=>v!==0);
-}
+function clearSig(){const c=document.getElementById('pt-sig');c.getContext('2d').clearRect(0,0,c.width,c.height);c._dirty=false;document.getElementById('pt-sigh').style.display='block';}
+function sigEmpty(){return!document.getElementById('pt-sig')._dirty;}
 
 // ────────────────────────────────────────────────
 // SUBMIT
 // ────────────────────────────────────────────────
-async function submitCheckin(){
-  if(!document.getElementById('consent-chk').checked){alert('Please check the consent box before submitting.');return;}
-  if(sigEmpty()){alert('Please sign the form before submitting.');return;}
-
-  // Validations depend on which subjective was shown
-  if(!S.isOneTap){
-    if(hasClinical()){
-      const overall=document.querySelector('input[name="overall"]:checked');
-      if(!overall){alert('Please indicate how you feel compared to your last visit.');return;}
-    }
-    if(!hasOnlyWL()){
-      const rf=document.querySelector('input[name="redflags"]:checked');
-      if(!rf){alert('Please answer the safety question about neurological symptoms.');return;}
-    }
-  }
-
-  // Collect data — common fields
-  S.ptName=document.getElementById('pt-name').value||'Patient';
-  S.ptDate=document.getElementById('pt-date').value;
-  const parts=S.ptName.trim().split(/\s+/);
-  S.ptLastName=parts.length>1?parts[parts.length-1]:parts[0];
-
-  // Clinical fields (only collect if clinical was shown)
-  if(hasClinical()||!S.isOneTap){
-    S.overall=document.querySelector('input[name="overall"]:checked')?.value||S.overall||'—';
+function collect(){
+  if(!S.isOneTap&&hasClinical()){
+    S.overall=document.querySelector('input[name="overall"]:checked')?.value||'';
     S.pain=parseInt(document.getElementById('pain-slider').value||0);
     S.regions=[...document.querySelectorAll('#step-2 [id^="r-"]:checked')].map(c=>c.value);
-    S.otherReg=document.getElementById('other-reg-txt')?.value||'';
+    S.otherReg=document.getElementById('other-reg-txt').value||'';
     S.symptoms=[...document.querySelectorAll('#step-2 [id^="sy-"]:checked')].map(c=>c.value);
-    S.funcImpact=document.querySelector('input[name="funci"]:checked')?.value||'—';
-    S.rom=document.querySelector('input[name="rom"]:checked')?.value||'—';
-    S.adl=document.querySelector('input[name="adl"]:checked')?.value||'—';
+    S.funcImpact=document.querySelector('input[name="funci"]:checked')?.value||'';
+    S.rom=document.querySelector('input[name="rom"]:checked')?.value||'';
+    S.adl=document.querySelector('input[name="adl"]:checked')?.value||'';
   }
-
-  // Weight loss fields (if WL selected)
   if(S.services.includes('wl')&&!S.isOneTap){
-    S.wlWeight=document.getElementById('wl-weight')?.value||'';
-    S.wlGoalWeight=document.getElementById('wl-goal-weight')?.value||'';
+    S.wlWeight=document.getElementById('wl-weight').value||'';
+    S.wlGoalWeight=document.getElementById('wl-goal-weight').value||'';
     S.wlProgress=document.querySelector('input[name="wl-progress"]:checked')?.value||'';
     S.wlNutrition=document.querySelector('input[name="wl-nutr"]:checked')?.value||'';
     S.wlExercise=document.querySelector('input[name="wl-exer"]:checked')?.value||'';
     S.wlWater=document.querySelector('input[name="wl-water"]:checked')?.value||'';
     S.wlSleep=document.querySelector('input[name="wl-sleep"]:checked')?.value||'';
-    S.wlStruggles=[...document.querySelectorAll('[id^="wls-"]:checked')].map(c=>c.value);
+    S.wlStruggles=[...document.querySelectorAll('#wl-subjective input[type=checkbox][id^="wls-"]:checked')].map(c=>c.value);
   }
-
-  // Safety + admin
-  S.newInjury=document.querySelector('input[name="newinjury"]:checked')?.value||'No';
-  S.injuryTxt=document.getElementById('injury-txt')?.value||'';
-  S.redFlags=document.querySelector('input[name="redflags"]:checked')?.value||'No';
-  S.medChg=document.querySelector('input[name="medchg"]:checked')?.value||'No';
-  S.medTxt=document.getElementById('med-txt')?.value||'';
-  S.newCond=document.querySelector('input[name="newcond"]:checked')?.value||'No';
-  S.condTxt=document.getElementById('cond-txt')?.value||'';
+  S.newInjury=document.querySelector('input[name="newinjury"]:checked')?.value||'';
+  S.injuryTxt=document.getElementById('injury-txt').value||'';
+  S.redFlags=hasOnlyWL()?'No':(document.querySelector('input[name="redflags"]:checked')?.value||'');
+  S.medChg=document.querySelector('input[name="medchg"]:checked')?.value||'';
+  S.medTxt=document.getElementById('med-txt').value||'';
+  S.newCond=document.querySelector('input[name="newcond"]:checked')?.value||'';
+  S.condTxt=document.getElementById('cond-txt').value||'';
   S.goals=[...document.querySelectorAll('#goals-card [id^="g-"]:checked')].map(c=>c.value);
   S.interests=[...document.querySelectorAll('#interests-chips input:checked')].map(c=>c.value);
-  S.ptNotes=document.getElementById('pt-notes')?.value||'';
-  S.ptSig=document.getElementById('pt-sig').toDataURL();
-  S.ptSigTime=new Date().toLocaleString();
+  S.ptNotes=document.getElementById('pt-notes').value||'';
+  S.carePrefs=document.getElementById('pt-prefs').value.trim();
+}
 
-  // Save locally
-  saveLocalVisit(S.ptName,{...S,savedAt:new Date().toISOString()});
+async function submitCheckin(){
+  collect();
+  if(!S.isOneTap&&hasClinical()&&!S.overall){alert('Please tap how you feel compared to your last visit.');goStep(2);return;}
+  if(!S.newInjury||!S.medChg||!S.newCond||(!hasOnlyWL()&&!S.redFlags)){alert('Please answer the quick safety questions at the top.');window.scrollTo({top:0,behavior:'smooth'});return;}
+  if(!document.getElementById('consent-chk').checked){alert('Please check the consent box before submitting.');return;}
+  if(sigEmpty()){alert('Please sign before submitting.');return;}
 
-  // Success screen
-  document.getElementById('wait-name').textContent=S.ptName.split(' ')[0];
-  const svcNames=S.services.map(s=>SERVICE_META[s].name).join(' + ');
-  const summary=hasOnlyWL()
-    ? `${S.ptName} · ${S.ptDate} · ${svcNames}`
-    : `${S.ptName} · ${S.ptDate} · ${svcNames} · Pain ${S.pain}/10`;
-  document.getElementById('wait-pill').textContent=summary;
+  const btn=document.getElementById('submit-btn');
+  btn.disabled=true;btn.textContent='Submitting…';
+  const sigTime=new Date().toLocaleString();
+  const subjective={...S,sigTime};
+  delete subjective.patient;delete subjective.last;delete subjective.carePrefs;delete subjective.isReturning;delete subjective.services;
+  try{
+    await api('checkin',{
+      patient:S.patient,services:S.services,subjective,
+      carePrefs:S.carePrefs,
+      signature:document.getElementById('pt-sig').toDataURL('image/png')
+    });
+    showSuccess();
+  }catch(e){
+    alert('Your check-in didn\'t go through: '+e.message+'\n\nYour answers are still here — tap Submit again.');
+  }finally{btn.disabled=false;btn.textContent='Submit Check-In →';}
+}
+
+function showSuccess(){
+  document.getElementById('wait-name').textContent=S.patient.firstName||'there';
+  document.getElementById('wait-pill').textContent=S.services.map(s=>SERVICE_META[s].name).join(' + ');
+  document.getElementById('wait-rf').style.display=S.redFlags==='Yes'?'block':'none';
   document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
   document.getElementById('wait-screen').classList.add('on');
-  window.scrollTo({top:0,behavior:'smooth'});
-
-  // Upload
-  if(driveToken){
-    uploadAndSave();
-  } else {
-    document.getElementById('drive-upload-status').style.display='block';
-    document.getElementById('drive-upload-status').className='drive-status error';
-    document.getElementById('drive-upload-status').textContent='⚠ Not connected to Drive — saved locally only';
-    startCountdown();
-  }
+  window.scrollTo({top:0});
+  let n=20;const num=document.getElementById('countdown-num');num.textContent=n;
+  window._cd=setInterval(()=>{n--;num.textContent=n;if(n<=0)resetToHome();},1000);
 }
 
-function saveLocalVisit(name,data){
-  const db=ldb(),k=nkey(name);
-  if(!db[k])db[k]={name,visits:[]};
-  db[k].visits.unshift(data);
-  if(db[k].visits.length>15)db[k].visits=db[k].visits.slice(0,15);
-  sdb(db);
-}
-
-async function uploadAndSave(){
-  const status=document.getElementById('drive-upload-status');
-  status.style.display='block';
-  status.className='drive-status uploading';
-  status.textContent='⏳ Saving to Google Drive...';
-
-  try{
-    _noteHTMLForDrive=buildPrintHTML();
-    const pdfBlob=await renderNoteToPDF(_noteHTMLForDrive);
-    const filename=buildFilename();
-    const folderId=cfg.folder_id||'';
-    const meta={name:filename,mimeType:'application/pdf',...(folderId?{parents:[folderId]}:{})};
-    const form=new FormData();
-    form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
-    form.append('file',pdfBlob);
-    const res=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{
-      method:'POST',headers:{Authorization:'Bearer '+driveToken},body:form
-    });
-    if(!res.ok)throw new Error('Upload failed: '+res.status);
-    const data=await res.json();
-
-    if(SHEET_ID){
-      sheetsWriteVisit({
-        ...S,
-        patientName:S.ptName,
-        savedAt:new Date().toISOString(),
-        driveFileId:data.id,
-        driveFileUrl:`https://drive.google.com/file/d/${data.id}/view`
-      }).catch(e=>console.warn(e));
-    }
-
-    status.className='drive-status success';
-    status.innerHTML=`✓ Saved to Drive as <strong>${filename}</strong>`;
-    startCountdown();
-  }catch(err){
-    console.error('Upload error:',err);
-    status.className='drive-status error';
-    status.textContent='⚠ Upload failed — data saved locally. Retry in Settings.';
-    startCountdown();
-  }
-}
-
-function buildFilename(){
-  const last=(S.ptLastName||'patient').replace(/\s+/g,'-');
-  const parts=(S.ptName||'').trim().split(/\s+/);
-  const first=parts.length>1?parts.slice(0,-1).join('-'):'';
-  const date=S.ptDate||new Date().toISOString().split('T')[0];
-  const svcTag=S.services.length?'_'+S.services.join('-').toUpperCase():'';
-  return `${last}${first?'_'+first:''}_${date}${svcTag}.pdf`;
-}
-
-function renderNoteToPDF(htmlContent){
-  return new Promise((resolve,reject)=>{
-    function doRender(){
-      const iframe=document.createElement('iframe');
-      iframe.style.cssText='position:fixed;top:-9999px;left:-9999px;width:816px;height:1056px;border:none;';
-      document.body.appendChild(iframe);
-      iframe.contentDocument.open();
-      iframe.contentDocument.write(htmlContent);
-      iframe.contentDocument.close();
-      setTimeout(()=>{
-        html2canvas(iframe.contentDocument.body,{
-          scale:2,useCORS:true,allowTaint:true,
-          width:816,windowWidth:816,backgroundColor:'#ffffff'
-        }).then(canvas=>{
-          document.body.removeChild(iframe);
-          const imgData=canvas.toDataURL('image/jpeg',0.92);
-          const {jsPDF}=window.jspdf;
-          const pdf=new jsPDF({orientation:'portrait',unit:'pt',format:'letter'});
-          const pageW=pdf.internal.pageSize.getWidth();
-          const pageH=pdf.internal.pageSize.getHeight();
-          const canvasAspect=canvas.height/canvas.width;
-          const imgH=pageW*canvasAspect;
-          let y=0;
-          while(y<imgH){
-            if(y>0)pdf.addPage();
-            pdf.addImage(imgData,'JPEG',0,-(y),pageW,imgH);
-            y+=pageH;
-          }
-          resolve(pdf.output('blob'));
-        }).catch(err=>{document.body.removeChild(iframe);reject(err);});
-      },1000);
-    }
-    if(window.html2canvas&&window.jspdf){doRender();return;}
-    const s1=document.createElement('script');
-    s1.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-    s1.onload=()=>{
-      const s2=document.createElement('script');
-      s2.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      s2.onload=doRender;
-      s2.onerror=()=>reject(new Error('Failed to load jsPDF'));
-      document.head.appendChild(s2);
-    };
-    s1.onerror=()=>reject(new Error('Failed to load html2canvas'));
-    document.head.appendChild(s1);
-  });
-}
-
-// ────────────────────────────────────────────────
-// PDF BUILDER
-// ────────────────────────────────────────────────
-function buildPrintHTML(){
-  const rf=S.redFlags==='Yes';
-  const clinicName=cfg.clinic||'Colleyville Chiropractic | CVC Spine &amp; Sport';
-  const addr=[cfg.address,cfg.phone?'Tel: '+cfg.phone:''].filter(Boolean).join('  ·  ');
-  const overallBadge=S.overall==='Better'?'#2f5c43':S.overall==='Worse'?'#c0392b':'#c08a32';
-
-  // Service ribbon HTML
-  const svcRibbon=S.services.map(s=>{
-    const m=SERVICE_META[s];
-    return `<span style="background:${m.colorLt};color:${m.color};border:1px solid ${m.color}40;padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700;">${m.icon} ${m.name}</span>`;
-  }).join(' ');
-
-  const narrative=buildNarrative();
-  const clinicalBlock=hasClinical()||S.isOneTap?buildClinicalBlock():'';
-  const wlBlock=S.services.includes('wl')?buildWLBlock():'';
-
-  return`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'DM Sans',system-ui,sans-serif;background:#fff;color:#1a2e22;font-size:11px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.hd{background:#1e3d2a;padding:18px 28px 14px;display:flex;justify-content:space-between;align-items:flex-start;}
-.clinic-name{font-family:'DM Serif Display',Georgia,serif;font-size:18px;color:#fff;line-height:1.1;}
-.clinic-name em{color:#7ec99a;font-style:italic;}
-.clinic-addr{font-size:9px;color:rgba(255,255,255,.55);margin-top:4px;}
-.note-type{font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:600;text-align:right;}
-.note-date{font-size:15px;font-weight:700;color:#fff;margin-top:2px;text-align:right;}
-.svc-ribbon{background:#fafbfa;border-bottom:1px solid #d4e8da;padding:9px 28px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
-.svc-ribbon-label{font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#4a7060;margin-right:4px;}
-.pt-banner{background:#eef6f0;border-left:4px solid #3a7a52;padding:10px 28px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #cde3d4;}
-.pt-banner-name{font-family:'DM Serif Display',serif;font-size:16px;color:#1a2e22;}
-.pt-banner-meta{font-size:9.5px;color:#4a7060;}
-.pt-banner-meta strong{color:#1a2e22;font-size:10.5px;}
-.onetap-pill{background:#3a7a52;color:#fff;padding:2px 8px;border-radius:100px;font-size:9px;font-weight:700;}
-.rf-bar{background:#fdf0ee;border-left:4px solid #c0392b;padding:9px 28px;font-size:11px;font-weight:700;color:#c0392b;letter-spacing:.03em;}
-.body{padding:18px 28px 24px;}
-.sec{margin-bottom:16px;}
-.sec-hdr{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding-bottom:5px;border-bottom:1.5px solid #d4e8da;}
-.sec-label{font-size:8px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#3a7a52;}
-.sec-label.wl{color:#2a8a8e;}
-table.dt{width:100%;border-collapse:collapse;}
-table.dt td{vertical-align:top;padding:4px 0;border-bottom:1px solid #f0f5f1;}
-table.dt tr:last-child td{border-bottom:none;}
-table.dt td.k{font-weight:600;color:#4a7060;font-size:9.5px;width:145px;padding-right:10px;}
-table.dt td.v{color:#1a2e22;font-size:10.5px;}
-.narr{background:#f4faf6;border:1px solid #c8e0d0;border-radius:6px;padding:11px 14px;font-size:10.5px;line-height:1.75;color:#1a2e22;margin-top:8px;}
-.narr-lbl{font-size:7.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#3a7a52;margin-bottom:5px;}
-.pain-box{display:inline-block;background:#2f5c43;color:#fff;padding:2px 10px;border-radius:5px;font-weight:700;font-size:11px;}
-.pain-box.hi{background:#c0392b;}
-.overall-badge{display:inline-block;padding:3px 10px;border-radius:100px;font-size:9.5px;font-weight:700;color:#fff;}
-.sig-block{margin-top:10px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;}
-.sig-box{border:1px solid #b8d4c0;border-radius:6px;background:#f8fcf9;padding:4px 8px;display:inline-flex;align-items:center;justify-content:center;}
-.sig-box img{height:54px;max-width:210px;object-fit:contain;}
-.sig-meta{font-size:9.5px;color:#4a7060;line-height:1.6;}
-.sig-meta strong{color:#1a2e22;font-size:10.5px;}
-.sig-label{font-size:7.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#3a7a52;margin-bottom:5px;}
-.attest{background:#f8fcf9;border:1px solid #d4e8da;border-radius:6px;padding:10px 13px;margin-top:10px;font-size:9.5px;color:#4a7060;line-height:1.7;}
-.attest strong{color:#1a2e22;}
-hr.sec-div{border:none;border-top:1px solid #d4e8da;margin:14px 0;}
-.interest-highlight{background:#fdf3e3;border:1px solid #e8c97a;border-radius:6px;padding:8px 12px;margin-top:6px;font-size:10.5px;color:#6b4d18;font-weight:600;}
-.wl-metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
-.wl-metric{background:#e5f4f5;border:1px solid #a8d4d6;border-radius:6px;padding:8px 10px;}
-.wl-metric-label{font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2a8a8e;margin-bottom:3px;}
-.wl-metric-val{font-size:14px;font-weight:700;color:#1a2e22;}
-@media print{.hd{background:#1e3d2a!important;}.pt-banner{background:#eef6f0!important;}.narr{background:#f4faf6!important;}.sig-box{background:#f8fcf9!important;}.interest-highlight{background:#fdf3e3!important;}.svc-ribbon{background:#fafbfa!important;}.wl-metric{background:#e5f4f5!important;}}
-</style></head><body>
-<div class="hd">
-  <div>
-    <div class="clinic-name">${clinicName}</div>
-    <div class="clinic-addr">${addr}</div>
-  </div>
-  <div>
-    <div class="note-type">Patient Check-In Form</div>
-    <div class="note-date">${S.ptDate}</div>
-  </div>
-</div>
-<div class="svc-ribbon">
-  <span class="svc-ribbon-label">Services Today:</span>
-  ${svcRibbon}
-</div>
-<div class="pt-banner">
-  <div class="pt-banner-name">${S.ptName||'—'}</div>
-  <div class="pt-banner-meta">Date &nbsp;<strong>${S.ptDate||'—'}</strong></div>
-  ${hasClinical()?`<div class="pt-banner-meta">Overall &nbsp;<span class="overall-badge" style="background:${overallBadge};">${S.overall||'—'}</span></div>
-  <div class="pt-banner-meta">Pain &nbsp;<span class="pain-box${S.pain>=7?' hi':''}">${S.pain}/10</span></div>`:''}
-  ${S.isOneTap?'<span class="onetap-pill">✓ One-Tap — No Changes</span>':''}
-</div>
-${rf?'<div class="rf-bar">⚠️  RED FLAG: Patient reports new or worsening neurological symptoms — urgent evaluation required</div>':''}
-<div class="body">
-  ${clinicalBlock}
-  ${wlBlock}
-  <hr class="sec-div">
-  <div class="sec">
-    <div class="sec-hdr"><span class="sec-label">Administrative</span></div>
-    <table class="dt">
-      <tr><td class="k">New Injury</td><td class="v">${S.newInjury||'No'}${S.injuryTxt?' — '+S.injuryTxt:''}</td></tr>
-      ${!hasOnlyWL()?`<tr><td class="k">Red Flags</td><td class="v">${rf?'<strong style="color:#c0392b;">⚠️ YES — Evaluate urgently</strong>':'None reported'}</td></tr>`:''}
-      <tr><td class="k">Med Changes</td><td class="v">${S.medChg||'No'}${S.medTxt?' — '+S.medTxt:''}</td></tr>
-      <tr><td class="k">New Conditions</td><td class="v">${S.newCond||'No'}${S.condTxt?' — '+S.condTxt:''}</td></tr>
-      <tr><td class="k">Goals Today</td><td class="v">${S.goals.join(', ')||'—'}</td></tr>
-      ${S.ptNotes?`<tr><td class="k">Patient Note</td><td class="v">${S.ptNotes}</td></tr>`:''}
-    </table>
-    <div class="narr-lbl" style="margin-top:12px;">Clinical Narrative</div>
-    <div class="narr">${narrative}</div>
-    ${S.interests.length?`<div class="interest-highlight">💡 <strong>Warm Lead:</strong> Patient expressed interest in learning about — ${S.interests.join(', ')}</div>`:''}
-  </div>
-  <hr class="sec-div">
-  <div class="sec">
-    <div class="sec-hdr"><span class="sec-label">Patient Attestation &amp; Signature</span></div>
-    <div class="attest">
-      <strong>Patient attests:</strong> I voluntarily consent to the services listed above (including chiropractic evaluation and treatment where applicable). I acknowledge receipt of the Notice of Privacy Practices. I confirm the information provided above is true, accurate, and complete to the best of my knowledge.
-    </div>
-    ${S.ptSig?`<div class="sig-block"><div class="sig-box"><img src="${S.ptSig}"></div><div class="sig-meta"><div class="sig-label">Patient Signature</div><strong>${S.ptName}</strong><br>Signed: ${S.ptSigTime}</div></div>`:''}
-  </div>
-</div>
-</body></html>`;
-}
-
-function buildClinicalBlock(){
-  return `<div class="sec">
-    <div class="sec-hdr"><span class="sec-label">Clinical Subjective</span></div>
-    <table class="dt">
-      <tr><td class="k">Region(s)</td><td class="v">${S.regions.join(', ')||'—'}${S.otherReg?' ('+S.otherReg+')':''}</td></tr>
-      <tr><td class="k">Symptoms</td><td class="v">${S.symptoms.join(', ')||'—'}</td></tr>
-      <tr><td class="k">Functional Impact</td><td class="v">${S.funcImpact||'—'}</td></tr>
-      <tr><td class="k">ROM / Movement</td><td class="v">${S.rom||'—'}</td></tr>
-      <tr><td class="k">Work / ADLs</td><td class="v">${S.adl||'—'}</td></tr>
-    </table>
-  </div>`;
-}
-
-function buildWLBlock(){
-  const progColor=S.wlProgress==='Great'?'#2a8a8e':S.wlProgress==='Struggling'?'#c08a32':'#2f5c43';
-  return `<div class="sec">
-    <div class="sec-hdr"><span class="sec-label wl">Weight Loss Check-In</span></div>
-    <div class="wl-metric-grid">
-      <div class="wl-metric"><div class="wl-metric-label">Current Weight</div><div class="wl-metric-val">${S.wlWeight?S.wlWeight+' lbs':'—'}</div></div>
-      <div class="wl-metric"><div class="wl-metric-label">Goal Weight</div><div class="wl-metric-val">${S.wlGoalWeight?S.wlGoalWeight+' lbs':'—'}</div></div>
-    </div>
-    <table class="dt" style="margin-top:10px;">
-      <tr><td class="k">Progress</td><td class="v"><span style="background:${progColor};color:#fff;padding:2px 10px;border-radius:100px;font-weight:700;font-size:10px;">${S.wlProgress||'—'}</span></td></tr>
-      <tr><td class="k">Nutrition Compliance</td><td class="v">${S.wlNutrition||'—'}</td></tr>
-      <tr><td class="k">Exercise This Week</td><td class="v">${S.wlExercise||'—'}</td></tr>
-      <tr><td class="k">Water Intake</td><td class="v">${S.wlWater||'—'}</td></tr>
-      <tr><td class="k">Sleep Quality</td><td class="v">${S.wlSleep||'—'}</td></tr>
-      <tr><td class="k">Struggles This Week</td><td class="v">${S.wlStruggles.join(', ')||'None reported'}</td></tr>
-    </table>
-  </div>`;
-}
-
-function buildNarrative(){
-  const svcList=S.services.map(s=>SERVICE_META[s].name).join(' + ');
-  let para=`Patient presents for ${svcList} visit${S.isOneTap?' (confirmed no changes via one-tap)':''}. `;
-
-  if(hasClinical()||S.isOneTap){
-    const regs=S.regions.length?S.regions.join(', ')+(S.otherReg?' ('+S.otherReg+')':''):'no specific region noted';
-    const syms=S.symptoms.length&&!S.symptoms.includes('none')?S.symptoms.join(', '):'none';
-    const rf=S.redFlags==='Yes'?'REPORTS new/worsening neurological symptoms — RED FLAG requires urgent evaluation.':'Denies new neurological symptoms or bowel/bladder changes.';
-    para+=`Reports ${S.overall} compared to last visit. Pain rated ${S.pain}/10 (NRS) in ${regs}. Symptoms include: ${syms}. Functional impact: ${S.funcImpact}; ROM ${S.rom}; ADLs ${S.adl}. ${rf} `;
-  }
-
-  if(S.services.includes('wl')&&!S.isOneTap){
-    para+=`Weight loss check-in: current weight ${S.wlWeight?S.wlWeight+' lbs':'not recorded'}, goal ${S.wlGoalWeight?S.wlGoalWeight+' lbs':'not set'}. Progress: ${S.wlProgress||'not reported'}. Nutrition compliance: ${S.wlNutrition||'—'}. Exercise: ${S.wlExercise||'—'}. Water: ${S.wlWater||'—'}. Sleep: ${S.wlSleep||'—'}. ${S.wlStruggles.length?'Struggles this week: '+S.wlStruggles.join(', ')+'. ':''}`;
-  }
-
-  const inj=S.newInjury==='Yes'?`Reports new injury/incident: "${S.injuryTxt}".`:'Denies new injury since last visit.';
-  const med=S.medChg==='Yes'?`Medication change: ${S.medTxt}.`:'No medication changes.';
-  const cond=S.newCond==='Yes'?`New condition: ${S.condTxt}.`:'No new conditions reported.';
-  para+=`${inj} ${med} ${cond} Goals: ${S.goals.join(', ')||'not specified'}. ${S.ptNotes?`Patient note: "${S.ptNotes}" `:''}Patient attested to accuracy and provided consent at ${S.ptSigTime}.`;
-
-  return para;
-}
-
-// ────────────────────────────────────────────────
-// COUNTDOWN + RESET
-// ────────────────────────────────────────────────
-let _countdownTimer=null;
-function startCountdown(){
-  document.getElementById('countdown-area').style.display='block';
-  let n=30;
-  document.getElementById('countdown-num').textContent=n;
-  clearInterval(_countdownTimer);
-  _countdownTimer=setInterval(()=>{
-    n--;
-    document.getElementById('countdown-num').textContent=n;
-    if(n<=0){clearInterval(_countdownTimer);resetToHome();}
-  },1000);
-}
-
-function resetToHome(){
-  clearInterval(_countdownTimer);
-  // Reset state but preserve Drive token
-  S={
-    services:[],
-    ptName:'',ptLastName:'',ptDate:new Date().toISOString().split('T')[0],
-    overall:'',pain:0,regions:[],otherReg:'',symptoms:[],funcImpact:'',rom:'',adl:'',
-    wlWeight:'',wlGoalWeight:'',wlProgress:'',wlNutrition:'',wlExercise:'',wlWater:'',wlSleep:'',wlStruggles:[],
-    newInjury:'',injuryTxt:'',redFlags:'',medChg:'',medTxt:'',newCond:'',condTxt:'',
-    goals:[],interests:[],ptNotes:'',
-    ptSig:null,ptSigTime:'',
-    isOneTap:false,loadedPt:null
-  };
-  _noteHTMLForDrive='';
-  // Clear service selections
-  document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('sel'));
-  updateSvcUI();
-  // Clear form
-  document.querySelectorAll('input[type=text],input[type=number],input[type=date],textarea').forEach(el=>{
-    if(el.id==='pt-date')el.value=S.ptDate;
-    else if(!el.id.startsWith('cfg-'))el.value='';
-  });
-  document.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(el=>el.checked=false);
-  clearSig();
-  document.getElementById('pain-slider').value=0;
-  updatePain(0);
-  document.getElementById('lookup-results').innerHTML='';
-  document.getElementById('lookup-name').value='';
-  document.getElementById('returning-card').style.display='none';
-  document.getElementById('rf-alert').classList.remove('show');
-  document.getElementById('injury-area').style.display='none';
-  document.getElementById('med-area').style.display='none';
-  document.getElementById('cond-area').style.display='none';
-  document.getElementById('other-reg-area').style.display='none';
-  document.getElementById('drive-upload-status').style.display='none';
-  document.getElementById('countdown-area').style.display='none';
-  document.getElementById('consent-ts').textContent=new Date().toLocaleString();
-  goStep(0);
-}
+// Full page reload = guaranteed wipe of everything the last patient typed.
+function resetToHome(){clearInterval(window._cd);location.reload();}
 </script>
 </body>
 </html>

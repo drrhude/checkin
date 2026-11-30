@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Waiting Room — Colleyville Chiropractic | CVC Spine</title>
+<link rel="icon" href="cvc-logo-olive.png">
+<link rel="apple-touch-icon" href="cvc-logo-olive.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --olive:#6b6e4f;--olive-dk:#55583f;--deep:#2c2e24;--deep-2:#3e4032;
+  --sage:#a9af98;--sage-lt:#dce0d2;--mist:#eef0e8;--bg:#f7f8f4;--white:#fff;
+  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#7c7e72;
+  --border:#d6d9cb;--border-lt:#e8eae0;
+  --brass:#b08d57;--brass-lt:#f5eddf;--brass-dk:#8a6c3e;
+  --red:#9e3b2f;--red-lt:#f6e3df;
+  --r:12px;--shadow:0 2px 10px rgba(28,29,25,.05);--shadow-md:0 8px 28px rgba(28,29,25,.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;height:100vh;overflow:hidden;}
+button{font-family:inherit;}
+
+/* TOP BAR */
+.top{height:62px;background:var(--deep);color:#f4f1e9;display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
+.top-l{display:flex;align-items:center;gap:12px;}
+.top-logo{height:40px;}
+.top-title{font-family:'DM Serif Display',serif;font-size:1.25rem;line-height:1.05;}
+.top-title em{color:var(--brass);}
+.top-sub{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:#b9bca9;}
+.top-r{display:flex;align-items:center;gap:10px;font-size:.8rem;color:#c9ccb9;}
+.tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#f4f1e9;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:.8rem;}
+.tbtn:hover{background:rgba(255,255,255,.16);}
+.live{display:inline-flex;align-items:center;gap:6px;}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--sage);display:inline-block;}
+.live.err i{background:#d9776a;}
+
+/* LAYOUT */
+.wrap{display:grid;grid-template-columns:330px 1fr;height:calc(100vh - 62px);}
+.side{border-right:1px solid var(--border);background:var(--white);overflow-y:auto;padding:14px;}
+.main{overflow-y:auto;padding:20px 26px 120px;position:relative;}
+.sec-h{font-size:.66rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin:14px 2px 8px;display:flex;align-items:center;gap:8px;}
+.sec-h::after{content:'';flex:1;height:1px;background:var(--border-lt);}
+.sec-h .ct{background:var(--mist);color:var(--olive-dk);border-radius:100px;padding:1px 8px;font-size:.7rem;letter-spacing:0;}
+
+/* QUEUE CARDS */
+.qc{border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--white);transition:all .15s;position:relative;}
+.qc:hover{border-color:var(--sage);}
+.qc.sel{border-color:var(--olive);background:var(--mist);box-shadow:var(--shadow);}
+.qc.new{animation:pulse 1.4s ease 3;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(176,141,87,0)}50%{box-shadow:0 0 0 5px rgba(176,141,87,.35)}}
+.qn{font-weight:700;font-size:.95rem;}
+.qm{font-size:.76rem;color:var(--ink-sm);margin-top:2px;}
+.qtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;}
+.tag{font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:100px;background:var(--mist);color:var(--olive-dk);border:1px solid var(--sage-lt);}
+.tag.rf{background:var(--red-lt);color:var(--red);border-color:#e2b8b0;}
+.tag.room{background:var(--deep-2);color:#fff;border-color:var(--deep-2);}
+.tag.ot{background:var(--brass-lt);color:var(--brass-dk);border-color:#e2cfa8;}
+.tag.newpt{background:var(--brass);color:#fff;border-color:var(--brass);}
+.qwait{position:absolute;top:10px;right:12px;font-size:.72rem;color:var(--ink-sm);font-weight:600;}
+.qwait.long{color:var(--red);}
+.empty{font-size:.82rem;color:var(--ink-sm);padding:6px 4px 10px;}
+.done-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border-lt);font-size:.82rem;}
+.done-row a{color:var(--olive-dk);font-weight:600;text-decoration:none;}
+.done-row a:hover{text-decoration:underline;}
+.done-row label{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:.72rem;color:var(--ink-sm);cursor:pointer;white-space:nowrap;}
+.done-row input{accent-color:var(--olive);}
+
+/* CHART */
+.placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:70vh;color:var(--ink-sm);text-align:center;}
+.placeholder img{width:120px;opacity:.18;margin-bottom:14px;}
+.pt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px;}
+.pt-name{font-family:'DM Serif Display',serif;font-size:1.9rem;line-height:1.1;}
+.pt-meta{font-size:.84rem;color:var(--ink-sm);margin-top:3px;}
+.pain-big{background:var(--olive-dk);color:#fff;border-radius:12px;padding:8px 14px;text-align:center;min-width:86px;}
+.pain-big.hi{background:var(--red);}
+.pain-big b{font-size:1.6rem;display:block;line-height:1;}
+.pain-big span{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85;}
+.rfbar{background:var(--red-lt);border:1.5px solid #e2b8b0;color:var(--red);border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:12px;}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.bbtn{border:1.5px solid var(--border);background:var(--white);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--ink-md);}
+.bbtn:hover{border-color:var(--olive);}
+.bbtn.on{background:var(--deep-2);border-color:var(--deep-2);color:#fff;}
+.bbtn.ghost{border-color:transparent;color:var(--ink-sm);background:none;}
+.bbtn.ghost:hover{color:var(--red);}
+
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);}
+.card.pref{background:var(--brass-lt);border-color:#e2cfa8;}
+.clabel{font-size:.64rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.clabel::after{content:'';flex:1;height:1px;background:var(--border-lt);}
+.card.pref .clabel{color:var(--brass-dk);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:3px 12px;font-size:.86rem;}
+.kv dt{color:var(--ink-sm);font-weight:600;font-size:.78rem;padding-top:1px;}
+.narr{background:var(--bg);border-left:3px solid var(--sage);padding:10px 12px;border-radius:0 8px 8px 0;font-size:.86rem;line-height:1.65;margin-top:10px;}
+.hist{font-size:.82rem;border-top:1px solid var(--border-lt);padding:7px 0;display:flex;gap:10px;align-items:baseline;}
+.hist:first-child{border-top:none;}
+.hist .d{font-weight:700;min-width:88px;}
+.hist a{color:var(--olive-dk);margin-left:auto;font-weight:600;font-size:.76rem;}
+label.fl{display:block;font-size:.78rem;font-weight:600;color:var(--ink-md);margin:8px 0 5px;}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 11px;font-family:inherit;font-size:.88rem;background:var(--bg);color:var(--ink);outline:none;}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--olive);background:#fff;box-shadow:0 0 0 3px rgba(107,110,79,.12);}
+textarea{resize:vertical;min-height:58px;}
+
+/* CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{border:1.5px solid var(--border);background:var(--white);border-radius:100px;padding:5px 11px;font-size:.8rem;cursor:pointer;user-select:none;color:var(--ink-md);font-weight:500;transition:all .12s;}
+.chip:hover{border-color:var(--olive);}
+.chip.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}
+.chip.pos.on{background:var(--red);border-color:var(--red);}
+.chip.sm{padding:3px 8px;font-size:.74rem;min-width:34px;text-align:center;}
+.seg-grp{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px;}
+.seg-grp .gl{min-width:72px;font-size:.72rem;font-weight:700;color:var(--ink-sm);padding-top:4px;text-transform:uppercase;letter-spacing:.06em;}
+.vt{display:inline-flex;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;}
+.vt button{border:none;background:var(--white);padding:9px 18px;cursor:pointer;font-weight:700;font-size:.86rem;color:var(--ink-md);border-right:1px solid var(--border);}
+.vt button:last-child{border-right:none;}
+.vt button.on{background:var(--olive-dk);color:#fff;}
+.ortho{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;font-size:.82rem;}
+.ortho .t{padding:3px 0;}
+.cpt{display:inline-block;background:var(--deep-2);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:.82rem;}
+.hint{font-size:.74rem;color:var(--ink-sm);}
+
+/* SIGN BAR */
+.signbar{position:fixed;bottom:0;left:330px;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:12px 26px;display:flex;align-items:center;gap:12px;z-index:20;}
+.signbar .who{font-size:.84rem;color:var(--ink-sm);}
+.btn{border:none;border-radius:10px;padding:12px 22px;font-weight:700;font-size:.92rem;cursor:pointer;}
+.btn-sign{background:var(--olive-dk);color:#fff;margin-left:auto;box-shadow:0 4px 16px rgba(85,88,63,.3);}
+.btn-sign:hover{background:var(--deep-2);}
+.btn-sign:disabled{opacity:.5;cursor:wait;}
+.btn-lt{background:var(--mist);color:var(--olive-dk);border:1.5px solid var(--sage-lt);}
+
+/* TOAST / MODAL / LOCK */
+.toast{position:fixed;top:76px;right:20px;background:var(--deep);color:#fff;border-radius:10px;padding:12px 16px;box-shadow:var(--shadow-md);z-index:90;font-size:.86rem;max-width:380px;display:none;}
+.toast a{color:var(--brass);font-weight:700;}
+.toast.err{background:var(--red);}
+.ov{position:fixed;inset:0;background:rgba(28,29,25,.55);display:none;align-items:center;justify-content:center;z-index:100;}
+.ov.open{display:flex;}
+.modal{background:#fff;border-radius:14px;padding:24px;width:460px;max-width:92vw;box-shadow:var(--shadow-md);}
+.modal h2{font-family:'DM Serif Display',serif;font-weight:400;margin-bottom:6px;}
+.lock{position:fixed;inset:0;background:var(--deep);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;color:#f4f1e9;cursor:pointer;}
+.lock.on{display:flex;}
+.lock img{width:150px;opacity:.9;margin-bottom:18px;}
+.lock p{font-size:.9rem;color:#b9bca9;}
+.hide{display:none!important;}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-l">
+    <img class="top-logo" src="cvc-logo-cream.png" alt="">
+    <div><div class="top-title">Waiting <em>Room</em></div><div class="top-sub">Colleyville Chiropractic | CVC Spine</div></div>
+  </div>
+  <div class="top-r">
+    <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
+    <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
+    <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Lock</button>
+    <button class="tbtn" onclick="openSettings()">⚙</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <aside class="side">
+    <div class="sec-h">Waiting <span class="ct" id="ct-wait">0</span></div>
+    <div id="q-wait"></div>
+    <div class="sec-h">In Room <span class="ct" id="ct-room">0</span></div>
+    <div id="q-room"></div>
+    <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div>
+    <div id="q-done"></div>
+    <p class="hint" style="margin-top:8px;">Front desk: check "In Jane" once a PDF is uploaded to the patient's chart.</p>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="placeholder" id="placeholder">
+      <img src="cvc-logo-olive.png" alt="">
+      <div style="font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--ink-md);">Pick a patient on the left</div>
+      <div style="margin-top:4px;">New check-ins from the iPad show up automatically.</div>
+    </div>
+    <div id="chart" class="hide"></div>
+  </main>
+</div>
+
+<div class="signbar hide" id="signbar">
+  <span class="who" id="sb-who"></span>
+  <span class="cpt" id="sb-cpt">—</span>
+  <button class="btn btn-sign" id="sign-btn" onclick="signNote()">✍ Sign &amp; Complete Note</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SETTINGS -->
+<div class="ov" id="settings">
+  <div class="modal">
+    <h2>⚙ Waiting Room Setup</h2>
+    <p class="hint" style="margin-bottom:12px;">Use the <strong>doctor key</strong> (not the kiosk key). Only use this on clinic computers. Nothing about patients is saved on this computer.</p>
+    <label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
+    <label class="fl">Doctor key</label><input type="text" id="cfg-key" placeholder="d-…" spellcheck="false" style="-webkit-text-security:disc;">
+    <p class="hint" id="cfg-status" style="margin:10px 0;min-height:1.2em;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-lt" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-sign" style="margin-left:0;" onclick="saveSettings()">Test &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="lock" id="lock" onclick="unlock()">
+  <img src="cvc-logo-cream.png" alt="">
+  <p>Locked to protect patient privacy — click anywhere to resume</p>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// CVC WAITING ROOM v3 — provider side
+// Data lives only in Google (Apps Script). This page keeps drafts in memory only.
+// ════════════════════════════════════════════════
+const CFG_KEY='cvc_waiting_cfg_v1';
+const POLL_MS=20000, LOCK_MS=10*60*1000;
+const SVC={chiro:'Chiropractic',sw:'Shockwave',wl:'Weight Loss',np:'NeuroPath'};
+
+const OPT={
+  palpation:['Hypertonicity','Tenderness','Trigger points','Restricted motion / fixation','Edema','Guarding','Spasm'],
+  areas:['Cervical','Upper trap','Thoracic','Lumbar','QL','SI / Pelvis','Glute / Piriformis','Shoulder','Hip','Knee','Foot / Ankle','Wrist / Hand'],
+  segments:{
+    'Cervical':['C0/Occ','C1','C2','C3','C4','C5','C6','C7'],
+    'Thoracic':['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','Ribs'],
+    'Lumbar':['L1','L2','L3','L4','L5'],
+    'Sac/Pelvis':['Sacrum','SI L','SI R']
+  },
+  technique:['Diversified','Activator','Drop (Thompson)','Flexion-Distraction','Gonstead','Toggle','Instrument-assisted'],
+  extremity:['Shoulder L','Shoulder R','Elbow L','Elbow R','Wrist L','Wrist R','Hip L','Hip R','Knee L','Knee R','Ankle/Foot L','Ankle/Foot R','TMJ'],
+  modalities:['Shockwave (ESWT)','Laser','Roller table','E-stim','Soft tissue / IASTM','Therapeutic exercise','Kinesio tape','Cupping','Ice / Heat'],
+  response:['Tolerated well','Improved ROM','Decreased pain','Mild soreness expected','No change','Adverse response'],
+  progress:['Initial','Improving','Plateau','Worsening','Maintenance'],
+  plan:['Continue current plan','HEP reviewed','Re-exam due','Progress care phase','Refer out','Release / PRN'],
+  ortho:["Spurling's","Cervical distraction","Shoulder depression","Kemp's","SLR","Bragard's","Slump","FABER / Patrick's","Yeoman's","Ely's","Valsalva","Adson's","Hawkins-Kennedy","Neer's","Empty can"]
+};
+
+let cfg={}, Q={open:[],done:[]}, selId=null, drafts={}, seen=new Set(), firstLoad=true, pollT=null, idleT=null, signing=false;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function $(id){return document.getElementById(id);}
+
+// ── CONFIG / API ──
+function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}}
+function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||'';$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';}
+function closeSettings(){$('settings').classList.remove('open');}
+async function saveSettings(){
+  const url=$('cfg-url').value.trim(),key=$('cfg-key').value.trim();
+  $('cfg-status').textContent='Testing…';
+  try{
+    const r=await api('ping',{},{url,key});
+    if(r.role!=='doctor')throw new Error('That is the kiosk key — use the doctor key here.');
+    cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+    $('cfg-status').textContent='✓ Connected';setTimeout(()=>{closeSettings();refresh(true);},600);
+  }catch(e){$('cfg-status').textContent='✗ '+e.message;}
+}
+async function api(action,payload,override){
+  const c=override||cfg;
+  if(!c.url||!c.key)throw new Error('Not set up — click ⚙');
+  const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:c.key,...payload}),redirect:'follow'});
+  const d=await res.json();
+  if(!d.ok)throw new Error(d.error||'Server error');
+  return d;
+}
+function toast(html,err,ms){const t=$('toast');t.innerHTML=html;t.className='toast'+(err?' err':'');t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms||6000);}
+
+// ── QUEUE ──
+async function refresh(manual){
+  if(!cfg.url||!cfg.key){$('live-txt').textContent='Not set up';$('live').classList.add('err');return;}
+  try{
+    const d=await api('queue',{});
+    const fresh=d.open.filter(v=>v.status==='waiting'&&!seen.has(v.visitId));
+    if(!firstLoad&&fresh.length){chime();toast(`🔔 New check-in: <strong>${esc(fresh.map(v=>v.firstName).join(', '))}</strong>`);}
+    d.open.forEach(v=>seen.add(v.visitId));
+    firstLoad=false;Q=d;
+    $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    renderQueue(fresh.map(v=>v.visitId));
+    document.title=(d.open.filter(v=>v.status==='waiting').length?`(${d.open.filter(v=>v.status==='waiting').length}) `:'')+'Waiting Room — CVC';
+    if(selId&&!d.open.find(v=>v.visitId===selId)){closeChart();}
+  }catch(e){$('live').classList.add('err');$('live-txt').textContent='Offline — retrying';if(manual)toast(esc(e.message),true);}
+}
+function mins(ts){const t=new Date(String(ts).replace(' ','T'));return Math.max(0,Math.round((Date.now()-t)/60000));}
+function age(dob){if(!dob)return'';const d=new Date(dob+'T12:00');let a=new Date().getFullYear()-d.getFullYear();const m=new Date().getMonth()-d.getMonth();if(m<0||(m===0&&new Date().getDate()<d.getDate()))a--;return a;}
+function qCard(v,isNew){
+  const s=v.subjective||{};const w=mins(v.checkedInAt);
+  return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
+    <div class="qn">${esc(v.name)}</div>
+    <div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
+    <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.services&&s.services.some(k=>k!=='wl')?' · Pain '+esc(s.pain)+'/10':''}</div>
+    <div class="qtags">
+      ${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}
+      ${v.visitCount===0?'<span class="tag newpt">NEW PT</span>':''}
+      ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}
+      ${s.isOneTap?'<span class="tag ot">No changes</span>':''}
+      ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}
+      ${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}
+    </div></div>`;
+}
+function renderQueue(newIds){
+  const wait=Q.open.filter(v=>v.status==='waiting'),room=Q.open.filter(v=>v.status==='in-room');
+  $('ct-wait').textContent=wait.length;$('ct-room').textContent=room.length;$('ct-done').textContent=Q.done.length;
+  $('q-wait').innerHTML=wait.map(v=>qCard(v,newIds&&newIds.includes(v.visitId))).join('')||'<div class="empty">No one waiting.</div>';
+  $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
+  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
+    <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
+}
+async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});const d=Q.done.find(x=>x.visitId===id);if(d)d.janeUploaded=val;}catch(e){toast(esc(e.message),true);}}
+
+// ── CHART ──
+function curV(){return Q.open.find(v=>v.visitId===selId);}
+function lastProvider(v){return (v.history||[]).find(h=>h.provider&&Object.keys(h.provider).length)?.provider||null;}
+function newDraft(v){
+  const lp=lastProvider(v);
+  return{visitType:v.visitCount===0?'New Exam':'Daily Visit',subjectiveAddendum:'',palpation:[],palpationAreas:[],objectiveNotes:'',
+    exam:{ortho:OPT.ortho.map(t=>({t,r:'',side:''}))},dx:lp?.dx||'',progress:v.visitCount===0?'Initial':'',assessmentNotes:'',
+    segments:[],technique:[],extremity:[],modalities:[],modalityNotes:'',response:[],plan:[],frequency:lp?.frequency||'',nextVisit:'',providerNotes:'',
+    carePrefs:v.carePrefs||''};
+}
+function openChart(id){
+  selId=id;const v=curV();if(!v)return;
+  if(!drafts[id])drafts[id]=newDraft(v);
+  renderQueue();renderChart();
+  $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');
+  $('main').scrollTop=0;
+}
+function closeChart(){selId=null;$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
+
+function chips(field,opts,cls){const D=drafts[selId];const arr=D[field]||[];
+  return `<div class="chips">${opts.map(o=>`<span class="chip${cls?' '+cls:''}${arr.includes(o)?' on':''}" onclick="togChip('${field}',${esc(JSON.stringify(o)).replace(/'/g,'&#39;')},this)">${esc(o)}</span>`).join('')}</div>`;}
+function single(field,opts){const D=drafts[selId];
+  return `<div class="chips">${opts.map(o=>`<span class="chip${D[field]===o?' on':''}" onclick="setOne('${field}',${esc(JSON.stringify(o))},this)">${esc(o)}</span>`).join('')}</div>`;}
+function togChip(field,val,el){const D=drafts[selId];D[field]=D[field]||[];const i=D[field].indexOf(val);if(i>-1)D[field].splice(i,1);else D[field].push(val);el.classList.toggle('on');updateCPT();}
+function setOne(field,val,el){const D=drafts[selId];D[field]=D[field]===val?'':val;el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));if(D[field])el.classList.add('on');}
+function bindText(field,val){drafts[selId][field]=val;}
+function bindExam(field,val){drafts[selId].exam[field]=val;}
+function setOrtho(i,r,el){const o=drafts[selId].exam.ortho[i];o.r=o.r===r?'':r;el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));if(o.r)el.classList.add('on');}
+function setVT(t){drafts[selId].visitType=t;renderChart();}
+
+function spinalRegions(segs){
+  const r=new Set();
+  segs.forEach(s=>{
+    if(/^C/.test(s))r.add('cervical');else if(/^T|Ribs/.test(s))r.add('thoracic');else if(/^L/.test(s))r.add('lumbar');
+    else if(s==='Sacrum')r.add('sacral');else if(/^SI/.test(s))r.add('pelvic');
+  });return r.size;
+}
+function cptFor(D){
+  const n=spinalRegions(D.segments||[]),c=[];
+  if(n>=5)c.push('98942');else if(n>=3)c.push('98941');else if(n>=1)c.push('98940');
+  if((D.extremity||[]).length)c.push('98943');
+  return c.join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');
+}
+function updateCPT(){const D=drafts[selId];if(!D)return;const t=cptFor(D)||'No CMT selected';$('sb-cpt').textContent=t;const el=$('cpt-inline');if(el)el.textContent=t;}
+
+function copyLast(){
+  const v=curV(),lp=lastProvider(v);if(!lp){toast('No previous signed visit to copy.',true);return;}
+  const D=drafts[selId];
+  ['segments','technique','extremity','modalities','modalityNotes','palpation','palpationAreas','dx','frequency','plan'].forEach(k=>{if(lp[k]!=null)D[k]=Array.isArray(lp[k])?lp[k].slice():lp[k];});
+  renderChart();toast('Copied treatment from last visit — adjust anything that changed.');
+}
+
+async function savePrefs(){
+  const v=curV();const val=$('prefs-txt').value;
+  try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;drafts[selId].carePrefs=val;toast('Care preferences saved.');}catch(e){toast(esc(e.message),true);}
+}
+async function setRoom(room){
+  const v=curV();
+  try{await api('setStatus',{visitId:v.visitId,status:room?'in-room':'waiting',room:room||''});v.room=room||'';v.status=room?'in-room':'waiting';renderQueue();renderChart();}catch(e){toast(esc(e.message),true);}
+}
+async function removeVisit(){
+  const v=curV();if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show — nothing gets signed)`))return;
+  try{await api('remove',{visitId:v.visitId});delete drafts[v.visitId];Q.open=Q.open.filter(x=>x.visitId!==v.visitId);closeChart();}catch(e){toast(esc(e.message),true);}
+}
+
+function subjSummary(s){
+  const clinical=(s.services||[]).some(k=>k!=='wl');
+  const rows=[];
+  if(clinical){
+    rows.push(['Overall',s.overall],['Area(s)',(s.regions||[]).join(', ')+(s.otherReg?' ('+s.otherReg+')':'')],['Symptoms',(s.symptoms||[]).join(', ')],
+      ['Function',[s.funcImpact&&'Impact '+s.funcImpact,s.rom&&'ROM '+s.rom,s.adl&&'ADLs '+s.adl].filter(Boolean).join(' · ')]);
+  }
+  if((s.services||[]).includes('wl'))rows.push(['Weight',[s.wlWeight&&s.wlWeight+' lbs',s.wlGoalWeight&&'goal '+s.wlGoalWeight,s.wlProgress].filter(Boolean).join(' · ')],
+    ['Compliance',[s.wlNutrition&&'Nutrition '+s.wlNutrition,s.wlExercise&&'Exercise '+s.wlExercise,s.wlWater&&'Water '+s.wlWater,s.wlSleep&&'Sleep '+s.wlSleep].filter(Boolean).join(' · ')],
+    ['Struggles',(s.wlStruggles||[]).join(', ')]);
+  rows.push(['New injury',s.newInjury==='Yes'?'YES — '+(s.injuryTxt||''):'No'],['Meds',s.medChg==='Yes'?'Changed — '+(s.medTxt||''):'No change'],
+    ['New conditions',s.newCond==='Yes'?'YES — '+(s.condTxt||''):'None'],['Goals',(s.goals||[]).join(', ')],['Patient note',s.ptNotes],['Interested in',(s.interests||[]).join(', ')]);
+  return '<dl class="kv">'+rows.filter(r=>r[1]).map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')+'</dl>';
+}
+
+function renderChart(){
+  const v=curV(),D=drafts[selId];if(!v||!D)return;
+  const s=v.subjective||{},isExam=D.visitType!=='Daily Visit',ex=D.exam;
+  const clinical=(s.services||[]).some(k=>k!=='wl');
+  const hist=(v.history||[]);
+  $('sb-who').textContent=v.name+' · '+D.visitType;
+  $('chart').innerHTML=`
+  <div class="pt-head">
+    <div>
+      <div class="pt-name">${esc(v.name)}</div>
+      <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.visitCount===0?'<strong style="color:var(--brass-dk)">First visit</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}</div>
+    </div>
+    ${clinical?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Pain /10</span></div>`:''}
+  </div>
+  ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG — patient reports new or worsening numbness, weakness, or bowel/bladder changes. Evaluate before treating.</div>':''}
+
+  <div class="bar">
+    ${['Room 1','Room 2','Room 3'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
+    ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}
+    <button class="bbtn ghost" onclick="removeVisit()" style="margin-left:auto;">Remove check-in</button>
+  </div>
+
+  <div class="card pref">
+    <div class="clabel">Care Preferences — Every Visit</div>
+    <div style="display:flex;gap:8px;">
+      <textarea id="prefs-txt" style="min-height:44px;background:#fff;" placeholder="e.g., Activator on neck, manual everywhere else" oninput="drafts[selId].carePrefs=this.value">${esc(D.carePrefs)}</textarea>
+      <button class="btn btn-lt" onclick="savePrefs()" style="align-self:flex-start;">Save</button>
+    </div>
+    ${v.prefsUpdatedBy?`<div class="hint" style="margin-top:4px;">Last updated by ${esc(v.prefsUpdatedBy)}</div>`:''}
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="clabel">Patient Subjective ${s.isOneTap?'<span class="tag ot" style="letter-spacing:0;">No changes (one-tap)</span>':''}</div>
+      ${subjSummary(s)}
+      <label class="fl">Provider addendum</label>
+      <textarea oninput="bindText('subjectiveAddendum',this.value)" placeholder="Anything they told you in the room…">${esc(D.subjectiveAddendum)}</textarea>
+    </div>
+    <div class="card">
+      <div class="clabel">Recent Visits</div>
+      ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.segments&&h.provider.segments.length?' · '+esc(h.provider.segments.join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
+      ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%;" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="clabel">Visit Type</div>
+    <div class="vt">${['Daily Visit','New Exam','Re-Exam'].map(t=>`<button class="${D.visitType===t?'on':''}" onclick="setVT('${t}')">${t}</button>`).join('')}</div>
+  </div>
+
+  <div class="card">
+    <div class="clabel">Objective</div>
+    <label class="fl" style="margin-top:0;">Palpation</label>${chips('palpation',OPT.palpation)}
+    <label class="fl">Areas</label>${chips('palpationAreas',OPT.areas)}
+    ${isExam?`
+    <div class="grid4" style="margin-top:10px;">
+      <div><label class="fl">BP</label><input type="text" value="${esc(ex.bp)}" oninput="bindExam('bp',this.value)" placeholder="120/80"></div>
+      <div><label class="fl">HR</label><input type="text" value="${esc(ex.hr)}" oninput="bindExam('hr',this.value)" placeholder="72"></div>
+      <div><label class="fl">Height</label><input type="text" value="${esc(ex.ht)}" oninput="bindExam('ht',this.value)" placeholder="5'10&quot;"></div>
+      <div><label class="fl">Weight</label><input type="text" value="${esc(ex.wt)}" oninput="bindExam('wt',this.value)" placeholder="180 lb"></div>
+    </div>
+    <label class="fl">Posture</label><input type="text" value="${esc(ex.posture)}" oninput="bindExam('posture',this.value)" placeholder="e.g., anterior head carriage, R high shoulder">
+    <div class="grid2">
+      <div><label class="fl">Cervical ROM</label><input type="text" value="${esc(ex.romC)}" oninput="bindExam('romC',this.value)" placeholder="WNL / ↓ R rot w/ pain"></div>
+      <div><label class="fl">Thoracic ROM</label><input type="text" value="${esc(ex.romT)}" oninput="bindExam('romT',this.value)" placeholder="WNL"></div>
+      <div><label class="fl">Lumbar ROM</label><input type="text" value="${esc(ex.romL)}" oninput="bindExam('romL',this.value)" placeholder="Flex 60° w/ pain"></div>
+      <div><label class="fl">Extremity ROM</label><input type="text" value="${esc(ex.romX)}" oninput="bindExam('romX',this.value)" placeholder="—"></div>
+    </div>
+    <label class="fl">Orthopedic tests <span class="hint">(tap − or +, leave blank if not performed)</span></label>
+    <div class="ortho">${ex.ortho.map((o,i)=>`<span class="t">${esc(o.t)}</span>
+      <span class="chips"><span class="chip sm${o.r==='−'?' on':''}" onclick="setOrtho(${i},'−',this)">−</span><span class="chip sm pos${o.r==='+'?' on':''}" onclick="setOrtho(${i},'+',this)">+</span></span>
+      <select style="width:74px;padding:3px 6px;font-size:.76rem;" onchange="drafts[selId].exam.ortho[${i}].side=this.value"><option value="">side</option>${['L','R','Bilat'].map(x=>`<option${o.side===x?' selected':''}>${x}</option>`).join('')}</select>`).join('')}</div>
+    <div class="grid2">
+      <div><label class="fl">Reflexes (DTR)</label><input type="text" value="${esc(ex.dtr)}" oninput="bindExam('dtr',this.value)" placeholder="2+ and symmetric UE/LE"></div>
+      <div><label class="fl">Sensation (dermatomes)</label><input type="text" value="${esc(ex.derm)}" oninput="bindExam('derm',this.value)" placeholder="Intact to light touch"></div>
+      <div><label class="fl">Motor (myotomes)</label><input type="text" value="${esc(ex.motor)}" oninput="bindExam('motor',this.value)" placeholder="5/5 throughout"></div>
+      <div><label class="fl">Outcome measure</label><input type="text" value="${esc(ex.outcome)}" oninput="bindExam('outcome',this.value)" placeholder="ODI 32% / NDI 18%"></div>
+    </div>`:''}
+    <label class="fl">Other findings</label>
+    <input type="text" value="${esc(D.objectiveNotes)}" oninput="bindText('objectiveNotes',this.value)" placeholder="Optional">
+  </div>
+
+  <div class="card">
+    <div class="clabel">Assessment</div>
+    <label class="fl" style="margin-top:0;">Diagnoses <span class="hint">(carried over from last visit — edit if changed)</span></label>
+    <textarea oninput="bindText('dx',this.value)" placeholder="M54.50 Low back pain, unspecified&#10;M99.03 Segmental dysfunction, lumbar">${esc(D.dx)}</textarea>
+    <label class="fl">Progress</label>${single('progress',OPT.progress)}
+    <label class="fl">Notes</label>
+    <input type="text" value="${esc(D.assessmentNotes)}" oninput="bindText('assessmentNotes',this.value)" placeholder="Optional">
+  </div>
+
+  <div class="card">
+    <div class="clabel">Treatment Rendered</div>
+    <label class="fl" style="margin-top:0;">CMT segments &nbsp;<span class="cpt" id="cpt-inline">—</span></label>
+    ${Object.entries(OPT.segments).map(([g,opts])=>`<div class="seg-grp"><span class="gl">${g}</span>${chips('segments',opts,'sm')}</div>`).join('')}
+    <label class="fl">Technique</label>${chips('technique',OPT.technique)}
+    <label class="fl">Extremity adjusting</label>${chips('extremity',OPT.extremity)}
+    <label class="fl">Therapies</label>${chips('modalities',OPT.modalities)}
+    <input type="text" style="margin-top:6px;" value="${esc(D.modalityNotes)}" oninput="bindText('modalityNotes',this.value)" placeholder="Details (e.g., Shockwave L plantar fascia 2000 pulses @ 2.0 bar; Laser 8 min)">
+    <label class="fl">Response</label>${chips('response',OPT.response)}
+  </div>
+
+  <div class="card">
+    <div class="clabel">Plan</div>
+    ${chips('plan',OPT.plan)}
+    <div class="grid2">
+      <div><label class="fl">Frequency</label><input type="text" value="${esc(D.frequency)}" oninput="bindText('frequency',this.value)" placeholder="2x/wk × 4 wks"></div>
+      <div><label class="fl">Next visit</label><input type="text" value="${esc(D.nextVisit)}" oninput="bindText('nextVisit',this.value)" placeholder="Thu / 3-4 days"></div>
+    </div>
+    <label class="fl">Provider notes</label>
+    <textarea oninput="bindText('providerNotes',this.value)" placeholder="Optional">${esc(D.providerNotes)}</textarea>
+  </div>`;
+  updateCPT();
+}
+
+async function signNote(){
+  if(signing)return;
+  const v=curV(),D=drafts[selId];if(!v)return;
+  const clinical=(v.subjective.services||[]).some(k=>k!=='wl');
+  if(clinical&&!(D.segments.length||D.extremity.length||D.modalities.length)&&!confirm('No treatment selected. Sign anyway?'))return;
+  if(clinical&&!D.dx.trim()&&!confirm('No diagnosis entered. Sign anyway?'))return;
+  if(!confirm(`Sign ${D.visitType} note for ${v.name}?\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
+  signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
+  const provider={...D,cpt:cptFor(D)};delete provider.carePrefs;
+  try{
+    const r=await api('complete',{visitId:v.visitId,provider,carePrefs:D.carePrefs});
+    toast(`✓ Signed — <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">open PDF</a>`,false,10000);
+    delete drafts[v.visitId];closeChart();await refresh();
+  }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
+  finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}
+}
+
+// ── NEW-ARRIVAL CHIME ──
+function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,a.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.15,a.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+i*.18+.35);o.start(a.currentTime+i*.18);o.stop(a.currentTime+i*.18+.4);});}catch(e){}}
+
+// ── PRIVACY LOCK ──
+function lockNow(){$('lock').classList.add('on');}
+function unlock(){$('lock').classList.remove('on');bumpIdle();}
+function bumpIdle(){clearTimeout(idleT);idleT=setTimeout(lockNow,LOCK_MS);}
+['mousemove','keydown','click','scroll'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+
+// ── BOOT ──
+window.addEventListener('load',()=>{
+  loadCfg();bumpIdle();
+  if(!cfg.url||!cfg.key){openSettings();}
+  refresh();pollT=setInterval(refresh,POLL_MS);
+});
+window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.preventDefault();e.returnValue='';}});
+</script>
+</body>
+</html>

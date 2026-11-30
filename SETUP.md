@@ -1,0 +1,44 @@
+# CVC Check-In v3: Setup (about 10 minutes, one time)
+
+**How it works:**
+- **iPad (`checkin.html`)** → **Google Apps Script (your account)** → **Google Sheet + Drive**.
+- The doctor's computer (`waiting.html`) reads from the same script.
+- The iPad never logs into Google, so nothing on it can expire or disconnect.
+- No patient info is saved on the iPad or the computers. It all lives in your Google Workspace, which is covered by your BAA.
+
+## 1. Create the backend
+1. Sign in to **the practice Google Workspace account**, the one with the HIPAA BAA, and go to https://script.google.com.
+2. Click **New project** and name it **CVC Check-In**.
+3. Delete what's in `Code.gs` and paste in everything from `apps-script/Code.gs` in this repo. Save.
+4. In the function dropdown at the top, pick **`setup`** and click **Run**. Approve the permissions. Google will warn that the app is unverified. That's normal for your own scripts: click Advanced, then Go to CVC Check-In.
+5. Open **Execution log**. It shows:
+   - **Kiosk key** (`k-…`) for the iPad
+   - **Doctor key** (`d-…`) for the room computers only
+   - Links to the new **CVC Check-In Data (PHI)** sheet and the **Signed Notes** folder
+
+## 2. Deploy it
+1. Click **Deploy → New deployment**, then the gear icon → **Web app**.
+2. Set **Execute as: Me** and **Who has access: Anyone**. The keys protect it. "Anyone" only lets a browser reach the URL.
+3. Click **Deploy**, then copy the **Web app URL**. It ends in `/exec`.
+
+> If you edit Code.gs later, go to **Deploy → Manage deployments → ✏️ → Version: New version**. That keeps the same URL.
+
+## 3. Set up the iPad
+1. Open `https://drrhude.github.io/checkin/checkin.html` in Safari, then tap **Share → Add to Home Screen**.
+2. Open it, tap **⚙**, paste the **URL** and the **kiosk key**, and tap **Test & Save**.
+3. Optional: turn on **Settings → Accessibility → Guided Access** so patients can't leave the app.
+
+## 4. Set up Room 2 / Room 3 computers
+1. Open `https://drrhude.github.io/checkin/waiting.html`, click **⚙**, and paste the **URL** and the **doctor key**.
+2. Bookmark it, or install it as an app: in Chrome, **⋮ → Cast, save, and share → Install page as app**.
+3. The screen locks itself after 10 minutes idle. Click anywhere to resume.
+
+## Daily flow
+1. The patient checks in on the iPad. They show up in **Waiting** with a chime.
+2. Click their card, then **Room 2**.
+3. Chart the visit. Use **Copy last visit's treatment** for repeat patients.
+4. Click **Sign & Complete**. The PDF lands in **Signed Notes**.
+5. The front desk uploads the PDF to Jane and checks **In Jane**.
+
+## If a key leaks
+Run **`rotateKeys`** in the script editor, then re-enter the new keys in ⚙ on each device.

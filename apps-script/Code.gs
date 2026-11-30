@@ -87,7 +87,18 @@ function showKeys() {
 function showPatientLink() {
   ensureSchema_(true);
   const p = PropertiesService.getScriptProperties();
-  const url = ScriptApp.getService().getUrl();
+  // getUrl() from the editor returns the /dev URL (login required), so use the real /exec URL.
+  let url = p.getProperty('WEB_APP_URL') || '';
+  if (!/\/exec$/.test(url)) {
+    const u = ScriptApp.getService().getUrl() || '';
+    if (/\/exec$/.test(u)) url = u;
+  }
+  if (!/\/exec$/.test(url)) {
+    Logger.log('Missing the web app URL. Go to Project Settings → Script Properties → Add property:');
+    Logger.log('  Property: WEB_APP_URL   Value: the URL from Deploy → Manage deployments (ends in /exec)');
+    Logger.log('Then run showPatientLink again.');
+    return;
+  }
   Logger.log('Text this link to new patients:');
   Logger.log('https://drrhude.github.io/checkin/checkin.html#home&u=' + encodeURIComponent(url) + '&k=' + p.getProperty('REMOTE_KEY'));
 }

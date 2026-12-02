@@ -442,6 +442,18 @@ function queue_() {
       .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))[0];
     return first ? { dos: normDob_(first.dos), outcomes: parse_(first.outcomesJson, {}) } : null;
   };
+  // Re-exam clock: from the last signed New Exam / Re-Exam, or (before any exam in this system) from the first outcome measures.
+  const examInfo = (id, newPt) => {
+    if (newPt) return null;
+    const mine = visits.filter(x => x.patientId === id && x.status === 'completed');
+    const ex = mine.filter(x => x.visitType === 'New Exam' || x.visitType === 'Re-Exam').map(x => normDob_(x.dos)).sort().pop() || '';
+    const bl = baseline(id);
+    const ref = ex || (bl ? bl.dos : '');
+    if (!ref) return null;
+    const days = Math.floor((new Date(today) - new Date(ref)) / 86400000);
+    const n = mine.filter(x => ex ? normDob_(x.dos) > ref : normDob_(x.dos) >= ref).length + 1;
+    return { ref: ref, isExam: !!ex, days: days, visitNo: n, due: days >= 28 };
+  };
 
   return {
     now: now_(),
@@ -453,6 +465,7 @@ function queue_() {
         subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefs: parse_(p.prefsJson, null), prefsUpdatedBy: p.prefsUpdatedBy || '',
         newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
+        exam: examInfo(v.patientId, v.newPatient === 'Yes'),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
         history: history(v.patientId)
       };
@@ -591,6 +604,7 @@ function subjectiveNarrative_(s) {
   const svcs = (s.services || []).map(k => SVC_NAMES[k] || k).join(' + ') || 'care';
   const clinical = (s.services || []).some(k => ['chiro', 'sw', 'np'].indexOf(k) > -1);
   let t = 'Patient presents for ' + svcs + ' visit' + (s.isOneTap ? ' and confirmed no changes since last visit' : '') + '. ';
+  if (s.paper) t += 'Subjective transcribed from the patient\'s signed paper check-in form (DD-0); original scanned to chart. ';
   const regs = regions_(s);
   if (regs.length) {
     if (s.overall && s.overall !== 'First Visit') t += 'Reports feeling ' + s.overall.toLowerCase() + ' compared to last visit. ';

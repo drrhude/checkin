@@ -52,6 +52,15 @@ button,select,input,textarea{font-family:inherit;}
 .tag.rf{background:var(--red-lt);color:var(--red);border-color:#e2b8b0;}
 .tag.room{background:var(--deep-2);color:#fff;border-color:var(--deep-2);}
 .tag.ot{background:var(--brass-lt);color:var(--brass-dk);border-color:#e2cfa8;}
+.tag.due{background:var(--deep-2);color:#fff;border-color:var(--deep-2);}
+.qc.rf{border-color:var(--red);background:var(--red-lt);}
+.qc.rf .qn::before{content:'⚠ ';color:var(--red);}
+.duebar{background:var(--deep-2);color:#fff;border-radius:10px;padding:10px 14px;font-weight:600;margin-bottom:12px;}
+.pp-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:6px;}
+.pp-4{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;}
+.pp-4 label,.pp-svc label{font-size:.82rem;display:flex;align-items:center;gap:6px;}
+.pp-svc{display:flex;flex-wrap:wrap;gap:4px 14px;}
+input[type=date]{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:6px 10px;font-size:.86rem;background:var(--bg);color:var(--ink);font-family:inherit;}
 .tag.newpt{background:var(--brass);color:#fff;border-color:var(--brass);}
 .qwait{position:absolute;top:10px;right:12px;font-size:.72rem;color:var(--ink-sm);font-weight:600;}
 .qwait.long{color:var(--red);}
@@ -172,6 +181,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   <div class="top-r">
     <span>Signing as <span class="signer" id="signer-name">—</span></span>
     <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
+    <button class="tbtn" onclick="openPaper()" title="Enter a patient who filled out the DD-0 paper form">📄 Paper Check-In</button>
     <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
     <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Lock</button>
     <button class="tbtn" onclick="openSettings()">⚙</button>
@@ -215,6 +225,24 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
       <button class="btn btn-lt" onclick="closeSettings()">Cancel</button>
       <button class="btn btn-lt" onclick="testSettings()">Test</button>
       <button class="btn btn-sign" style="margin-left:0;" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="paper">
+  <div class="modal" style="width:620px;max-height:92vh;overflow:auto;">
+    <h2>📄 Paper Check-In</h2>
+    <p class="hint" style="margin-bottom:6px;">Copy the top of the DD-0 form so this visit counts toward re-exams and shows in the chart. Scan the paper into Jane as usual.</p>
+    <div class="pp-row" style="grid-template-columns:1fr 1fr 1fr;"><div><label class="fl">First name</label><input type="text" id="pp-first"></div><div><label class="fl">Last name</label><input type="text" id="pp-last"></div><div><label class="fl">Date of birth</label><input type="date" id="pp-dob"></div></div>
+    <label class="fl">Here today for</label><div class="pp-svc" id="pp-svc"></div>
+    <label class="fl">Compared to last visit</label><select id="pp-overall"><option value="">—</option><option>Better</option><option>Same</option><option>Worse</option><option value="First Visit">First visit</option></select>
+    <label class="fl">Complaints (area · side · pain now)</label><div id="pp-cc"></div>
+    <label class="fl">Safety (any "Yes")</label>
+    <div class="pp-4"><label><input type="checkbox" id="pp-inj"> New injury</label><label><input type="checkbox" id="pp-rf"> ⚠ New numbness / weakness / bowel-bladder</label><label><input type="checkbox" id="pp-med"> Medication change</label><label><input type="checkbox" id="pp-cond"> New condition</label></div>
+    <label class="fl">Notes from the form (optional)</label><input type="text" id="pp-notes" placeholder="If-yes details, anything else for the doctor">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-lt" onclick="$('paper').classList.remove('open')">Cancel</button>
+      <button class="btn btn-sign" style="margin-left:0;" id="pp-go" onclick="savePaper()">Check In</button>
     </div>
   </div>
 </div>
@@ -357,7 +385,9 @@ async function refresh(manual){
   try{
     const d=await api('queue',{});
     const fresh=d.open.filter(v=>v.status==='waiting'&&!seen.has(v.visitId));
-    if(!firstLoad&&fresh.length){chime();toast(`🔔 New check-in: <strong>${esc(fresh.map(v=>v.firstName).join(', '))}</strong>`);}
+    if(!firstLoad&&fresh.length){const rfs=fresh.filter(v=>(v.subjective||{}).redFlags==='Yes');
+      chime();if(rfs.length){setTimeout(chime,500);setTimeout(chime,1000);toast(`⚠ RED FLAG check-in: <strong>${esc(rfs.map(v=>v.firstName).join(', '))}</strong> — evaluate before treating.`,true);}
+      else toast(`🔔 New check-in: <strong>${esc(fresh.map(v=>v.firstName).join(', '))}</strong>`);}
     d.open.forEach(v=>seen.add(v.visitId));firstLoad=false;Q=d;
     $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     renderQueue(fresh.map(v=>v.visitId));
@@ -367,17 +397,19 @@ async function refresh(manual){
 }
 function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).replace(' ','T')))/60000));}
 function age(dob){if(!dob)return'';const d=new Date(dob+'T12:00');let a=new Date().getFullYear()-d.getFullYear();const m=new Date().getMonth()-d.getMonth();if(m<0||(m===0&&new Date().getDate()<d.getDate()))a--;return a;}
+function onlyMt(s){const x=s.services||[];return x.length===1&&x[0]==='mt';}
 function qCard(v,isNew){
-  const s=v.subjective||{};const w=mins(v.checkedInAt);
-  return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
+  const s=v.subjective||{};const w=mins(v.checkedInAt);const ex=!onlyMt(s)&&v.exam;
+  return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}${s.redFlags==='Yes'?' rf':''}" onclick="openChart('${v.visitId}')">
     <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
     <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
+    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${ex&&ex.due?'<span class="tag due">RE-EXAM DUE</span>':''}${ex?`<span class="tag ot" title="Visit ${ex.visitNo} since ${ex.isExam?'last exam':'baseline scores'} (${esc(ex.ref)}), ${ex.days} days">V${ex.visitNo}</span>`:''}${s.paper?'<span class="tag ot">📄 Paper</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
       ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
 function renderQueue(newIds){
-  const wait=Q.open.filter(v=>v.status==='waiting'),room=Q.open.filter(v=>v.status==='in-room');
+  const rfv=v=>(v.subjective||{}).redFlags==='Yes'?1:0;
+  const wait=Q.open.filter(v=>v.status==='waiting').sort((a,b)=>rfv(b)-rfv(a)),room=Q.open.filter(v=>v.status==='in-room');
   $('ct-wait').textContent=wait.length;$('ct-room').textContent=room.length;$('ct-done').textContent=Q.done.length;
   $('q-wait').innerHTML=wait.map(v=>qCard(v,newIds&&newIds.includes(v.visitId))).join('')||'<div class="empty">No one waiting.</div>';
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
@@ -385,6 +417,35 @@ function renderQueue(newIds){
   $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
   $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
+}
+// ── PAPER CHECK-IN (DD-0) ──
+const PP_REG=['Neck','Mid-Back','Low Back','SI / Pelvis','Shoulder','Elbow','Wrist / Hand','Hip','Knee','Ankle / Foot','Feet / Hands (Neuropathy)','Headache / TMJ','Other'];
+function openPaper(){
+  ['pp-first','pp-last','pp-dob','pp-notes'].forEach(i=>$(i).value='');$('pp-overall').value='';
+  ['pp-inj','pp-rf','pp-med','pp-cond'].forEach(i=>$(i).checked=false);
+  $('pp-svc').innerHTML=Object.entries(SVC).map(([k,n])=>`<label><input type="checkbox" value="${k}"${k==='chiro'?' checked':''}> ${n}</label>`).join('');
+  $('pp-cc').innerHTML=[1,2,3].map(i=>`<div class="pp-row"><select id="pp-a${i}"><option value="">${['Main complaint','Second','Third'][i-1]} — area</option>${PP_REG.map(r=>`<option>${r}</option>`).join('')}</select>
+    <select id="pp-s${i}"><option value="">Side —</option><option>Left</option><option>Right</option><option>Both</option></select>
+    <select id="pp-p${i}"><option value="">Pain —</option>${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('')}</select></div>`).join('');
+  $('paper').classList.add('open');setTimeout(()=>$('pp-first').focus(),50);
+}
+async function savePaper(){
+  const first=$('pp-first').value.trim(),last=$('pp-last').value.trim(),dob=$('pp-dob').value;
+  if(!first||!last||!dob){toast('First name, last name and DOB are required.',true);return;}
+  const services=[...$('pp-svc').querySelectorAll('input:checked')].map(x=>x.value);
+  if(!services.length){toast('Pick at least one service.',true);return;}
+  const regions=[1,2,3].map(i=>({name:$('pp-a'+i).value,side:$('pp-s'+i).value,pain:$('pp-p'+i).value===''?'':Number($('pp-p'+i).value)})).filter(r=>r.name);
+  const yn=id=>$(id).checked?'Yes':'No',notes=$('pp-notes').value.trim();
+  const subjective={paper:true,overall:$('pp-overall').value,regions,symptoms:[],
+    newInjury:yn('pp-inj'),redFlags:yn('pp-rf'),medChg:yn('pp-med'),newCond:yn('pp-cond'),ptNotes:notes};
+  const btn=$('pp-go');btn.disabled=true;
+  try{
+    const f=await api('lookup',{firstName:first,lastName:last,dob});
+    if(!f.found&&!confirm(`No patient found for ${first} ${last} (${dob}). Create a new patient record?`)){btn.disabled=false;return;}
+    await api('checkin',{patient:f.found?{patientId:f.patientId}:{firstName:first,lastName:last,dob},services,subjective,lang:'en'});
+    $('paper').classList.remove('open');toast(`📄 ${esc(first)} checked in from paper.`);refresh();
+  }catch(e){toast(esc(e.message),true);}
+  btn.disabled=false;
 }
 async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
 
@@ -395,6 +456,7 @@ function defaultType(v){
   if(s.length===1&&s[0]==='mt')return 'Massage';
   if(s.length===1&&s[0]==='sw')return 'Shockwave';
   if(v.newPatient||v.visitCount===0)return 'New Exam';
+  if(v.exam&&v.exam.due)return 'Re-Exam';
   return 'Daily Visit';
 }
 const REG2ORTHO={'Neck':'Cervical','Headache / TMJ':'Cervical','Mid-Back':'Thoracic','Low Back':'Lumbar / SI','SI / Pelvis':'Lumbar / SI','Shoulder':'Shoulder','Elbow':'Elbow / Wrist','Wrist / Hand':'Elbow / Wrist','Hip':'Hip','Knee':'Knee','Ankle / Foot':'Ankle / Foot'};
@@ -637,6 +699,7 @@ function renderChart(){
   <div class="pt-head"><div><div class="pt-name">${esc(v.name)}</div>
     <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
     ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
+  ${v.exam&&v.exam.due&&!onlyMt(s)?`<div class="duebar">📋 Re-exam due — ${v.exam.days} days since ${v.exam.isExam?'last exam':'baseline scores'} (${esc(v.exam.ref)}), visit ${v.exam.visitNo}.${D.visitType==='Re-Exam'?' Visit type set to Re-Exam.':''}</div>`:''}
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
     ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}

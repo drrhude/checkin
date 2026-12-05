@@ -152,6 +152,14 @@ select.set{border-color:var(--olive);background:var(--mist);font-weight:600;}
 .toast.err{background:var(--red);}
 .ov{position:fixed;inset:0;background:rgba(28,29,25,.55);display:none;align-items:center;justify-content:center;z-index:100;}
 .ov.open{display:flex;}
+.modal.wide{width:860px;max-height:88vh;overflow:auto;}
+.pick{border:1px solid var(--sage-lt);border-radius:8px;padding:8px 10px;margin:4px 0;cursor:pointer;display:flex;gap:8px;align-items:center;}
+.pick:hover,.pick.on{background:var(--mist);border-color:var(--olive-dk);}
+.bk-row{display:grid;grid-template-columns:92px 1fr 150px 90px auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--sage-lt);font-size:.86rem;}
+.bk-row .jn{grid-column:2/6;color:var(--ink-sm);font-size:.78rem;}
+.bk-tot{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 12px;font-size:.86rem;}
+.bk-tot b{font-family:'DM Serif Display',serif;font-size:1.25rem;font-weight:400;margin-right:4px;}
+.late{background:#fbf6ea;border:1.5px solid #b08d3c;color:#6b5420;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.86rem;}
 .modal{background:#fff;border-radius:14px;padding:24px;width:480px;max-width:92vw;box-shadow:var(--shadow-md);}
 .modal h2{font-family:'DM Serif Display',serif;font-weight:400;margin-bottom:6px;}
 .lock{position:fixed;inset:0;background:var(--deep);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;color:#f4f1e9;cursor:pointer;}
@@ -172,6 +180,8 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   <div class="top-r">
     <span>Signing as <span class="signer" id="signer-name">—</span></span>
     <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
+    <button class="tbtn" onclick="openWalkin()" title="Patient didn't check in on the iPad">＋ Didn't sign in</button>
+    <button class="tbtn" onclick="openBacklog()" title="Unfinished notes from Jane">📋 Backlog <span id="bk-ct"></span></button>
     <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
     <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Lock</button>
     <button class="tbtn" onclick="openSettings()">⚙</button>
@@ -216,6 +226,43 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
       <button class="btn btn-lt" onclick="testSettings()">Test</button>
       <button class="btn btn-sign" style="margin-left:0;" onclick="saveSettings()">Save</button>
     </div>
+  </div>
+</div>
+
+<div class="ov" id="walkin">
+  <div class="modal">
+    <h2>Patient didn't sign in</h2>
+    <p class="hint" style="margin-bottom:10px;">Find them, or add them with name and date of birth. They can set up a PIN at the iPad next visit.</p>
+    <label class="fl">Search name or DOB (YYYY-MM-DD)</label><input type="text" id="wi-q" oninput="wiSearch()" placeholder="e.g. Garcia" spellcheck="false" autocomplete="off">
+    <div id="wi-res"></div>
+    <div id="wi-new" class="hide">
+      <div style="display:flex;gap:8px"><div style="flex:1"><label class="fl">First name</label><input type="text" id="wi-first"></div><div style="flex:1"><label class="fl">Last name</label><input type="text" id="wi-last"></div></div>
+      <label class="fl">Date of birth</label><input type="date" id="wi-dob" min="1900-01-01">
+    </div>
+    <label class="fl">Service</label><select id="wi-svc"><option value="chiro">Chiropractic</option><option value="sw">Shockwave</option><option value="chiro,sw">Chiropractic + Shockwave</option><option value="mt">Massage</option><option value="wl">Weight Loss</option><option value="np">NeuroPath</option></select>
+    <label class="fl">Subjective (what they told you)</label><textarea id="wi-subj" placeholder="e.g. Low back pain 5/10, better since last visit, stiff in the mornings."></textarea>
+    <label class="fl">Max pain today (0–10)</label><input type="number" id="wi-pain" min="0" max="10" step="1" style="max-width:100px">
+    <p class="hint" id="wi-status" style="margin:10px 0;min-height:1.2em;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-lt" onclick="closeWalkin()">Cancel</button>
+      <button class="btn btn-sign" style="margin-left:0;" onclick="startWalkin()">Start chart</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="backlog">
+  <div class="modal wide">
+    <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Charting backlog</h2>
+      <button class="btn btn-lt" style="margin-left:auto;padding:6px 14px" onclick="$('bk-file').click()">Import Jane CSV</button>
+      <button class="btn btn-lt" style="padding:6px 14px" onclick="closeBacklog()">Close</button></div>
+    <input type="file" id="bk-file" accept=".csv,text/csv" multiple class="hide" onchange="importBacklog(this.files)">
+    <p class="hint" style="margin:6px 0">Late entries: the note keeps the original date of service and is stamped with today's signing date. Chart only what your records support.</p>
+    <div class="bk-tot" id="bk-tot"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><label class="fl" style="margin:0">Show</label>
+      <select id="bk-payer" onchange="loadBacklog(0)" style="max-width:200px"><option value="">All payers (BCBS first)</option><option value="BCBS">BCBS only</option><option value="Medicare">Medicare only</option><option value="Cash/member">Cash / member only</option></select>
+      <select id="bk-view" onchange="loadBacklog(0)" style="max-width:220px"><option value="">Open visits</option><option value="corrections">Flagged: needs claim correction</option></select></div>
+    <div id="bk-list"></div>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button class="btn btn-lt" id="bk-prev" onclick="loadBacklog(bkOff-50)">‹ Newer 50</button><span class="hint" id="bk-page"></span><button class="btn btn-lt" id="bk-next" onclick="loadBacklog(bkOff+50)">Next 50 ›</button></div>
   </div>
 </div>
 
@@ -372,7 +419,7 @@ function qCard(v,isNew){
   return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
     <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
     <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
+    <div class="qtags">${v.lateEntry?`<span class="tag rf">LATE ENTRY ${esc(v.dos)}</span>`:''}${v.source==='provider'?'<span class="tag ot">No sign-in</span>':''}${v.room&&!v.lateEntry?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
       ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
@@ -425,6 +472,19 @@ function newDraft(v){
   if(s.massage){(s.massage.focus||[]).forEach(f=>(MT2AREA[f]||[]).forEach(a=>D.ms.areas[a]={L:true,R:true}));D.ms.pressure=s.massage.pressure||D.ms.pressure;}
   if(lp&&lp.sw){if(lp.sw.dose&&lp.sw.dose[0]&&lp.sw.dose[0].bar)D.sw.dose=lp.sw.dose.map(x=>Object.assign({},x));if(lp.sw.session){D.sw.session=String(+lp.sw.session+1);D.sw.sessionOf=lp.sw.sessionOf||'';}}
   if(lp&&lp.ms){['tech','duration'].forEach(k=>{if(lp.ms[k])D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});}
+  if(s.janeNotes)Object.assign(D.adj.tech,techFromJane(s.janeNotes));
+  if(s.claim){const c=s.claim,codes=c.items.map(i=>i.code);
+    D.dxList=(c.dx||[]).map((code,i)=>({code,desc:DX[code]||'',primary:i===0,fromClaim:true}));
+    const U=k=>(c.items.find(i=>i.code===k)||{}).units||1;
+    if(codes.includes('97012'))D.mods.traction={on:true};
+    if(codes.includes('97035'))D.mods.us={on:true};
+    if(codes.includes('97110'))D.mods.tex={on:true,units:String(U('97110'))};
+    if(codes.includes('97010'))D.mods.hc={on:true};
+    if(codes.includes('97014')||codes.includes('G0283'))D.mods.estim={on:true};
+    if(codes.includes('97140'))D.mods.mfr={on:true,min:String(Math.min(30,U('97140')*15))};
+    if(codes.some(x=>/^9920[2-5]$/.test(x)))D.visitType='New Exam';else if(codes.some(x=>/^9921[2-5]$/.test(x)))D.visitType='Re-Exam';
+    D.claimOk=false;D.claimFix='';}
+  if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
 }
 function openChart(id){selId=id;const v=curV();if(!v)return;if(!drafts[id])drafts[id]=newDraft(v);renderQueue();renderChart();
@@ -637,6 +697,13 @@ function renderChart(){
   <div class="pt-head"><div><div class="pt-name">${esc(v.name)}</div>
     <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
     ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
+  ${v.lateEntry?`<div class="late"><b>LATE ENTRY</b> for date of service ${esc(v.dos)}. Chart only what your records support. The PDF is stamped with today's signing date.${s.janeNotes?`<br><b>Jane appointment notes:</b> ${esc(s.janeNotes)}`:''}</div>`:''}
+  ${s.claim?`<div class="card" style="border:1.5px solid #b08d3c"><div class="clabel" style="color:var(--brass-dk)">Billed on claim ${esc(s.claim.claim||'')} · pre-filled, confirm before signing</div>
+    <div style="font-size:.88rem;line-height:1.6">${s.claim.items.map(i=>`<b>${esc(i.code)}</b>${i.units>1?' ×'+i.units:''} ${esc(i.desc)}${i.icd.length?' <span class="hint">→ '+esc(i.icd.join(', '))+'</span>':''}`).join('<br>')}</div>
+    <div class="hint" style="margin:6px 0">Diagnoses and modalities are filled in from the claim. Adjusted segments are not: click the ones you adjusted (${esc(segHint(s.claim.dx))}). Change anything your records don't support.</div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600">${chk('claimOk')} Codes confirmed against my records</label>
+    <label class="fl">Or flag this claim for correction</label>${area('claimFix','e.g. Billed 98941 but adjusted 2 regions → should be 98940')}</div>`:''}
+  ${v.source==='provider'?'<div class="late">Patient didn\'t sign in. Subjective entered by provider; no patient signature on this note.</div>':''}
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
     ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}
@@ -645,7 +712,8 @@ function renderChart(){
   ${intakeCard(v)}
   <div class="grid2">
     <div class="card"><div class="clabel">Patient subjective ${s.isOneTap?'<span class="tag ot act">No changes (one-tap)</span>':''}</div>${subjSummary(s)}
-      <label class="fl">Provider addendum</label>${area('subjectiveAddendum','Anything they told you in the room…')}</div>
+      ${s.providerEntered&&s.providerText?`<div class="hint" style="margin-bottom:6px"><b>Entered:</b> ${esc(s.providerText)}</div>`:''}
+      <label class="fl">${s.providerEntered?(s.providerText?'Add to subjective':'Subjective (from your records)'):'Provider addendum'}</label>${area('subjectiveAddendum',s.providerEntered?'What the patient reported for this visit…':'Anything they told you in the room…')}</div>
     <div class="card"><div class="clabel">Recent visits</div>
       ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.adj?' · '+esc(Object.entries(h.provider.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
       ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}</div>
@@ -748,16 +816,106 @@ async function signNote(){
   if(signing)return;const v=curV(),D=D_();if(!v)return;
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
   if(['New Exam','Re-Exam'].includes(D.visitType)&&!D.dxList.length&&!confirm('No diagnosis confirmed. Sign anyway?'))return;
-  if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
+  const sc=(v.subjective||{}).claim;let correction='';
+  if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return;}
+    const billed=sc.items.map(i=>i.code).filter(c=>/^9(89|7|92)/.test(c)).sort(),charted=(cptFor(D).match(/\b9\d{4}\b/g)||[]).filter((c,i,a)=>a.indexOf(c)===i).sort();
+    const miss=billed.filter(c=>!charted.includes(c)),extra=charted.filter(c=>!billed.includes(c));
+    const dxOff=(sc.dx||[]).filter(x=>!D.dxList.some(d=>d.code===x));
+    const auto=[miss.length&&'billed but not charted: '+miss.join(', '),extra.length&&'charted but not billed: '+extra.join(', '),dxOff.length&&'dx removed: '+dxOff.join(', ')].filter(Boolean).join('; ');
+    correction=[String(D.claimFix||'').trim(),auto].filter(Boolean).join(' | ');
+    if(auto&&!confirm(`Your chart doesn't match the claim:\n${auto}\n\nSign anyway? The visit will be flagged "needs claim correction".`))return;}
+  if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!(v.subjective||{}).providerText){toast('Add the subjective before signing.',true);return;}
+  if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
-    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null});
-    toast(`✓ Signed. <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
+    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction});
+    toast(`✓ Signed.${correction?' Flagged for claim correction.':''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}
 }
+
+// ── PATIENT DIDN'T SIGN IN ──
+let wiPick=null,wiT=null;
+function openWalkin(){wiPick=null;['wi-q','wi-first','wi-last','wi-dob','wi-subj','wi-pain'].forEach(i=>$(i).value='');$('wi-res').innerHTML='';$('wi-new').classList.add('hide');$('wi-status').textContent='';$('walkin').classList.add('open');setTimeout(()=>$('wi-q').focus(),50);}
+function closeWalkin(){$('walkin').classList.remove('open');}
+function wiSearch(){clearTimeout(wiT);wiT=setTimeout(async()=>{const q=$('wi-q').value.trim();wiPick=null;if(q.length<2){$('wi-res').innerHTML='';return;}
+  try{const r=await api('searchPatients',{q});
+    $('wi-res').innerHTML=r.patients.map(p=>`<div class="pick" data-id="${esc(p.patientId)}" onclick="wiChoose('${esc(p.patientId)}')"><b>${esc(p.name)}</b><span class="hint">DOB ${esc(p.dob||'—')}</span>${p.hasPin?'':'<span class="tag ot" style="margin-left:auto">No PIN yet</span>'}</div>`).join('')+
+      `<div class="pick" onclick="wiChoose('')">＋ Not on file. Add new patient</div>`;
+  }catch(e){$('wi-status').textContent=e.message;}},250);}
+function wiChoose(id){wiPick=id||'';document.querySelectorAll('#wi-res .pick').forEach(el=>el.classList.toggle('on',(el.dataset.id||'')===wiPick&&(id||!el.dataset.id)));
+  $('wi-new').classList.toggle('hide',!!id);if(!id){const q=$('wi-q').value.trim().split(/\s+/);if(q.length>1&&!/\d/.test(q[0])){$('wi-first').value=q[0];$('wi-last').value=q.slice(1).join(' ');}}}
+async function startWalkin(){
+  if(wiPick===null){$('wi-status').textContent='Pick the patient, or "Not on file".';return;}
+  const payload={services:$('wi-svc').value.split(','),subjective:$('wi-subj').value.trim(),pain:$('wi-pain').value};
+  if(wiPick)payload.patientId=wiPick;
+  else{const dob=$('wi-dob').value;if(!$('wi-first').value.trim()||!$('wi-last').value.trim()||!(dob&&$('wi-dob').validity.valid)){$('wi-status').textContent='First name, last name and date of birth are required.';return;}
+    payload.patient={firstName:$('wi-first').value.trim(),lastName:$('wi-last').value.trim(),dob};}
+  if(!payload.subjective&&!confirm('No subjective entered. You can add it in the chart. Continue?'))return;
+  try{$('wi-status').textContent='Starting…';const r=await api('startVisit',payload);closeWalkin();await refresh();openChart(r.visitId);}
+  catch(e){$('wi-status').textContent=e.message;}
+}
+
+// ── BACKLOG (unfinished Jane notes) ──
+let bkOff=0;
+function openBacklog(){$('backlog').classList.add('open');loadBacklog(0);}
+function closeBacklog(){$('backlog').classList.remove('open');}
+async function loadBacklog(off){bkOff=Math.max(0,off||0);
+  try{const r=await api('backlogList',{offset:bkOff,payer:$('bk-payer').value,view:$('bk-view').value});const t=r.totals;
+    $('bk-ct').textContent=t.open?'('+t.open+')':'';
+    $('bk-tot').innerHTML=`<span><b>${t.open}</b>open</span><span><b>${t.bcbsOpen}</b>BCBS open</span><span><b>${t.signed}</b>signed</span><span><b>${t.skipped}</b>skipped</span><span><b>${t.withCodes}</b>with claim codes</span><span><b>${t.corrections}</b>flagged for correction</span>`;
+    $('bk-list').innerHTML=r.items.map(i=>`<div class="bk-row"><span>${esc(i.dos)}</span><span><b>${esc(i.name)}</b> · ${esc(i.treatment)}</span>
+      <span>${i.payer==='BCBS'?'<span class="tag rf">BCBS</span>':esc(i.payer)} · ${esc(i.chartStatus)}</span>
+      <button class="btn btn-sign" style="margin:0;padding:6px 12px" onclick="startBacklog('${esc(i.janeApptId)}')">${i.status==='in-progress'?'Resume':'Chart it'}</button>
+      <button class="btn btn-lt" style="padding:6px 10px" onclick="skipBacklog('${esc(i.janeApptId)}')" title="Handled outside the portal">Skip</button>
+      ${i.codes?`<div class="jn"><b>Billed:</b> ${esc(i.codes)}</div>`:''}
+      ${i.correction?`<div class="jn" style="color:var(--rust,#a2462c)"><b>⚑ Claim correction:</b> ${esc(i.correction)} <a href="#" onclick="flagBacklog('${esc(i.janeApptId)}','${esc(i.correction).replace(/'/g,'&#39;')}');return false">edit</a></div>`
+        :`<div class="jn"><a href="#" onclick="flagBacklog('${esc(i.janeApptId)}');return false">⚑ Flag claim for correction</a></div>`}
+      ${i.janeNotes?`<div class="jn">Jane notes: ${esc(i.janeNotes)}</div>`:''}</div>`).join('')||(t.all?'<div class="empty">Nothing left here. 🎉</div>':'<div class="empty">No backlog yet. Click <b>Import Jane CSV</b> and pick the Appointments Report exports (Draft and No Chart).</div>');
+    $('bk-page').textContent=r.more?`${bkOff+1}–${Math.min(bkOff+50,r.more)} of ${r.more}`:'';
+    $('bk-prev').disabled=bkOff===0;$('bk-next').disabled=bkOff+50>=r.more;
+  }catch(e){toast(esc(e.message),true);}
+}
+function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c=='"')q=true;else if(c==','){r.push(f);f='';}else if(c=='\n'){r.push(f);rows.push(r);r=[];f='';}else if(c!='\r')f+=c;}if(f||r.length){r.push(f);rows.push(r);}
+  const h=rows.shift()||[];return rows.filter(x=>x.length>5).map(x=>Object.fromEntries(h.map((k,j)=>[k,x[j]])));}
+async function importBacklog(files){
+  const keep=['id','start_at','patient_number','patient_first_name','patient_preferred_name','patient_last_name','treatment_name','insurance_state','state','chart_status','notes_text'];
+  let added=0;
+  try{for(const file of files){const rows=parseCSV(await file.text());
+      if(rows.length&&('Service Date(s)' in rows[0])&&('Description' in rows[0])){added+=await importClaims(file.name,rows);continue;}
+      if(!rows.length||!('chart_status' in rows[0]))throw new Error(file.name+' is not a Jane Appointments Report or Claim Submissions export.');
+      for(let i=0;i<rows.length;i+=400){toast(`Importing ${file.name}: ${Math.min(i+400,rows.length)} of ${rows.length}…`,false,60000);
+        const r=await api('backlogImport',{rows:rows.slice(i,i+400).map(x=>Object.fromEntries(keep.map(k=>[k,x[k]])))});added+=r.added;}}
+    toast(`✓ Backlog updated (${added} visits added or matched to claims).`,false,8000);
+  }catch(e){toast(esc(e.message),true,10000);}
+  $('bk-file').value='';loadBacklog(0);
+}
+function segHint(dx){const R={'M99.00':'head','M99.01':'cervical','M99.02':'thoracic','M99.03':'lumbar','M99.04':'sacral','M99.05':'pelvic','M99.06':'lower extremity','M99.07':'upper extremity','M99.08':'rib cage'};
+  const r=(dx||[]).map(x=>R[x]).filter(Boolean);return r.length?'claim lists '+r.join(', '):'no segmental dx on the claim';}
+function parseClaimDesc(desc){const items=[];String(desc||'').split('\n').forEach(l=>{l=l.trim();
+    const m=l.match(/^(\d+)x\s+([A-Z0-9]{4,6})\s+-\s+(.*?)\s*\(\$/);if(m){items.push({units:+m[1],code:m[2],desc:m[3],icd:[]});return;}
+    if(items.length&&/^[A-Z]\d{2}[0-9A-Z.]*(\s*,\s*[A-Z]\d{2}[0-9A-Z.]*)*$/.test(l))items[items.length-1].icd=l.split(/\s*,\s*/);});return items;}
+async function importClaims(name,rows){let matched=0,unmatched=0;
+  const claims=rows.map(r=>({janeNumber:String(r.patient_guid||'').split('-').pop(),dos:String(r['Service Date(s)']||'').slice(0,10),claim:r.Claim,items:parseClaimDesc(r.Description)})).filter(c=>c.janeNumber&&c.items.length);
+  for(let i=0;i<claims.length;i+=300){toast(`Matching claim codes from ${name}: ${Math.min(i+300,claims.length)} of ${claims.length}…`,false,60000);
+    const r=await api('backlogClaims',{claims:claims.slice(i,i+300)});matched+=r.matched;unmatched+=r.unmatched;}
+  toast(`✓ ${matched} claims matched to backlog visits${unmatched?` (${unmatched} were for visits already charted or not in the backlog)`:''}.`,false,10000);return matched;}
+async function flagBacklog(id,cur){const note=prompt('What needs correcting on this claim? (leave empty to clear the flag)',cur||'Needs correction');if(note===null)return;
+  try{await api('backlogFlag',{janeApptId:id,note,clear:!note.trim()});loadBacklog(bkOff);}catch(e){toast(esc(e.message),true);}}
+async function startBacklog(id){try{const r=await api('backlogStart',{janeApptId:id});closeBacklog();await refresh();openChart(r.visitId);}catch(e){toast(esc(e.message),true);}}
+async function skipBacklog(id){if(!confirm('Mark this visit as handled outside the portal (e.g. paper note already scanned to Jane)?'))return;
+  try{await api('backlogSkip',{janeApptId:id});loadBacklog(bkOff);}catch(e){toast(esc(e.message),true);}}
+const JANE_TECH={diversified:'Diversified',activator:'Activator',thompson:'Thompson drop','thompson technique':'Thompson drop','flexion distraction':'Flexion-distraction','flexion-distraction':'Flexion-distraction',gonstead:'Gonstead',toggle:'Toggle','do not adjust':'DNP'};
+function techFromJane(txt){const out={},M={'Cervical':['Cervical'],'Thoracic':['Thoracic'],'Lumbar':['Lumbar'],'Pelvic/Sacrum':['Pelvic','Sacral'],'Pelvic':['Pelvic'],'Sacrum':['Sacral']};
+  const re=/(Cervical|Thoracic|Lumbar|Pelvic\/Sacrum|Pelvic|Sacrum)\s*[:\-]/g,hits=[];let m;const t=String(txt||'');
+  while((m=re.exec(t)))hits.push({rg:m[1],at:m.index+m[0].length});
+  hits.forEach((h,i)=>{const seg=t.slice(h.at,i+1<hits.length?hits[i+1].at-hits[i+1].rg.length-1:undefined).toLowerCase();
+    const k=['do not adjust','flexion-distraction','flexion distraction','diversified','activator','thompson','gonstead','toggle'].find(w=>seg.indexOf(w)>-1&&seg.indexOf(w)<25);
+    if(k)M[h.rg].forEach(r=>out[r]=JANE_TECH[k]);});
+  return out;}
 
 function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,a.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.15,a.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+i*.18+.35);o.start(a.currentTime+i*.18);o.stop(a.currentTime+i*.18+.4);});}catch(e){}}
 function lockNow(){$('lock').classList.add('on');}
@@ -769,6 +927,7 @@ window.addEventListener('load',()=>{
   loadCfg();bumpIdle();
   if(!cfg.url||!cfg.key||!cfg.signerId){openSettings();if(cfg.url&&cfg.key)testSettings();}
   refresh();setInterval(refresh,POLL_MS);
+  if(cfg.url&&cfg.key)api('backlogList',{offset:0}).then(r=>{$('bk-ct').textContent=r.totals.open?'('+r.totals.open+')':'';}).catch(()=>{});
 });
 window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.preventDefault();e.returnValue='';}});
 </script>

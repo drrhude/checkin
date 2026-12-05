@@ -259,7 +259,8 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <p class="hint" style="margin:6px 0">Late entries: the note keeps the original date of service and is stamped with today's signing date. Chart only what your records support.</p>
     <div class="bk-tot" id="bk-tot"></div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><label class="fl" style="margin:0">Show</label>
-      <select id="bk-payer" onchange="loadBacklog(0)" style="max-width:200px"><option value="">All payers (BCBS first)</option><option value="BCBS">BCBS only</option><option value="Medicare">Medicare only</option><option value="Cash/member">Cash / member only</option></select></div>
+      <select id="bk-payer" onchange="loadBacklog(0)" style="max-width:200px"><option value="">All payers (BCBS first)</option><option value="BCBS">BCBS only</option><option value="Medicare">Medicare only</option><option value="Cash/member">Cash / member only</option></select>
+      <select id="bk-view" onchange="loadBacklog(0)" style="max-width:220px"><option value="">Open visits</option><option value="corrections">Flagged: needs claim correction</option></select></div>
     <div id="bk-list"></div>
     <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button class="btn btn-lt" id="bk-prev" onclick="loadBacklog(bkOff-50)">‹ Newer 50</button><span class="hint" id="bk-page"></span><button class="btn btn-lt" id="bk-next" onclick="loadBacklog(bkOff+50)">Next 50 ›</button></div>
   </div>
@@ -472,6 +473,17 @@ function newDraft(v){
   if(lp&&lp.sw){if(lp.sw.dose&&lp.sw.dose[0]&&lp.sw.dose[0].bar)D.sw.dose=lp.sw.dose.map(x=>Object.assign({},x));if(lp.sw.session){D.sw.session=String(+lp.sw.session+1);D.sw.sessionOf=lp.sw.sessionOf||'';}}
   if(lp&&lp.ms){['tech','duration'].forEach(k=>{if(lp.ms[k])D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});}
   if(s.janeNotes)Object.assign(D.adj.tech,techFromJane(s.janeNotes));
+  if(s.claim){const c=s.claim,codes=c.items.map(i=>i.code);
+    D.dxList=(c.dx||[]).map((code,i)=>({code,desc:DX[code]||'',primary:i===0,fromClaim:true}));
+    const U=k=>(c.items.find(i=>i.code===k)||{}).units||1;
+    if(codes.includes('97012'))D.mods.traction={on:true};
+    if(codes.includes('97035'))D.mods.us={on:true};
+    if(codes.includes('97110'))D.mods.tex={on:true,units:String(U('97110'))};
+    if(codes.includes('97010'))D.mods.hc={on:true};
+    if(codes.includes('97014')||codes.includes('G0283'))D.mods.estim={on:true};
+    if(codes.includes('97140'))D.mods.mfr={on:true,min:String(Math.min(30,U('97140')*15))};
+    if(codes.some(x=>/^9920[2-5]$/.test(x)))D.visitType='New Exam';else if(codes.some(x=>/^9921[2-5]$/.test(x)))D.visitType='Re-Exam';
+    D.claimOk=false;D.claimFix='';}
   if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
 }
@@ -686,6 +698,11 @@ function renderChart(){
     <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div></div>
     ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
   ${v.lateEntry?`<div class="late"><b>LATE ENTRY</b> for date of service ${esc(v.dos)}. Chart only what your records support. The PDF is stamped with today's signing date.${s.janeNotes?`<br><b>Jane appointment notes:</b> ${esc(s.janeNotes)}`:''}</div>`:''}
+  ${s.claim?`<div class="card" style="border:1.5px solid #b08d3c"><div class="clabel" style="color:var(--brass-dk)">Billed on claim ${esc(s.claim.claim||'')} · pre-filled, confirm before signing</div>
+    <div style="font-size:.88rem;line-height:1.6">${s.claim.items.map(i=>`<b>${esc(i.code)}</b>${i.units>1?' ×'+i.units:''} ${esc(i.desc)}${i.icd.length?' <span class="hint">→ '+esc(i.icd.join(', '))+'</span>':''}`).join('<br>')}</div>
+    <div class="hint" style="margin:6px 0">Diagnoses and modalities are filled in from the claim. Adjusted segments are not: click the ones you adjusted (${esc(segHint(s.claim.dx))}). Change anything your records don't support.</div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600">${chk('claimOk')} Codes confirmed against my records</label>
+    <label class="fl">Or flag this claim for correction</label>${area('claimFix','e.g. Billed 98941 but adjusted 2 regions → should be 98940')}</div>`:''}
   ${v.source==='provider'?'<div class="late">Patient didn\'t sign in. Subjective entered by provider; no patient signature on this note.</div>':''}
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
@@ -799,13 +816,21 @@ async function signNote(){
   if(signing)return;const v=curV(),D=D_();if(!v)return;
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
   if(['New Exam','Re-Exam'].includes(D.visitType)&&!D.dxList.length&&!confirm('No diagnosis confirmed. Sign anyway?'))return;
+  const sc=(v.subjective||{}).claim;let correction='';
+  if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return;}
+    const billed=sc.items.map(i=>i.code).filter(c=>/^9(89|7|92)/.test(c)).sort(),charted=(cptFor(D).match(/\b9\d{4}\b/g)||[]).filter((c,i,a)=>a.indexOf(c)===i).sort();
+    const miss=billed.filter(c=>!charted.includes(c)),extra=charted.filter(c=>!billed.includes(c));
+    const dxOff=(sc.dx||[]).filter(x=>!D.dxList.some(d=>d.code===x));
+    const auto=[miss.length&&'billed but not charted: '+miss.join(', '),extra.length&&'charted but not billed: '+extra.join(', '),dxOff.length&&'dx removed: '+dxOff.join(', ')].filter(Boolean).join('; ');
+    correction=[String(D.claimFix||'').trim(),auto].filter(Boolean).join(' | ');
+    if(auto&&!confirm(`Your chart doesn't match the claim:\n${auto}\n\nSign anyway? The visit will be flagged "needs claim correction".`))return;}
   if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!(v.subjective||{}).providerText){toast('Add the subjective before signing.',true);return;}
   if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
-    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null});
-    toast(`✓ Signed. <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
+    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction});
+    toast(`✓ Signed.${correction?' Flagged for claim correction.':''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}
@@ -838,13 +863,16 @@ let bkOff=0;
 function openBacklog(){$('backlog').classList.add('open');loadBacklog(0);}
 function closeBacklog(){$('backlog').classList.remove('open');}
 async function loadBacklog(off){bkOff=Math.max(0,off||0);
-  try{const r=await api('backlogList',{offset:bkOff,payer:$('bk-payer').value});const t=r.totals;
+  try{const r=await api('backlogList',{offset:bkOff,payer:$('bk-payer').value,view:$('bk-view').value});const t=r.totals;
     $('bk-ct').textContent=t.open?'('+t.open+')':'';
-    $('bk-tot').innerHTML=`<span><b>${t.open}</b>open</span><span><b>${t.bcbsOpen}</b>BCBS open</span><span><b>${t.signed}</b>signed</span><span><b>${t.skipped}</b>skipped</span>`;
+    $('bk-tot').innerHTML=`<span><b>${t.open}</b>open</span><span><b>${t.bcbsOpen}</b>BCBS open</span><span><b>${t.signed}</b>signed</span><span><b>${t.skipped}</b>skipped</span><span><b>${t.withCodes}</b>with claim codes</span><span><b>${t.corrections}</b>flagged for correction</span>`;
     $('bk-list').innerHTML=r.items.map(i=>`<div class="bk-row"><span>${esc(i.dos)}</span><span><b>${esc(i.name)}</b> · ${esc(i.treatment)}</span>
       <span>${i.payer==='BCBS'?'<span class="tag rf">BCBS</span>':esc(i.payer)} · ${esc(i.chartStatus)}</span>
       <button class="btn btn-sign" style="margin:0;padding:6px 12px" onclick="startBacklog('${esc(i.janeApptId)}')">${i.status==='in-progress'?'Resume':'Chart it'}</button>
       <button class="btn btn-lt" style="padding:6px 10px" onclick="skipBacklog('${esc(i.janeApptId)}')" title="Handled outside the portal">Skip</button>
+      ${i.codes?`<div class="jn"><b>Billed:</b> ${esc(i.codes)}</div>`:''}
+      ${i.correction?`<div class="jn" style="color:var(--rust,#a2462c)"><b>⚑ Claim correction:</b> ${esc(i.correction)} <a href="#" onclick="flagBacklog('${esc(i.janeApptId)}','${esc(i.correction).replace(/'/g,'&#39;')}');return false">edit</a></div>`
+        :`<div class="jn"><a href="#" onclick="flagBacklog('${esc(i.janeApptId)}');return false">⚑ Flag claim for correction</a></div>`}
       ${i.janeNotes?`<div class="jn">Jane notes: ${esc(i.janeNotes)}</div>`:''}</div>`).join('')||(t.all?'<div class="empty">Nothing left here. 🎉</div>':'<div class="empty">No backlog yet. Click <b>Import Jane CSV</b> and pick the Appointments Report exports (Draft and No Chart).</div>');
     $('bk-page').textContent=r.more?`${bkOff+1}–${Math.min(bkOff+50,r.more)} of ${r.more}`:'';
     $('bk-prev').disabled=bkOff===0;$('bk-next').disabled=bkOff+50>=r.more;
@@ -857,13 +885,26 @@ async function importBacklog(files){
   const keep=['id','start_at','patient_number','patient_first_name','patient_preferred_name','patient_last_name','treatment_name','insurance_state','state','chart_status','notes_text'];
   let added=0;
   try{for(const file of files){const rows=parseCSV(await file.text());
-      if(!rows.length||!('chart_status' in rows[0]))throw new Error(file.name+' is not a Jane Appointments Report export.');
+      if(rows.length&&('Service Date(s)' in rows[0])&&('Description' in rows[0])){added+=await importClaims(file.name,rows);continue;}
+      if(!rows.length||!('chart_status' in rows[0]))throw new Error(file.name+' is not a Jane Appointments Report or Claim Submissions export.');
       for(let i=0;i<rows.length;i+=400){toast(`Importing ${file.name}: ${Math.min(i+400,rows.length)} of ${rows.length}…`,false,60000);
         const r=await api('backlogImport',{rows:rows.slice(i,i+400).map(x=>Object.fromEntries(keep.map(k=>[k,x[k]])))});added+=r.added;}}
-    toast(`✓ Added ${added} visits to the backlog.`,false,8000);
+    toast(`✓ Backlog updated (${added} visits added or matched to claims).`,false,8000);
   }catch(e){toast(esc(e.message),true,10000);}
   $('bk-file').value='';loadBacklog(0);
 }
+function segHint(dx){const R={'M99.00':'head','M99.01':'cervical','M99.02':'thoracic','M99.03':'lumbar','M99.04':'sacral','M99.05':'pelvic','M99.06':'lower extremity','M99.07':'upper extremity','M99.08':'rib cage'};
+  const r=(dx||[]).map(x=>R[x]).filter(Boolean);return r.length?'claim lists '+r.join(', '):'no segmental dx on the claim';}
+function parseClaimDesc(desc){const items=[];String(desc||'').split('\n').forEach(l=>{l=l.trim();
+    const m=l.match(/^(\d+)x\s+([A-Z0-9]{4,6})\s+-\s+(.*?)\s*\(\$/);if(m){items.push({units:+m[1],code:m[2],desc:m[3],icd:[]});return;}
+    if(items.length&&/^[A-Z]\d{2}[0-9A-Z.]*(\s*,\s*[A-Z]\d{2}[0-9A-Z.]*)*$/.test(l))items[items.length-1].icd=l.split(/\s*,\s*/);});return items;}
+async function importClaims(name,rows){let matched=0,unmatched=0;
+  const claims=rows.map(r=>({janeNumber:String(r.patient_guid||'').split('-').pop(),dos:String(r['Service Date(s)']||'').slice(0,10),claim:r.Claim,items:parseClaimDesc(r.Description)})).filter(c=>c.janeNumber&&c.items.length);
+  for(let i=0;i<claims.length;i+=300){toast(`Matching claim codes from ${name}: ${Math.min(i+300,claims.length)} of ${claims.length}…`,false,60000);
+    const r=await api('backlogClaims',{claims:claims.slice(i,i+300)});matched+=r.matched;unmatched+=r.unmatched;}
+  toast(`✓ ${matched} claims matched to backlog visits${unmatched?` (${unmatched} were for visits already charted or not in the backlog)`:''}.`,false,10000);return matched;}
+async function flagBacklog(id,cur){const note=prompt('What needs correcting on this claim? (leave empty to clear the flag)',cur||'Needs correction');if(note===null)return;
+  try{await api('backlogFlag',{janeApptId:id,note,clear:!note.trim()});loadBacklog(bkOff);}catch(e){toast(esc(e.message),true);}}
 async function startBacklog(id){try{const r=await api('backlogStart',{janeApptId:id});closeBacklog();await refresh();openChart(r.visitId);}catch(e){toast(esc(e.message),true);}}
 async function skipBacklog(id){if(!confirm('Mark this visit as handled outside the portal (e.g. paper note already scanned to Jane)?'))return;
   try{await api('backlogSkip',{janeApptId:id});loadBacklog(bkOff);}catch(e){toast(esc(e.message),true);}}

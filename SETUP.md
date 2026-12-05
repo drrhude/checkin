@@ -7,6 +7,10 @@ v5 adds **＋ Didn't sign in** and **📋 Backlog** to the waiting room.
 3. Merge v5. A **Backlog** tab is added to the PHI sheet automatically.
 4. Load the backlog: in Jane go to **Reports → Appointments**, set Dr. Urrutia, Nov 1 2023 → today, state **Arrived**, chart status **Draft**, then **⋯ → Export to CSV**. Repeat with chart status **No Chart**. In the waiting room click **📋 Backlog → Import Jane CSV** and pick both files. Re-importing later only adds new visits.
 
+5. Load the billed codes: in Jane go to **Billing → Claim Submissions → Approved → ⋯ → Export All → CSV** (repeat for Response Received and Submitted if you want those too). Import those files with the same **Import Jane CSV** button. Codes attach to the matching backlog visit by patient and date of service.
+
+**Claim codes on backlog notes:** diagnoses, modalities and exam type are pre-filled from the claim; adjusted segments are not. Before signing, tick **Codes confirmed** or write what needs correcting. If what you chart doesn't match what was billed, the visit is flagged automatically. Backlog → **Flagged: needs claim correction** is your fix list for Claim.MD.
+
 **Patient didn't sign in:** ＋ Didn't sign in → search by name or DOB → pick them, or "Not on file" and enter first name, last name, DOB → type the subjective → Start chart. The note says the subjective was obtained verbally by the provider and has no patient signature. Next visit, the patient types name + DOB on the iPad and is asked to create a PIN.
 
 **Backlog:** 📋 Backlog → **Chart it** opens the visit with the original date of service, technique pre-filled from Jane's appointment notes. Type the subjective from your records, chart, and sign. The PDF is stamped **LATE ENTRY** with today's signing date and saved to Signed Notes; the item drops off the list. **Skip** marks a visit handled outside the portal.

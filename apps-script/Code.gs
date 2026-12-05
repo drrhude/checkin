@@ -39,7 +39,7 @@ const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
-  'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt'];
+  'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction'];
 
 // ───────────────────────────── SETUP ─────────────────────────────
 function setup() {
@@ -116,7 +116,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v6')) return;
+  if (!force && cache.get('schema_v7')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('INTAKE_FOLDER_ID')) {
@@ -137,7 +137,7 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v6', '1', 3600);
+  cache.put('schema_v7', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
@@ -174,7 +174,8 @@ function doPost(e) {
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
-    backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_ };
+    backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
+    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_ };
 
   try {
     ensureSchema_();
@@ -595,15 +596,18 @@ function backlogList_(req) {
   const all = rows_('Backlog');
   const open = all.filter(r => r.status === 'open' || r.status === 'in-progress');
   const f = req.payer || '';
-  const list = open.filter(r => !f || r.payer === f)
+  const base = req.view === 'corrections' ? all.filter(r => r.correction) : open;
+  const list = base.filter(r => !f || r.payer === f)
     .sort((a, b) => (Number(a.priority) - Number(b.priority)) || String(b.dos).localeCompare(String(a.dos)));
   const count = (pred) => all.filter(pred).length;
   return {
     totals: { all: all.length, open: open.length, signed: count(r => r.status === 'signed'), skipped: count(r => r.status === 'skipped'),
-      bcbsOpen: open.filter(r => r.payer === 'BCBS').length },
+      bcbsOpen: open.filter(r => r.payer === 'BCBS').length, withCodes: open.filter(r => r.claimJson).length,
+      corrections: count(r => r.correction) },
     items: list.slice(Number(req.offset) || 0, (Number(req.offset) || 0) + 50).map(r => ({
       janeApptId: r.janeApptId, dos: normDob_(r.dos), name: r.firstName + ' ' + r.lastName, treatment: r.treatment, payer: r.payer,
-      chartStatus: r.chartStatus, janeNotes: r.janeNotes, status: r.status, visitId: r.visitId })),
+      chartStatus: r.chartStatus, janeNotes: r.janeNotes, status: r.status, visitId: r.visitId,
+      codes: (parse_(r.claimJson, null) || {}).summary || '', correction: r.correction || '' })),
     more: list.length
   };
 }
@@ -631,7 +635,8 @@ function backlogStart_(req) {
     }
     const t = String(b.treatment).toLowerCase();
     const services = /shockwave/.test(t) ? ['sw'] : (/weight/.test(t) ? ['wl'] : (/massage/.test(t) ? ['mt'] : ['chiro']));
-    const s = { services: services, lang: 'en', providerEntered: true, providerText: '', janeNotes: b.janeNotes, regions: [], pain: 0 };
+    const s = { services: services, lang: 'en', providerEntered: true, providerText: '', janeNotes: b.janeNotes, regions: [], pain: 0,
+      claim: parse_(b.claimJson, null) };
     const visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
     appendObj_('Visits', {
       visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName, checkedInAt: now_(), dos: normDob_(b.dos),
@@ -640,6 +645,40 @@ function backlogStart_(req) {
     });
     setCells_('Backlog', b._row, { status: 'in-progress', visitId: visitId });
     return { visitId: visitId };
+  });
+}
+
+/**
+ * Billed codes from Jane's Claim Submissions CSV (parsed in the browser): [{janeNumber, dos, claim, items:[{code,units,desc,icd:[]}]}].
+ * Matched to backlog visits by Jane patient number + date of service. Re-importing overwrites codes on visits not yet signed.
+ */
+function backlogClaims_(req) {
+  return withLock_(() => {
+    const idx = {};
+    rows_('Backlog').forEach(r => { const k = String(r.janeNumber) + '|' + normDob_(r.dos); (idx[k] = idx[k] || []).push(r); });
+    let matched = 0, unmatched = 0;
+    (req.claims || []).slice(0, 2000).forEach(c => {
+      const hits = (idx[String(c.janeNumber) + '|' + String(c.dos).slice(0, 10)] || []).filter(r => r.status !== 'signed');
+      if (!hits.length) { unmatched++; return; }
+      const items = (c.items || []).slice(0, 12).map(i => ({ code: clip_(i.code, 10), units: Number(i.units) || 1, desc: clip_(i.desc, 80),
+        icd: (i.icd || []).slice(0, 12).map(x => clip_(x, 10)) }));
+      const dx = [];
+      items.forEach(i => i.icd.forEach(x => { if (dx.indexOf(x) === -1) dx.push(x); }));
+      const summary = items.map(i => (i.units > 1 ? i.units + '× ' : '') + i.code).join(', ') + (dx.length ? ' · ' + dx.join(', ') : '');
+      hits.forEach(r => setCells_('Backlog', r._row, { claimJson: JSON.stringify({ claim: clip_(c.claim, 80), items: items, dx: dx, summary: summary }) }));
+      matched++;
+    });
+    return { matched: matched, unmatched: unmatched };
+  });
+}
+
+/** Flag (or clear) a backlog visit's claim as needing correction in Claim.MD. */
+function backlogFlag_(req) {
+  return withLock_(() => {
+    const b = rows_('Backlog').find(r => String(r.janeApptId) === String(req.janeApptId));
+    if (!b) throw new Error('Backlog item not found.');
+    setCells_('Backlog', b._row, { correction: req.clear ? '' : clip_(req.note || 'Needs correction', 500) });
+    return {};
   });
 }
 
@@ -689,7 +728,8 @@ function complete_(req) {
     });
     if (v.janeApptId) {
       const b = rows_('Backlog').find(r => String(r.janeApptId) === String(v.janeApptId));
-      if (b) setCells_('Backlog', b._row, { status: 'signed', noteUrl: file.getUrl(), signedAt: now_() });
+      if (b) setCells_('Backlog', b._row, Object.assign({ status: 'signed', noteUrl: file.getUrl(), signedAt: now_() },
+        req.correction ? { correction: clip_(req.correction, 500) } : {}));
     }
     return { noteUrl: file.getUrl(), fileName: fname };
   });

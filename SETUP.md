@@ -1,5 +1,16 @@
 # CVC Check-In: Setup
 
+## Updating from v4 to v5 (5 minutes, do this BEFORE merging v5)
+v5 adds **＋ Didn't sign in** and **📋 Backlog** to the waiting room.
+1. Open your **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`. Press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
+3. Merge v5. A **Backlog** tab is added to the PHI sheet automatically.
+4. Load the backlog: in Jane go to **Reports → Appointments**, set Dr. Urrutia, Nov 1 2023 → today, state **Arrived**, chart status **Draft**, then **⋯ → Export to CSV**. Repeat with chart status **No Chart**. In the waiting room click **📋 Backlog → Import Jane CSV** and pick both files. Re-importing later only adds new visits.
+
+**Patient didn't sign in:** ＋ Didn't sign in → search by name or DOB → pick them, or "Not on file" and enter first name, last name, DOB → type the subjective → Start chart. The note says the subjective was obtained verbally by the provider and has no patient signature. Next visit, the patient types name + DOB on the iPad and is asked to create a PIN.
+
+**Backlog:** 📋 Backlog → **Chart it** opens the visit with the original date of service, technique pre-filled from Jane's appointment notes. Type the subjective from your records, chart, and sign. The PDF is stamped **LATE ENTRY** with today's signing date and saved to Signed Notes; the item drops off the list. **Skip** marks a visit handled outside the portal.
+
 ## Updating from v3 to v4 (5 minutes, do this BEFORE merging v4)
 1. Open your **CVC Check-In** Apps Script project.
 2. Select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`.

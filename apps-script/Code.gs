@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v4)
+ * CVC Check-In — Google Apps Script backend (v5: backlog + provider-entered visits)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -33,10 +33,13 @@ const PROVIDERS = [
 ];
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',
-  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson'];
+  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson','janeNumber'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
-  'newPatient','outcomesJson','signerName'];
+  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId'];
+/** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
+const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
+  'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt'];
 
 // ───────────────────────────── SETUP ─────────────────────────────
 function setup() {
@@ -113,14 +116,19 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v5')) return;
+  if (!force && cache.get('schema_v6')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('INTAKE_FOLDER_ID')) {
     const root = DriveApp.getFolderById(props.getProperty('ROOT_FOLDER_ID'));
     props.setProperty('INTAKE_FOLDER_ID', root.createFolder('New Patient Packets').getId());
   }
-  [['Patients', PATIENT_HEADERS], ['Visits', VISIT_HEADERS]].forEach(function (pair) {
+  if (!sheet_('Backlog')) {
+    const b = ss_().insertSheet('Backlog');
+    b.getRange(1, 1, 1, BACKLOG_HEADERS.length).setValues([BACKLOG_HEADERS]).setFontWeight('bold');
+    b.setFrozenRows(1);
+  }
+  [['Patients', PATIENT_HEADERS], ['Visits', VISIT_HEADERS], ['Backlog', BACKLOG_HEADERS]].forEach(function (pair) {
     const sh = sheet_(pair[0]);
     const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
     let col = have.filter(Boolean).length;
@@ -129,12 +137,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v5', '1', 3600);
+  cache.put('schema_v6', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 4 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 5 });
 }
 
 function doPost(e) {
@@ -160,11 +168,13 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 4, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 5, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
-  const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_ };
+  const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
+    searchPatients: searchPatients_, startVisit: startVisit_,
+    backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_ };
 
   try {
     ensureSchema_();
@@ -236,7 +246,13 @@ function validPin_(p) { return /^\d{4}$/.test(String(p || '')); }
 
 function findPatient_(first, last, dob) {
   const f = norm_(first), l = norm_(last), d = normDob_(dob);
-  return rows_('Patients').find(p => norm_(p.firstName) === f && norm_(p.lastName) === l && normDob_(p.dob) === d) || null;
+  const all = rows_('Patients');
+  const exact = all.find(p => norm_(p.firstName) === f && norm_(p.lastName) === l && normDob_(p.dob) === d);
+  if (exact || !d) return exact || null;
+  // Patient first created from a Jane backlog import has no DOB yet. If exactly one same-name record lacks a DOB, it's them: fill it in.
+  const noDob = all.filter(p => norm_(p.firstName) === f && norm_(p.lastName) === l && !normDob_(p.dob));
+  if (noDob.length === 1) { setCells_('Patients', noDob[0]._row, { dob: d }); noDob[0].dob = d; return noDob[0]; }
+  return null;
 }
 
 function visitsFor_(patientId) {
@@ -431,7 +447,7 @@ function queue_() {
   const today = today_();
   const cutoff = Utilities.formatDate(new Date(Date.now() - 3 * 86400000), CLINIC.tz, 'yyyy-MM-dd');
 
-  const open = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && normDob_(v.dos) >= cutoff);
+  const open = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && (normDob_(v.dos) >= cutoff || v.source === 'backlog'));
   const done = visits.filter(v => v.status === 'completed' && String(v.completedAt).slice(0, 10) === today);
 
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
@@ -454,6 +470,7 @@ function queue_() {
         newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
+        source: v.source || 'kiosk', lateEntry: v.lateEntry === 'Yes', janeApptId: v.janeApptId || '',
         history: history(v.patientId)
       };
     }),
@@ -484,11 +501,156 @@ function setStatus_(req) {
 }
 
 function remove_(req) {
-  return withLock_(() => { setCells_('Visits', visitRow_(req.visitId)._row, { status: 'removed' }); return {}; });
+  return withLock_(() => {
+    const v = visitRow_(req.visitId);
+    setCells_('Visits', v._row, { status: 'removed' });
+    if (v.janeApptId) {   // a backlog item put back: it goes back in the queue
+      const b = rows_('Backlog').find(r => String(r.janeApptId) === String(v.janeApptId));
+      if (b && b.status !== 'signed') setCells_('Backlog', b._row, { status: 'open', visitId: '' });
+    }
+    return {};
+  });
 }
 
 function markJane_(req) {
   return withLock_(() => { setCells_('Visits', visitRow_(req.visitId)._row, { janeUploaded: req.value ? 'Yes' : '' }); return {}; });
+}
+
+// ───────────────────────────── PROVIDER-ENTERED + BACKLOG (v5) ─────────────────────────────
+/** Waiting room patient search: name (any part) or DOB. Doctor key only. */
+function searchPatients_(req) {
+  const q = norm_(req.q);
+  if (q.length < 2) return { patients: [] };
+  const dobQ = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : '';
+  const res = rows_('Patients').filter(p => dobQ ? normDob_(p.dob) === dobQ
+    : (norm_(p.firstName + ' ' + p.lastName).indexOf(q) > -1 || norm_(p.lastName + ' ' + p.firstName).indexOf(q) > -1))
+    .slice(0, 15).map(p => ({ patientId: p.patientId, name: p.firstName + ' ' + p.lastName, dob: normDob_(p.dob), hasPin: !!pinOf_(p.pin) }));
+  return { patients: res };
+}
+
+/**
+ * "Patient didn't sign in": provider opens a visit for them. Existing patient by patientId,
+ * or a new record from first + last + DOB (no PIN; the kiosk offers PIN setup next visit).
+ */
+function startVisit_(req) {
+  return withLock_(() => {
+    let p = null;
+    if (req.patientId) p = rows_('Patients').find(r => r.patientId === req.patientId) || null;
+    if (!p) {
+      const pt = req.patient || {};
+      if (!pt.firstName || !pt.lastName || !/^\d{4}-\d{2}-\d{2}$/.test(String(pt.dob || ''))) throw new Error('First name, last name and date of birth are required.');
+      p = findPatient_(pt.firstName, pt.lastName, pt.dob);
+      if (!p) {
+        const np = { patientId: 'P' + Utilities.getUuid().slice(0, 8).toUpperCase(), firstName: clip_(pt.firstName, 60).trim(),
+          lastName: clip_(pt.lastName, 60).trim(), dob: normDob_(pt.dob), createdAt: now_(), pin: '' };
+        appendObj_('Patients', np);
+        p = rows_('Patients').find(r => r.patientId === np.patientId);
+      }
+    }
+    const services = (req.services || ['chiro']).slice(0, 6);
+    const s = { services: services, lang: 'en', providerEntered: true, providerText: clip_(req.subjective, 3000), pain: Math.max(0, Math.min(10, Number(req.pain) || 0)), regions: [] };
+    const visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
+    appendObj_('Visits', {
+      visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName, checkedInAt: now_(), dos: today_(),
+      status: 'in-room', room: clip_(req.room || '', 20), services: services.join(', '), pain: s.pain, redFlags: 'No',
+      subjectiveJson: JSON.stringify(s), source: 'provider'
+    });
+    return { visitId: visitId };
+  });
+}
+
+/** Front desk/doctor imports Jane's Appointments Report CSV rows (parsed in the browser). Re-importing skips rows already there. */
+function backlogImport_(req) {
+  return withLock_(() => {
+    const have = {};
+    rows_('Backlog').forEach(r => have[String(r.janeApptId)] = true);
+    const sh = sheet_('Backlog');
+    const out = [];
+    (req.rows || []).slice(0, 2000).forEach(r => {
+      const id = String(r.id || '').trim();
+      if (!/^\d+$/.test(id) || have[id]) return;
+      if (String(r.state || '') !== 'arrived') return;
+      const cs = String(r.chart_status || '');
+      if (cs !== 'draft' && cs !== 'none' && cs !== 'no_chart') return;
+      const ins = String(r.insurance_state || '');
+      const payer = /Blue Cross/i.test(ins) ? 'BCBS' : (/medicare/i.test(r.treatment_name || '') ? 'Medicare' : 'Cash/member');
+      const dos = String(r.start_at || '').slice(0, 10);
+      const t = String(r.treatment_name || '').toLowerCase();
+      const pri = payer === 'BCBS' ? 1 : (payer === 'Medicare' ? 2 : (/new patient|exam|shockwave/.test(t) ? 3 : 4));
+      have[id] = true;
+      out.push(BACKLOG_HEADERS.map(h => ({
+        janeApptId: id, dos: dos, startAt: clip_(r.start_at, 40), janeNumber: clip_(r.patient_number, 20),
+        firstName: clip_(r.patient_preferred_name || r.patient_first_name, 60), lastName: clip_(r.patient_last_name, 60),
+        treatment: clip_(r.treatment_name, 120), payer: payer, chartStatus: cs === 'draft' ? 'draft' : 'not started',
+        janeNotes: clip_(r.notes_text, 1500), priority: pri, status: 'open', visitId: '', noteUrl: '', signedAt: '', importedAt: now_()
+      })[h]));
+    });
+    if (out.length) sh.getRange(sh.getLastRow() + 1, 1, out.length, BACKLOG_HEADERS.length).setNumberFormat('@').setValues(out.map(r => r.map(x => x == null ? '' : String(x))));
+    return { added: out.length };
+  });
+}
+
+/** Queue for the waiting room's Backlog tab: open items, priority first (BCBS → Medicare → exams/shockwave → rest), newest DOS first. */
+function backlogList_(req) {
+  const all = rows_('Backlog');
+  const open = all.filter(r => r.status === 'open' || r.status === 'in-progress');
+  const f = req.payer || '';
+  const list = open.filter(r => !f || r.payer === f)
+    .sort((a, b) => (Number(a.priority) - Number(b.priority)) || String(b.dos).localeCompare(String(a.dos)));
+  const count = (pred) => all.filter(pred).length;
+  return {
+    totals: { all: all.length, open: open.length, signed: count(r => r.status === 'signed'), skipped: count(r => r.status === 'skipped'),
+      bcbsOpen: open.filter(r => r.payer === 'BCBS').length },
+    items: list.slice(Number(req.offset) || 0, (Number(req.offset) || 0) + 50).map(r => ({
+      janeApptId: r.janeApptId, dos: normDob_(r.dos), name: r.firstName + ' ' + r.lastName, treatment: r.treatment, payer: r.payer,
+      chartStatus: r.chartStatus, janeNotes: r.janeNotes, status: r.status, visitId: r.visitId })),
+    more: list.length
+  };
+}
+
+/** Open one backlog item as a late-entry visit in the waiting room (date of service = the Jane appointment date). */
+function backlogStart_(req) {
+  return withLock_(() => {
+    const b = rows_('Backlog').find(r => String(r.janeApptId) === String(req.janeApptId));
+    if (!b) throw new Error('Backlog item not found.');
+    if (b.status === 'signed') throw new Error('Already signed.');
+    if (b.visitId) {
+      const ex = rows_('Visits').find(v => v.visitId === b.visitId && v.status !== 'removed' && v.status !== 'completed');
+      if (ex) return { visitId: ex.visitId };
+    }
+    let p = rows_('Patients').find(r => b.janeNumber && String(r.janeNumber) === String(b.janeNumber)) || null;
+    if (!p) {
+      const same = rows_('Patients').filter(r => norm_(r.firstName) === norm_(b.firstName) && norm_(r.lastName) === norm_(b.lastName) && !r.janeNumber);
+      if (same.length === 1) { p = same[0]; setCells_('Patients', p._row, { janeNumber: b.janeNumber }); }
+    }
+    if (!p) {
+      const np = { patientId: 'P' + Utilities.getUuid().slice(0, 8).toUpperCase(), firstName: b.firstName, lastName: b.lastName, dob: '',
+        createdAt: now_(), pin: '', janeNumber: b.janeNumber };
+      appendObj_('Patients', np);
+      p = rows_('Patients').find(r => r.patientId === np.patientId);
+    }
+    const t = String(b.treatment).toLowerCase();
+    const services = /shockwave/.test(t) ? ['sw'] : (/weight/.test(t) ? ['wl'] : (/massage/.test(t) ? ['mt'] : ['chiro']));
+    const s = { services: services, lang: 'en', providerEntered: true, providerText: '', janeNotes: b.janeNotes, regions: [], pain: 0 };
+    const visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
+    appendObj_('Visits', {
+      visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName, checkedInAt: now_(), dos: normDob_(b.dos),
+      status: 'in-room', room: 'Backlog', services: services.join(', '), redFlags: '', subjectiveJson: JSON.stringify(s),
+      newPatient: /new patient/.test(t) ? 'Yes' : '', source: 'backlog', lateEntry: 'Yes', janeApptId: b.janeApptId
+    });
+    setCells_('Backlog', b._row, { status: 'in-progress', visitId: visitId });
+    return { visitId: visitId };
+  });
+}
+
+/** Mark a backlog item as handled outside the portal (e.g. already charted on paper and scanned, or not a real visit). */
+function backlogSkip_(req) {
+  return withLock_(() => {
+    const b = rows_('Backlog').find(r => String(r.janeApptId) === String(req.janeApptId));
+    if (!b) throw new Error('Backlog item not found.');
+    setCells_('Backlog', b._row, { status: req.undo ? 'open' : 'skipped' });
+    return {};
+  });
 }
 
 function savePrefs_(req) {
@@ -516,7 +678,7 @@ function complete_(req) {
     if (req.visitPrefs != null) pr.visitPrefs = clip_(req.visitPrefs, 800);
 
     const html = buildNoteHtml_(v, p, s, pr, req.summary || [], signer, signedAt);
-    const fname = [p.lastName, p.firstName, normDob_(v.dos), (pr.visitType || 'Visit').replace(/\s+/g, '')].join('_').replace(/[^\w\-]/g, '') + '.pdf';
+    const fname = [p.lastName, p.firstName, normDob_(v.dos), (pr.visitType || 'Visit').replace(/\s+/g, ''), v.lateEntry === 'Yes' ? 'LateEntry' : ''].filter(Boolean).join('_').replace(/[^\w\-]/g, '') + '.pdf';
     const pdf = Utilities.newBlob(html, 'text/html', 'note.html').getAs('application/pdf').setName(fname);
     const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
     const file = folder.createFile(pdf);
@@ -525,6 +687,10 @@ function complete_(req) {
       status: 'completed', visitType: pr.visitType || '', providerJson: JSON.stringify(pr).slice(0, 45000),
       completedAt: now_(), noteFileId: file.getId(), noteUrl: file.getUrl(), signerName: signer.name
     });
+    if (v.janeApptId) {
+      const b = rows_('Backlog').find(r => String(r.janeApptId) === String(v.janeApptId));
+      if (b) setCells_('Backlog', b._row, { status: 'signed', noteUrl: file.getUrl(), signedAt: now_() });
+    }
     return { noteUrl: file.getUrl(), fileName: fname };
   });
 }
@@ -588,6 +754,11 @@ function regionsText_(s) {
 }
 
 function subjectiveNarrative_(s) {
+  if (s.providerEntered) {
+    const svc = (s.services || []).map(k => SVC_NAMES[k] || k).join(' + ');
+    return esc_((svc ? 'Patient presents for ' + svc + ' visit. ' : '') + (s.providerText || 'No subjective recorded.')) +
+      (s.pain ? esc_(' Max pain ' + s.pain + '/10.') : '');
+  }
   const svcs = (s.services || []).map(k => SVC_NAMES[k] || k).join(' + ') || 'care';
   const clinical = (s.services || []).some(k => ['chiro', 'sw', 'np'].indexOf(k) > -1);
   let t = 'Patient presents for ' + svcs + ' visit' + (s.isOneTap ? ' and confirmed no changes since last visit' : '') + '. ';
@@ -635,19 +806,27 @@ function buildNoteHtml_(v, p, s, pr, summary, signer, signedAt) {
   const rf = s.redFlags === 'Yes';
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + PDF_CSS + '</style></head><body>' +
     header_((pr.visitType || 'Visit') + ' Note', normDob_(v.dos)) +
+    (v.lateEntry === 'Yes' ? '<div class="rf" style="background:#fbf6ea;border-color:#b08d3c;color:#6b5420">LATE ENTRY: documentation for date of service ' + esc_(normDob_(v.dos)) +
+      ', completed and signed ' + esc_(signedAt) + ' (CT). Based on the provider\'s records of the visit' + (s.janeNotes ? ' and the appointment record' : '') + '.</div>' : '') +
     '<div class="pt"><span class="pn">' + esc_(p.firstName + ' ' + p.lastName) + '</span> &nbsp; DOB ' + esc_(normDob_(p.dob)) +
     ' &nbsp;·&nbsp; Services: ' + esc_((s.services || []).map(k => SVC_NAMES[k] || k).join(', ')) +
     (s.pain ? ' &nbsp;·&nbsp; Max pain <b>' + esc_(s.pain) + '/10</b>' : '') + (s.isOneTap ? ' &nbsp;·&nbsp; One-tap: no changes' : '') + '</div>' +
     (rf ? '<div class="rf">RED FLAG: patient reports new or worsening neurological symptoms.</div>' : '') +
     glanceHtml_(pr.glance) +
-    '<h3>Subjective</h3><div class="nar">' + subjectiveNarrative_(s) + (pr.subjectiveAddendum ? '<br><b>Provider addendum:</b> ' + esc_(pr.subjectiveAddendum) : '') + '</div>' +
+    '<h3>Subjective</h3><div class="nar">' + (s.providerEntered
+      ? subjectiveNarrative_(Object.assign({}, s, { providerText: [s.providerText, pr.subjectiveAddendum].filter(Boolean).join(' ') }))
+      : subjectiveNarrative_(s) + (pr.subjectiveAddendum ? '<br><b>Provider addendum:</b> ' + esc_(pr.subjectiveAddendum) : '')) + '</div>' +
     (pr.visitPrefs != null ? '<div class="pref"><b>Care preferences — this visit:</b> ' + esc_(pr.visitPrefs || 'None') + '</div>'
       : (p.carePrefs ? '<div class="pref"><b>Patient care preferences:</b> ' + esc_(p.carePrefs) + '</div>' : '')) +
     historyHtml_(parse_(p.intakeJson, null), v.newPatient === 'Yes', s) +
     summaryHtml_(summary) +
-    '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
-    (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
-    (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:46px;margin-top:4px">' : '') +
+    (s.providerEntered
+      ? '<h3>Source of Subjective</h3><div class="sig">' + (v.lateEntry === 'Yes'
+          ? 'Patient did not complete electronic check-in for this visit. Subjective documented by the provider from the visit record.'
+          : 'Patient did not complete check-in. Subjective obtained verbally and documented by the provider.') + '</div>'
+      : '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
+        (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
+        (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:46px;margin-top:4px">' : '')) +
     '<div class="esig">Electronically signed by <b>' + esc_(signer.name) + '</b>' + (signer.license ? ' (' + esc_(signer.license) + ')' : '') +
     ' on ' + esc_(signedAt) + ' (CT).</div></body></html>';
 }

@@ -192,6 +192,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   <aside class="side">
     <div class="sec-h">Waiting <span class="ct" id="ct-wait">0</span></div><div id="q-wait"></div>
     <div class="sec-h">In Room <span class="ct" id="ct-room">0</span></div><div id="q-room"></div>
+    <details class="unf" id="unf-box"><summary class="sec-h" style="cursor:pointer">Unfinished notes <span class="ct" id="ct-unf">0</span></summary><div id="q-unf"></div></details>
     <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div><div id="q-done"></div>
     <div class="sec-h">Paperwork Done Online <span class="ct" id="ct-pre">0</span></div><div id="q-pre"></div>
     <p class="hint" style="margin-top:8px;">Front desk: check "In Jane" once a PDF is uploaded to the patient's chart.</p>
@@ -424,7 +425,12 @@ function qCard(v,isNew){
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
 function renderQueue(newIds){
-  const wait=Q.open.filter(v=>v.status==='waiting'),room=Q.open.filter(v=>v.status==='in-room');
+  const today=String(Q.now||'').slice(0,10),old=v=>v.lateEntry||(today&&String(v.dos)<today);
+  const unf=Q.open.filter(old).sort((a,b)=>String(b.dos).localeCompare(String(a.dos)));
+  const wait=Q.open.filter(v=>!old(v)&&v.status==='waiting'),room=Q.open.filter(v=>!old(v)&&v.status==='in-room');
+  $('ct-unf').textContent=unf.length;$('unf-box').classList.toggle('hide',!unf.length);
+  $('q-unf').innerHTML=unf.map(v=>qCard(v)).join('');
+  if(selId&&unf.some(v=>v.visitId===selId))$('unf-box').open=true;
   $('ct-wait').textContent=wait.length;$('ct-room').textContent=room.length;$('ct-done').textContent=Q.done.length;
   $('q-wait').innerHTML=wait.map(v=>qCard(v,newIds&&newIds.includes(v.visitId))).join('')||'<div class="empty">No one waiting.</div>';
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
@@ -882,7 +888,7 @@ function parseCSV(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;
   else if(c=='"')q=true;else if(c==','){r.push(f);f='';}else if(c=='\n'){r.push(f);rows.push(r);r=[];f='';}else if(c!='\r')f+=c;}if(f||r.length){r.push(f);rows.push(r);}
   const h=rows.shift()||[];return rows.filter(x=>x.length>5).map(x=>Object.fromEntries(h.map((k,j)=>[k,x[j]])));}
 async function importBacklog(files){
-  const keep=['id','start_at','patient_number','patient_first_name','patient_preferred_name','patient_last_name','treatment_name','insurance_state','state','chart_status','notes_text'];
+  const keep=['id','start_at','patient_number','patient_guid','patient_first_name','patient_preferred_name','patient_last_name','treatment_name','insurance_state','state','chart_status','notes_text'];
   let added=0;
   try{for(const file of files){const rows=parseCSV(await file.text());
       if(rows.length&&('Service Date(s)' in rows[0])&&('Description' in rows[0])){added+=await importClaims(file.name,rows);continue;}
@@ -899,7 +905,7 @@ function parseClaimDesc(desc){const items=[];String(desc||'').split('\n').forEac
     const m=l.match(/^(\d+)x\s+([A-Z0-9]{4,6})\s+-\s+(.*?)\s*\(\$/);if(m){items.push({units:+m[1],code:m[2],desc:m[3],icd:[]});return;}
     if(items.length&&/^[A-Z]\d{2}[0-9A-Z.]*(\s*,\s*[A-Z]\d{2}[0-9A-Z.]*)*$/.test(l))items[items.length-1].icd=l.split(/\s*,\s*/);});return items;}
 async function importClaims(name,rows){let matched=0,unmatched=0;
-  const claims=rows.map(r=>({janeNumber:String(r.patient_guid||'').split('-').pop(),dos:String(r['Service Date(s)']||'').slice(0,10),claim:r.Claim,items:parseClaimDesc(r.Description)})).filter(c=>c.janeNumber&&c.items.length);
+  const claims=rows.map(r=>({guid:String(r.patient_guid||''),janeNumber:String(r.patient_guid||'').split('-').pop(),dos:String(r['Service Date(s)']||'').slice(0,10),claim:r.Claim,items:parseClaimDesc(r.Description)})).filter(c=>c.janeNumber&&c.items.length);
   for(let i=0;i<claims.length;i+=300){toast(`Matching claim codes from ${name}: ${Math.min(i+300,claims.length)} of ${claims.length}…`,false,60000);
     const r=await api('backlogClaims',{claims:claims.slice(i,i+300)});matched+=r.matched;unmatched+=r.unmatched;}
   toast(`✓ ${matched} claims matched to backlog visits${unmatched?` (${unmatched} were for visits already charted or not in the backlog)`:''}.`,false,10000);return matched;}

@@ -39,7 +39,7 @@ const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
-  'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction'];
+  'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
 
 // ───────────────────────────── SETUP ─────────────────────────────
 function setup() {
@@ -116,7 +116,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v7')) return;
+  if (!force && cache.get('schema_v8')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('INTAKE_FOLDER_ID')) {
@@ -137,7 +137,7 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v7', '1', 3600);
+  cache.put('schema_v8', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
@@ -448,7 +448,8 @@ function queue_() {
   const today = today_();
   const cutoff = Utilities.formatDate(new Date(Date.now() - 3 * 86400000), CLINIC.tz, 'yyyy-MM-dd');
 
-  const open = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && (normDob_(v.dos) >= cutoff || v.source === 'backlog'));
+  // Unfinished visits stay until signed or removed; the waiting room shows older ones in a collapsible 'Unfinished notes' list.
+  const open = visits.filter(v => v.status === 'waiting' || v.status === 'in-room');
   const done = visits.filter(v => v.status === 'completed' && String(v.completedAt).slice(0, 10) === today);
 
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
@@ -564,8 +565,19 @@ function startVisit_(req) {
 function backlogImport_(req) {
   return withLock_(() => {
     const have = {};
-    rows_('Backlog').forEach(r => have[String(r.janeApptId)] = true);
+    const existing = rows_('Backlog');
+    existing.forEach(r => have[String(r.janeApptId)] = true);
     const sh = sheet_('Backlog');
+    // Jane's patient number is not the same as the id its claim export uses (patient_guid), so store the guid for claim matching.
+    const guidOf = {};
+    (req.rows || []).forEach(r => { if (r.id && r.patient_guid) guidOf[String(r.id).trim()] = clip_(r.patient_guid, 30); });
+    const gcol = BACKLOG_HEADERS.indexOf('janeGuid') + 1;
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const gc = head.indexOf('janeGuid') + 1 || gcol;
+    if (existing.length && existing.some(r => !r.janeGuid && guidOf[String(r.janeApptId)])) {
+      const vals = existing.map(r => [r.janeGuid || guidOf[String(r.janeApptId)] || '']);
+      sh.getRange(2, gc, vals.length, 1).setNumberFormat('@').setValues(vals);
+    }
     const out = [];
     (req.rows || []).slice(0, 2000).forEach(r => {
       const id = String(r.id || '').trim();
@@ -583,11 +595,12 @@ function backlogImport_(req) {
         janeApptId: id, dos: dos, startAt: clip_(r.start_at, 40), janeNumber: clip_(r.patient_number, 20),
         firstName: clip_(r.patient_preferred_name || r.patient_first_name, 60), lastName: clip_(r.patient_last_name, 60),
         treatment: clip_(r.treatment_name, 120), payer: payer, chartStatus: cs === 'draft' ? 'draft' : 'not started',
-        janeNotes: clip_(r.notes_text, 1500), priority: pri, status: 'open', visitId: '', noteUrl: '', signedAt: '', importedAt: now_()
+        janeNotes: clip_(r.notes_text, 1500), priority: pri, status: 'open', visitId: '', noteUrl: '', signedAt: '', importedAt: now_(),
+        claimJson: '', correction: '', janeGuid: clip_(r.patient_guid, 30)
       })[h]));
     });
     if (out.length) sh.getRange(sh.getLastRow() + 1, 1, out.length, BACKLOG_HEADERS.length).setNumberFormat('@').setValues(out.map(r => r.map(x => x == null ? '' : String(x))));
-    return { added: out.length };
+    return { added: out.length, updated: Object.keys(guidOf).length };
   });
 }
 
@@ -655,17 +668,26 @@ function backlogStart_(req) {
 function backlogClaims_(req) {
   return withLock_(() => {
     const idx = {};
-    rows_('Backlog').forEach(r => { const k = String(r.janeNumber) + '|' + normDob_(r.dos); (idx[k] = idx[k] || []).push(r); });
+    rows_('Backlog').forEach(r => {
+      [r.janeGuid, r.janeNumber].filter(Boolean).forEach(id => { const k = String(id) + '|' + normDob_(r.dos); (idx[k] = idx[k] || []).push(r); });
+    });
+    const visits = rows_('Visits');
     let matched = 0, unmatched = 0;
     (req.claims || []).slice(0, 2000).forEach(c => {
-      const hits = (idx[String(c.janeNumber) + '|' + String(c.dos).slice(0, 10)] || []).filter(r => r.status !== 'signed');
+      const key = id => idx[String(id) + '|' + String(c.dos).slice(0, 10)] || [];
+      const hits = (c.guid ? key(c.guid) : key(c.janeNumber)).filter(r => r.status !== 'signed');
       if (!hits.length) { unmatched++; return; }
       const items = (c.items || []).slice(0, 12).map(i => ({ code: clip_(i.code, 10), units: Number(i.units) || 1, desc: clip_(i.desc, 80),
         icd: (i.icd || []).slice(0, 12).map(x => clip_(x, 10)) }));
       const dx = [];
       items.forEach(i => i.icd.forEach(x => { if (dx.indexOf(x) === -1) dx.push(x); }));
       const summary = items.map(i => (i.units > 1 ? i.units + '× ' : '') + i.code).join(', ') + (dx.length ? ' · ' + dx.join(', ') : '');
-      hits.forEach(r => setCells_('Backlog', r._row, { claimJson: JSON.stringify({ claim: clip_(c.claim, 80), items: items, dx: dx, summary: summary }) }));
+      const cj = { claim: clip_(c.claim, 80), items: items, dx: dx, summary: summary };
+      hits.forEach(r => {
+        setCells_('Backlog', r._row, { claimJson: JSON.stringify(cj) });
+        const v = r.visitId && visits.find(x => x.visitId === r.visitId && (x.status === 'in-room' || x.status === 'waiting'));
+        if (v) { const s = parse_(v.subjectiveJson, {}); s.claim = cj; setCells_('Visits', v._row, { subjectiveJson: JSON.stringify(s) }); }
+      });
       matched++;
     });
     return { matched: matched, unmatched: unmatched };

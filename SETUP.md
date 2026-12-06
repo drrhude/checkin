@@ -1,5 +1,17 @@
 # CVC Check-In: Setup
 
+## Updating from v5 to v6: front desk checkout screen (10 minutes)
+
+1. **Backend:** open the Apps Script project, paste the new `apps-script/Code.gs` over the old one and Save.
+2. **Get Omi's key:** pick `showKeys` in the function menu and Run. Copy the **Front desk key** (starts with `f-`).
+3. **Deploy:** Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy. If Google asks you to approve access again, approve it (v6 can post to Google Chat).
+4. **Front desk Mac:** open https://drrhude.github.io/checkin/frontdesk.html, click ⚙, paste the same Apps Script URL and the **front desk key**, then Test & save. Click **🔕 Sound off** once so it turns on (browsers need one click before they can chime).
+5. **Google Chat backup (optional):** in Google Chat, make a space (e.g. "Front Desk") with Omi in it → space name → Apps & integrations → Webhooks → Add → copy the URL. In Apps Script: Project Settings → Script Properties → Add `CHAT_WEBHOOK_URL` = that URL. Then run `testChatPing` once (approve access) and check the space for a test message.
+
+What the front desk sees: who's checked in, **Ready for checkout** (patient, visit type, CPT and diagnosis codes, the moment you sign), and who's checked out today. Omi taps **✓ Charged in Jane** after charging. The front desk key can't open notes, the backlog, patient lookups or the waiting room. Late-entry backlog notes never show up there.
+
+Chat messages use first name + last initial and the codes only.
+
 ## Updating from v4 to v5 (5 minutes, do this BEFORE merging v5)
 v5 adds **＋ Didn't sign in** and **📋 Backlog** to the waiting room.
 1. Open your **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`. Press ⌘S.

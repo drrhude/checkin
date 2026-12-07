@@ -247,9 +247,14 @@ function render(){
   out.innerHTML=pages.map((h,i)=>`<section class="page">${header()}${h}${footer(i+1,pages.length)}</section>`).join('');
   document.title=`NeuroPath Packet — ${DATA.patient.name}`;
 }
-const ps=DATA&&DATA.lang==='es'?'es':'en';
-if(DATA&&DATA.np&&DATA.np.plan&&/Tier 1/.test(DATA.np.plan.tier||''))document.getElementById('in-visits').value='none';
-setLang(ps);
+function start(){const ps=DATA&&DATA.lang==='es'?'es':'en';
+  if(DATA&&DATA.np&&DATA.np.plan&&/Tier 1/.test(DATA.np.plan.tier||''))document.getElementById('in-visits').value='none';
+  setLang(ps);}
+if(DATA)start();
+else{ // signed exams load from the sheet a moment after this window opens
+  document.getElementById('out').innerHTML='<div class="page"><h2>Loading exam…</h2></div>';
+  let tries=0;const iv=setInterval(()=>{tries++;try{if(window.opener&&window.opener.__npPacket){DATA=JSON.parse(JSON.stringify(window.opener.__npPacket));clearInterval(iv);start();return;}}catch(e){}
+    if(tries>40){clearInterval(iv);start();}},250);}
 </script>
 </body>
 </html>

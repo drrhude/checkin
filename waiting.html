@@ -465,7 +465,7 @@ function renderQueue(newIds){
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
   const pre=Q.pre||[];$('ct-pre').textContent=pre.length;
   $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
-  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span>${packets[d.visitId]?`<a href="#" title="NeuroPath patient packet" onclick="openPacket(null,packets['${esc(d.visitId)}']);return false">📄 Packet</a>`:''}<a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
+  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span>${packets[d.visitId]||d.visitType==='NeuroPath Exam'?`<a href="#" title="NeuroPath patient packet" onclick="signedPacket('${esc(d.visitId)}');return false">📄 Packet</a>`:''}<a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }
 async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
@@ -618,6 +618,11 @@ function packetData(v,D,lang){const s=v.subjective||{};return {lang:lang||(s.lan
 function openPacket(lang,data){const v=curV(),D=curV()?D_():null;window.__npPacket=data?Object.assign({},data,{lang:lang||data.lang}):(v&&D?packetData(v,D,lang):null);
   if(!window.__npPacket){toast('Open a NeuroPath Exam first.',true);return;}
   const w=window.open('packet.html','_blank');if(!w)toast('Allow pop-ups for this page to open the packet.',true);}
+/** Packet for a signed NeuroPath Exam: from this session if we have it, otherwise fetched from the sheet. */
+async function signedPacket(id){if(packets[id])return openPacket(null,packets[id]);
+  window.__npPacket=null;const w=window.open('packet.html','_blank');if(!w){toast('Allow pop-ups for this page to open the packet.',true);return;}
+  try{const r=await api('packetData',{visitId:id});packets[id]=r.packet;window.__npPacket=r.packet;}
+  catch(e){w.close();toast(/Unknown action/i.test(e.message)?'Update Apps Script (v8) to open packets for exams signed earlier.':esc(e.message),true,8000);}}
 function npLoss(sc){const vals=NP.tests.map((_,i)=>sc&&sc[i]);if(vals.some(x=>x===''||x==null))return null;
   const total=vals.reduce((a,b)=>a+Math.max(0,+b),0);const loss=100-Math.round(total/70*100);
   return {total,loss,sev:loss<=20?'Mild':loss<=40?'Moderate':loss<=65?'Severe':'Critical'};}

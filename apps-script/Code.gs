@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v7: shared visit tracker + front desk checkout screen + Google Chat ping)
+ * CVC Check-In — Google Apps Script backend (v8: NeuroPath packet for any signed exam; v7: shared visit tracker + front desk checkout screen + Google Chat ping)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -146,7 +146,7 @@ function ensureSchema_(force) {
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 7 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 8 });
 }
 
 function doPost(e) {
@@ -167,7 +167,7 @@ function doPost(e) {
 
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
-    const frontActions = { ping: () => ({ role: 'front', version: 7 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+    const frontActions = { ping: () => ({ role: 'front', version: 8 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
     try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
@@ -183,14 +183,14 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 7, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 8, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
-    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider') };
+    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, packetData: packetData_, setVisits: (r) => setVisits_(r, 'Provider') };
 
   try {
     ensureSchema_();
@@ -823,6 +823,17 @@ function frontBoard_() {
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedOutAt: v.checkedOutAt, note: v.checkedOutNote || '' },
       billingOf_(parse_(v.providerJson, {})), vt(v)));
   return { now: now_(), here: here, ready: ready, out: out };
+}
+
+/** NeuroPath packet for an already-signed NeuroPath Exam (doctor key only): the exam answers, no billing. */
+function packetData_(req) {
+  const v = visitRow_(req.visitId);
+  if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a packet.');
+  const pr = parse_(v.providerJson, {});
+  if (!pr.np) throw new Error('This exam has no NeuroPath data.');
+  const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+  return { packet: { lang: parse_(v.subjectiveJson, {}).lang === 'es' ? 'es' : 'en', patient: { name: v.patientName, first: p.firstName || '', dob: normDob_(p.dob) },
+    date: normDob_(v.dos), signer: v.signerName || '', np: pr.np, dx: pr.dxList || [] } };
 }
 
 /** Doctor's chart → live draft codes (CPT + dx) for the front desk "Checked in" card, before signing. Billing codes only. */

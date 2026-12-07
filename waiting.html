@@ -465,7 +465,7 @@ function renderQueue(newIds){
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
   const pre=Q.pre||[];$('ct-pre').textContent=pre.length;
   $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
-  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
+  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span>${packets[d.visitId]?`<a href="#" title="NeuroPath patient packet" onclick="openPacket(null,packets['${esc(d.visitId)}']);return false">📄 Packet</a>`:''}<a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }
 async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
@@ -612,6 +612,12 @@ function npDraft(v,lp){const s=v.subjective||{},l=(lp&&lp.np)||{};
     plan:{tier:'',kit:'',device:[],freq:'',reexam:'',notes:''},
     visit:{mods:[],vibMin:'',compMin:'',redMin:'',rbMin:'',swArea:'',swPulses:'',sx:{},change:'',recheck:false,notes:''},
     baseline:v.npBaseline&&Object.keys(v.npBaseline.sens||{}).length?v.npBaseline:null};}
+/** NeuroPath patient packet: hands this exam to packet.html in a new window (same origin, nothing in the URL, nothing stored). */
+let lastPacket=null;const packets={};
+function packetData(v,D,lang){const s=v.subjective||{};return {lang:lang||(s.lang==='es'?'es':'en'),patient:{name:v.name,first:v.firstName,dob:v.dob},date:v.dos,signer:cfg.signerName||'',np:JSON.parse(JSON.stringify(D.np)),dx:D.dxList};}
+function openPacket(lang,data){const v=curV(),D=curV()?D_():null;window.__npPacket=data?Object.assign({},data,{lang:lang||data.lang}):(v&&D?packetData(v,D,lang):null);
+  if(!window.__npPacket){toast('Open a NeuroPath Exam first.',true);return;}
+  const w=window.open('packet.html','_blank');if(!w)toast('Allow pop-ups for this page to open the packet.',true);}
 function npLoss(sc){const vals=NP.tests.map((_,i)=>sc&&sc[i]);if(vals.some(x=>x===''||x==null))return null;
   const total=vals.reduce((a,b)=>a+Math.max(0,+b),0);const loss=100-Math.round(total/70*100);
   return {total,loss,sev:loss<=20?'Mild':loss<=40?'Moderate':loss<=65?'Severe':'Critical'};}
@@ -683,7 +689,8 @@ npPlan:()=>card('NeuroPath — Recommendation',`
     <div><label class="fl">Devices</label>${chips('np.plan.device',['Anodyne single','Anodyne double','TheraRay','ReBuilder 2407'],true,'sm')}</div></div>
   <div class="grid2"><div><label class="fl">Visit frequency</label>${sel('np.plan.freq',['1×/week for 12 weeks','1×/week, then monthly','Monthly','None (home program)'])}</div>
     <div><label class="fl">Re-exam</label>${sel('np.plan.reexam',['6 weeks','12 weeks','3 months'])}</div></div>
-  <label class="fl">Notes for the report of findings</label>${area('np.plan.notes','Optional')}`),
+  <label class="fl">Notes for the report of findings</label>${area('np.plan.notes','Optional')}
+  <div style="display:flex;gap:8px;align-items:center;margin-top:12px"><button class="btn btn-lt" style="padding:7px 14px" onclick="openPacket('en')">📄 Patient packet (English)</button><button class="btn btn-lt" style="padding:7px 14px" onclick="openPacket('es')">📄 Paquete (Español)</button><span class="hint">Results, program, home care and price page, ready to print. Price is entered in the packet, never saved to the note.</span></div>`),
 npVisit:()=>{const D=D_(),x=D.np.visit;return card('NeuroPath — Visit',`
   <label class="fl" style="margin-top:0">Done today</label>${chips('np.visit.mods',['Vibration plate','Compression','Red light / Anodyne','ReBuilder','Shockwave'],true)}
   <div class="grid3">${x.mods.includes('Vibration plate')?`<div><label class="fl">Vibration</label>${sel('np.visit.vibMin',[5,8,10,12,15],'min')}</div>`:''}
@@ -993,7 +1000,8 @@ async function signNote(){
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
     const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction});
-    toast(`✓ Signed.${correction?' Flagged for claim correction.':''}${r.visitsLeft!=null?` ${r.visitsLeft} visit${r.visitsLeft===1?'':'s'} left.`:''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
+    if(D.visitType==='NeuroPath Exam'){lastPacket=packetData(v,D);packets[v.visitId]=lastPacket;}
+    toast(`✓ Signed.${correction?' Flagged for claim correction.':''}${D.visitType==='NeuroPath Exam'?' <a href="#" onclick="openPacket(lastPacket.lang,lastPacket);return false">📄 Patient packet</a> ·':''}${r.visitsLeft!=null?` ${r.visitsLeft} visit${r.visitsLeft===1?'':'s'} left.`:''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}

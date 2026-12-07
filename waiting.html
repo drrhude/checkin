@@ -343,6 +343,8 @@ const DX={
   'S13.4XXA':'Sprain of cervical ligaments, initial','S16.1XXA':'Strain of neck muscle/tendon, initial','M47.812':'Spondylosis, cervical (no myelopathy/radic.)',
   'S23.3XXA':'Sprain of thoracic ligaments, initial',
   'M54.59':'Other low back pain','M54.17':'Radiculopathy, lumbosacral','S33.5XXA':'Sprain of lumbar ligaments, initial','S39.012A':'Strain of low back muscle/tendon, initial','M47.816':'Spondylosis, lumbar (no myelopathy/radic.)',
+  'E11.42':'Type 2 diabetes w/ diabetic polyneuropathy','G62.0':'Drug-induced polyneuropathy','G62.1':'Alcoholic polyneuropathy','M79.2':'Neuralgia and neuritis, unspecified',
+  'R20.0':'Anesthesia of skin','R20.1':'Hypoesthesia of skin','R20.3':'Hyperesthesia','R26.81':'Unsteadiness on feet','R26.2':'Difficulty in walking','Z91.81':'History of falling',
   'M53.3':'Sacrococcygeal disorder','M75.41':'Impingement syndrome, right shoulder','M75.42':'Impingement syndrome, left shoulder','M79.10':'Myalgia, unspecified site'
 };
 /** "Add a diagnosis" dropdown: the common chiro codes, grouped by region. */
@@ -355,7 +357,8 @@ const DX_GROUPS=[
   ['Muscle',['M62.830','M62.838','M79.10']],
   ['Shoulder / Arm',['M25.511','M25.512','M75.41','M75.42','M25.521','M25.522','M77.11','M77.12','M25.531','M25.532','M79.641','M79.642','M99.07']],
   ['Hip / Leg',['M25.551','M25.552','M25.561','M25.562','M25.571','M25.572','M79.671','M79.672','M99.06']],
-  ['Nerve',['G62.9','R20.2']]
+  ['Nerve / NeuroPath',['G62.9','E11.42','G62.0','G62.1','M79.2','R20.2','R20.1','R20.0','R20.3']],
+  ['Balance / Gait',['R26.81','R26.2','Z91.81']]
 ];
 const sideCodes=(side,r,l)=>side==='Left'?[l]:side==='Right'?[r]:[r,l];
 function suggestDx(v,D){
@@ -376,6 +379,11 @@ function suggestDx(v,D){
     case 'Ankle / Foot':add(...sideCodes(r.side,'M25.571','M25.572'),...sideCodes(r.side,'M79.671','M79.672'));break;
     case 'Feet / Hands (Neuropathy)':add('G62.9','R20.2');break;
   }});
+  if(/^NeuroPath/.test(D.visitType)&&D.np){const n=D.np,t=(n.type||[]).join(' ').toLowerCase();add('G62.9');
+    if((n.hx||[]).includes('Type 2 Diabetes'))add('E11.42');if((n.hx||[]).includes('Chemotherapy'))add('G62.0');if((n.hx||[]).includes('Alcohol Use'))add('G62.1');
+    if(/tingl|pins|electric/.test(t))add('R20.2');if(/numb|loss of feeling/.test(t))add('R20.1');if(/hypersens/.test(t))add('R20.3');
+    const b=n.bal||{};if(/sway|could not|<|5–9/.test([b.ec,b.tandem,b.single].join(' '))||/balance/.test(t))add('R26.81');
+    if(b.falls&&b.falls!=='No falls'&&b.falls!=='Near-falls only')add('Z91.81');}
   const segR=spinalRegionSet(D);
   if(segR.has('head'))add('M99.00');if(segR.has('cervical'))add('M99.01');if(segR.has('thoracic'))add('M99.02');if(segR.has('lumbar'))add('M99.03');if(segR.has('sacral'))add('M99.04');if(segR.has('pelvic'))add('M99.05');
   const spasm=Object.entries(D.palp||{}).filter(([m,o])=>o&&(o.f||[]).includes('S')&&(o.L||o.R));
@@ -466,6 +474,7 @@ async function markJane(id,val){try{await api('markJane',{visitId:id,value:val})
 function lastProvider(v){return (v.history||[]).map(h=>h.provider).find(p=>p&&Object.keys(p).length)||null;}
 function defaultType(v){
   const s=v.subjective.services||[];
+  if(s.includes('np'))return v.npBaseline||(v.history||[]).some(h=>/^NeuroPath/.test(h.visitType||''))?'NeuroPath Visit':'NeuroPath Exam';
   if(s.length===1&&s[0]==='mt')return 'Massage';
   if(s.length===1&&s[0]==='sw')return 'Shockwave';
   if(v.newPatient||v.visitCount===0)return 'New Exam';
@@ -482,7 +491,7 @@ function newDraft(v){
   const D={visitType:defaultType(v),subjectiveAddendum:'',carePrefs:v.carePrefs||'',
     palp:{},legLength:'',vitals:{},posture:[],rom:{},xrom:{},xTab:REG2EXT[(regs.find(r=>REG2EXT[r.name])||{}).name]||'Shoulder',
     ortho:{},oTab:REG2ORTHO[first.name]||'Cervical',dtr:{},path:{},derm:{},myo:{},
-    dxList:[],prognosis:'',chronicity:'',complicating:[],
+    dxList:[],prognosis:'',chronicity:'',complicating:[],np:npDraft(v,lp),
     response:'',flags:[],dxStatus:'',txStatus:lp?'Continue':'',notable:'',
     adj:{segs:{},tech:{}},ext:{},mods:{},
     sw:{recheck:[],find:[{}],dose:[{}],vsLast:'',reason:'',skin:'',tol:'',post:[],improve:'',session:'',sessionOf:''},
@@ -550,6 +559,8 @@ function spinalRegionSet(D){const r=new Set();Object.entries(D.adj.segs||{}).for
   if(k==='Occ'){r.add('head');r.add('cervical');}else if(/^C\d/.test(k))r.add('cervical');else if(/^T\d|Ribs/.test(k))r.add('thoracic');else if(/^L\d/.test(k))r.add('lumbar');else if(k==='Sacrum'||k==='Coccyx')r.add('sacral');else if(/^Ilium/.test(k))r.add('pelvic');});
   return r;}
 function cptFor(D){
+  if(D.visitType==='NeuroPath Exam')return 'NeuroPath exam (cash program, no CPT)';
+  if(D.visitType==='NeuroPath Visit')return 'NeuroPath visit (cash program, no CPT)';
   const set=spinalRegionSet(D);set.delete('head');const n=set.size,c=[];
   if(n>=5)c.push('98942');else if(n>=3)c.push('98941');else if(n>=1)c.push('98940');
   if(Object.values(D.ext||{}).some(o=>o&&(o.L||o.R)))c.push('98943');
@@ -572,8 +583,39 @@ const TYPES={
   'New Exam':['vitals','posture','rom','ortho','neuro','outcomes','palp','dx','examPlan','adjust','ext','mods'],
   'Re-Exam':['outcomes','vitals','posture','rom','ortho','neuro','palp','dx','assess','examPlan','adjust','ext','mods'],
   'Shockwave':['outcomes','swCheck','swFind','swDose','swPost','adjunct','assess','dx','response'],
-  'Massage':['ms']
+  'Massage':['ms'],
+  'NeuroPath Exam':['outcomes','npHx','npSx','npSens','npRT','npBal','npThermal','npOrtho','dx','npPlan'],
+  'NeuroPath Visit':['npVisit','npSens','assess','dx','response']
 };
+// ── NeuroPath (mirrors neuroexam.html's battery so scores compare) ──
+const NP={
+  hx:['Type 2 Diabetes','Type 1 Diabetes','Pre-Diabetes','Chemotherapy','Hypothyroidism','Hyperthyroidism','Autoimmune Condition','Spinal Stenosis','Disc Herniation','Alcohol Use','B12 Deficiency','Kidney Disease','Cardiovascular Disease','Lyme Disease','GI Disorder','Metabolic Syndrome'],
+  prior:['Medication only','Physical therapy','Chiropractic','Acupuncture','Injections','Surgery','No prior treatment'],
+  loc:['L foot / toes','R foot / toes','L lower leg','R lower leg','L hand / fingers','R hand / fingers','L forearm','R forearm'],
+  type:['Burning','Sharp / stabbing','Aching','Numbness','Tingling','Pins & needles','Electric shock','Cold','Hot','Loss of feeling','Hypersensitivity to touch','Muscle weakness','Balance issues','Falls / near-falls','Sleep disruption'],
+  func:['Cannot walk unassisted','Cannot stand >10 min','Difficulty with stairs','Difficulty dressing / shoes','Cannot exercise','Driving impaired','Sleep disruption','Work limitations'],
+  limbs:[['lf','Left foot'],['rf','Right foot'],['lh','Left hand'],['rh','Right hand']],
+  tests:['Cold sensation','Pinwheel','10g monofilament','Vibration (128 Hz)','Cool sensation','Medi-tip (sharp/dull)','Hot sensation'],
+  score:[['-5','−5 allodynia'],...[0,1,2,3,4,5,6,7,8,9,10].map(n=>[String(n),String(n)])],
+  rt:['1','2','3','4','5','6','7','8','DNF'],
+  bal:[['eo','Two-leg stance, eyes open',['Normal','Mild sway','Moderate sway','Could not complete']],['ec','Romberg (eyes closed)',['Normal','Mild sway','Moderate sway','Could not complete']],
+    ['tandem','Tandem stance 10 s',['≥10 sec','5–9 sec','<5 sec','Could not attempt']],['single','Single-leg stance 10 s',['≥10 sec bilat.','5–9 sec','<5 sec','Could not attempt']],
+    ['gait','Gait',['Normal','Antalgic','Wide-based','Steppage / foot drop','Assistive device']],['falls','Falls (12 mo)',['No falls','Near-falls only','1–2 falls','3+ falls']]],
+  therm:['Normal','Mildly reduced','Significantly reduced','Not assessed'],
+  ortho:[['slrL','SLR left'],['slrR','SLR right'],['slump','Slump'],['kempsL',"Kemp's left"],['kempsR',"Kemp's right"]],
+  sx:[['pain','Pain'],['numb','Numbness'],['tingle','Tingling'],['burn','Burning'],['balance','Balance trouble']]
+};
+function npDraft(v,lp){const s=v.subjective||{},l=(lp&&lp.np)||{};
+  return {cc:'',dur:'',onset:'',prog:'',hx:(l.hx||[]).slice(),hxOther:'',meds:'',prior:[],priorOut:'',loc:(l.loc||[]).slice(),type:(l.type||[]).slice(),
+    painNow:s.pain!=null&&s.pain!==''?String(s.pain):'',painWorst:'',painBest:'',worse:'',helps:'',func:[],
+    sens:{lf:{},rf:{},lh:{},rh:{}},sTab:'lf',rt:{},bal:{},balNotes:'',therm:{},thermNotes:'',ortho:{},orthoNotes:'',
+    plan:{tier:'',kit:'',device:[],freq:'',reexam:'',notes:''},
+    visit:{mods:[],vibMin:'',compMin:'',redMin:'',rbMin:'',swArea:'',swPulses:'',sx:{},change:'',recheck:false,notes:''},
+    baseline:v.npBaseline&&Object.keys(v.npBaseline.sens||{}).length?v.npBaseline:null};}
+function npLoss(sc){const vals=NP.tests.map((_,i)=>sc&&sc[i]);if(vals.some(x=>x===''||x==null))return null;
+  const total=vals.reduce((a,b)=>a+Math.max(0,+b),0);const loss=100-Math.round(total/70*100);
+  return {total,loss,sev:loss<=20?'Mild':loss<=40?'Moderate':loss<=65?'Severe':'Critical'};}
+function npLossTxt(sc){const r=npLoss(sc);return r?`${r.total}/70 · ${r.loss}% loss (${r.sev})`:'';}
 const okey=n=>n.replace(/[.']/g,'');
 const SEC={
 palp:()=>card('Objective — Palpation Findings',`
@@ -604,6 +646,54 @@ neuro:()=>card('Neurological',`<div class="grid3">
     <table class="tbl"><tr><th></th><th>L</th><th>R</th></tr>${O.derm.map(r=>`<tr><td>${r}</td><td>${sel('derm.'+r+'.L',O.dermScale,'—','s')}</td><td>${sel('derm.'+r+'.R',O.dermScale,'—','s')}</td></tr>`).join('')}</table></div>
   <div><label class="fl" style="margin-top:0">Motor (myotomes) <button class="mini" onclick="setAll('myo',O.myo,'5/5')">All 5/5</button></label>
     <table class="tbl"><tr><th></th><th>L</th><th>R</th></tr>${O.myo.map(r=>`<tr><td>${r}</td><td>${sel('myo.'+r+'.L',O.myoScale,'—','s')}</td><td>${sel('myo.'+r+'.R',O.myoScale,'—','s')}</td></tr>`).join('')}</table></div></div>`),
+npHx:()=>card('NeuroPath — Health History',`
+  <label class="fl" style="margin-top:0">Chief complaint (patient's words)</label>${area('np.cc',"e.g. 'My feet burn at night and I can't feel the floor'")}
+  <div class="grid3"><div><label class="fl">Duration</label><input type="text" data-b="np.dur" value="${esc(getP('np.dur'))}" placeholder="e.g. 3 years"></div>
+    <div><label class="fl">Onset</label>${sel('np.onset',['Sudden','Gradual','Unknown'])}</div><div><label class="fl">Progression</label>${sel('np.prog',['Worsening','Stable','Improving','Fluctuating'])}</div></div>
+  <label class="fl">Relevant history</label>${chips('np.hx',NP.hx,true,'sm')}
+  <input type="text" data-b="np.hxOther" value="${esc(getP('np.hxOther'))}" placeholder="Other history" style="margin-top:6px">
+  <label class="fl">Current medications</label>${area('np.meds','Metformin 500 mg, gabapentin 300 mg…')}
+  <label class="fl">Prior treatment</label>${chips('np.prior',NP.prior,true,'sm')}
+  <input type="text" data-b="np.priorOut" value="${esc(getP('np.priorOut'))}" placeholder="Outcome of prior treatment" style="margin-top:6px">`),
+npSx:()=>card('NeuroPath — Symptom Profile',`
+  <label class="fl" style="margin-top:0">Location</label>${chips('np.loc',NP.loc,true,'sm')}
+  <label class="fl">Type</label>${chips('np.type',NP.type,true,'sm')}
+  <div class="grid3"><div><label class="fl">Pain now</label>${sel('np.painNow',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}</div><div><label class="fl">Worst</label>${sel('np.painWorst',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}</div><div><label class="fl">Best</label>${sel('np.painBest',[0,1,2,3,4,5,6,7,8,9,10],'0–10')}</div></div>
+  <div class="grid2"><div><label class="fl">Worse at</label>${sel('np.worse',['Night','Morning','With activity','At rest','No pattern'])}</div><div><label class="fl">What helps</label><input type="text" data-b="np.helps" value="${esc(getP('np.helps'))}" placeholder="Elevation, heat…"></div></div>
+  <label class="fl">Functional impact</label>${chips('np.func',NP.func,true,'sm')}`),
+npSens:()=>{const D=D_(),n=D.np,isVisit=D.visitType==='NeuroPath Visit';
+  if(isVisit&&!n.visit.recheck)return card('NeuroPath — Sensory Re-Test',`<div class="hint">Not re-tested today. <button class="mini" onclick="D_().np.visit.recheck=true;rerender()">Re-test sensory</button> (do it at visit 6 and 12 to show progress)</div>`);
+  const t=n.sTab,sc=n.sens[t]||{},bl=n.baseline&&n.baseline.sens&&n.baseline.sens[t];
+  return card(isVisit?'NeuroPath — Sensory Re-Test':'NeuroPath — Sensory Testing',`
+  <div class="tabs">${NP.limbs.map(([k,lab])=>{const r=npLoss(n.sens[k]);return `<button class="tab${t===k?' on':''}" onclick="D_().np.sTab='${k}';rerender()">${lab}${r?`<span class="c">${r.loss}%</span>`:''}</button>`;}).join('')}</div>
+  <table class="tbl"><tr><th>Test</th><th>Score</th>${bl?'<th>Baseline</th>':''}</tr>${NP.tests.map((tn,i)=>`<tr><td>${tn}</td><td>${sel('np.sens.'+t+'.'+i,NP.score,'—','s')}</td>${bl?`<td class="hint">${esc(bl[i]!=null?bl[i]:'—')}</td>`:''}</tr>`).join('')}</table>
+  <div style="margin-top:8px;font-weight:700">${npLossTxt(sc)||'<span class="hint">Score all 7 to get % sensory loss</span>'}${bl&&npLoss(bl)&&npLoss(sc)?` <span class="hint">· baseline ${npLoss(bl).loss}% → Δ ${npLoss(sc).loss-npLoss(bl).loss} pts</span>`:''}</div>`,
+  '<span class="hint">0–10, higher = more sensation · −5 = allodynia</span>');},
+npRT:()=>card('NeuroPath — Nerve Stimulation Reaction Time',NP.limbs.map(([k,lab])=>`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><b style="width:100px;font-size:.82rem">${lab}</b>${chips('np.rt.'+k,NP.rt,false,'sm')}</div>`).join('')+
+  '<div class="hint" style="margin-top:8px">1–3 near normal · 4–5 mild · 6–7 moderate · 8 severe · DNF unable</div>'),
+npBal:()=>card('NeuroPath — Balance & Gait',NP.bal.map(([k,lab,opts])=>`<div style="display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap"><b style="width:190px;font-size:.82rem">${lab}</b>${chips('np.bal.'+k,opts,false,'sm')}</div>`).join('')+
+  `<label class="fl">Notes</label>${area('np.balNotes','Optional')}`),
+npThermal:()=>card('NeuroPath — Thermal Imaging',NP.limbs.map(([k,lab])=>`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><b style="width:100px;font-size:.82rem">${lab}</b>${chips('np.therm.'+k,NP.therm,false,'sm')}</div>`).join('')+
+  `<label class="fl">Notes</label>${area('np.thermNotes','Pattern, asymmetries…')}`),
+npOrtho:()=>card('NeuroPath — Orthopedic Differential',`<table class="tbl"><tr><th>Test</th><th>Result</th></tr>${NP.ortho.map(([k,lab])=>`<tr><td>${lab}</td><td>${chips('np.ortho.'+k,['Negative','Positive','Not tested'],false,'sm')}</td></tr>`).join('')}</table>
+  <label class="fl">Impression (radicular vs peripheral)</label>${area('np.orthoNotes','Optional')}`),
+npPlan:()=>card('NeuroPath — Recommendation',`
+  <label class="fl" style="margin-top:0">Program tier</label>${chips('np.plan.tier',['Tier 1 · Essentials (kit + device, no visits)','Tier 2 · Advanced (standard visits)','Tier 3 · Complete (shockwave visits)'])}
+  <div class="grid2"><div><label class="fl">Nutrition kit</label>${chips('np.plan.kit',['Premium','Gut Health','Gut Health+'],false,'sm')}</div>
+    <div><label class="fl">Devices</label>${chips('np.plan.device',['Anodyne single','Anodyne double','TheraRay','ReBuilder 2407'],true,'sm')}</div></div>
+  <div class="grid2"><div><label class="fl">Visit frequency</label>${sel('np.plan.freq',['1×/week for 12 weeks','1×/week, then monthly','Monthly','None (home program)'])}</div>
+    <div><label class="fl">Re-exam</label>${sel('np.plan.reexam',['6 weeks','12 weeks','3 months'])}</div></div>
+  <label class="fl">Notes for the report of findings</label>${area('np.plan.notes','Optional')}`),
+npVisit:()=>{const D=D_(),x=D.np.visit;return card('NeuroPath — Visit',`
+  <label class="fl" style="margin-top:0">Done today</label>${chips('np.visit.mods',['Vibration plate','Compression','Red light / Anodyne','ReBuilder','Shockwave'],true)}
+  <div class="grid3">${x.mods.includes('Vibration plate')?`<div><label class="fl">Vibration</label>${sel('np.visit.vibMin',[5,8,10,12,15],'min')}</div>`:''}
+    ${x.mods.includes('Compression')?`<div><label class="fl">Compression</label>${sel('np.visit.compMin',[10,15,20,30],'min')}</div>`:''}
+    ${x.mods.includes('Red light / Anodyne')?`<div><label class="fl">Red light</label>${sel('np.visit.redMin',[10,15,20,30],'min')}</div>`:''}
+    ${x.mods.includes('ReBuilder')?`<div><label class="fl">ReBuilder</label>${sel('np.visit.rbMin',[10,15,20,30],'min')}</div>`:''}
+    ${x.mods.includes('Shockwave')?`<div><label class="fl">Shockwave</label>${sel('np.visit.swArea',['Feet (bilat.)','L foot','R foot','Lower legs','Hands'],'area')} ${sel('np.visit.swPulses',[1000,1500,2000,2500,3000],'pulses')}</div>`:''}</div>
+  <label class="fl">Symptoms today (0–10)</label><table class="tbl"><tr>${NP.sx.map(([k,l])=>`<th>${l}</th>`).join('')}</tr><tr>${NP.sx.map(([k])=>`<td>${sel('np.visit.sx.'+k,[0,1,2,3,4,5,6,7,8,9,10],'—','s')}</td>`).join('')}</tr></table>
+  <label class="fl">Change since last visit</label>${chips('np.visit.change',['Better','Same','Worse'])}
+  <label class="fl">Notes</label>${area('np.visit.notes','Optional')}`);},
 outcomes:()=>{const v=curV();const om=v.outcomes||{},bl=v.baseline&&v.baseline.dos!==v.dos?v.baseline:null;const ks=Object.keys(om);
   return card('Outcome Measures',ks.length?`<div class="om">${ks.map(k=>`<div class="b"><span>${esc(om[k].name)} · today</span><b>${esc(om[k].display)}</b>
     ${bl&&bl.outcomes[k]?`<span>Baseline ${esc(bl.dos)}: ${esc(bl.outcomes[k].display)}${om[k].score!=null&&bl.outcomes[k].score!=null?' · Δ '+(om[k].score-bl.outcomes[k].score):''}</span>`:''}</div>`).join('')}</div>`
@@ -824,6 +914,16 @@ function summarize(v,D){
     add('Target Area Findings',sw.find.filter(f=>f&&f.area).map((f,i)=>[(i+1)+'. '+f.area+(f.side?' ('+f.side+')':''),['Tenderness '+(f.tender||'—')+'/3',f.trp&&'Trigger pts '+f.trp,f.tissue&&'Tissue '+f.tissue].filter(Boolean).join(' · ')]));
     add("Shockwave Parameters — Today's Dose",sw.dose.filter(f=>f&&f.area).map((f,i)=>[(i+1)+'. '+f.area+(f.side?' ('+f.side+')':''),[f.app,f.bar&&f.bar+' bar',f.hz&&f.hz+' Hz',f.pulses&&f.pulses+' pulses',(f.nrs!==''&&f.nrs!=null)&&'NRS during '+f.nrs+'/10'].filter(Boolean).join(' · ')]).concat([['Vs last session',[sw.vsLast,sw.reason].filter(Boolean).join(': ')]]));
     add('Post-Treatment Response',[['Skin',sw.skin],['Tolerance',sw.tol],['Post-care given',sw.post.join(', ')],['Est. improvement since session 1',sw.improve]]);}
+  if(/^NeuroPath/.test(D.visitType)){const n=D.np,j=a=>(a||[]).join(', ');
+    if(used('npHx'))add('NeuroPath — Health History',[['Chief complaint',n.cc],['Duration / onset / progression',[n.dur,n.onset,n.prog].filter(Boolean).join(' · ')],['Relevant history',[j(n.hx),n.hxOther].filter(Boolean).join('; ')],['Medications',n.meds],['Prior treatment',[j(n.prior),n.priorOut].filter(Boolean).join(': ')]]);
+    if(used('npSx'))add('NeuroPath — Symptom Profile',[['Location',j(n.loc)],['Type',j(n.type)],['Pain (now / worst / best)',[n.painNow,n.painWorst,n.painBest].some(x=>x!=='')?[n.painNow||'—',n.painWorst||'—',n.painBest||'—'].join(' / ')+' /10':''],['Worse at',n.worse],['Helps',n.helps],['Functional impact',j(n.func)]]);
+    if(used('npVisit')){const x=n.visit,m=x.mods;add('NeuroPath — Visit',[['Done today',m.map(k=>k+({'Vibration plate':x.vibMin,'Compression':x.compMin,'Red light / Anodyne':x.redMin,'ReBuilder':x.rbMin}[k]?' '+({'Vibration plate':x.vibMin,'Compression':x.compMin,'Red light / Anodyne':x.redMin,'ReBuilder':x.rbMin}[k])+' min':'')+(k==='Shockwave'?[x.swArea,x.swPulses&&x.swPulses+' pulses'].filter(Boolean).map(z=>' '+z).join(''):'')).join('; ')],
+      ['Symptoms today (0–10)',NP.sx.filter(([k])=>x.sx[k]!==''&&x.sx[k]!=null).map(([k,l])=>l+' '+x.sx[k]).join(', ')],['Change since last visit',x.change],['Notes',x.notes]]);}
+    if(used('npSens')&&(D.visitType==='NeuroPath Exam'||n.visit.recheck))add('NeuroPath — Sensory Testing (0–10)',NP.limbs.filter(([k])=>Object.values(n.sens[k]||{}).some(x=>x!=='')).map(([k,lab])=>[lab,NP.tests.map((tn,i)=>(n.sens[k]||{})[i]!=null&&(n.sens[k]||{})[i]!==''?tn+' '+n.sens[k][i]:'').filter(Boolean).join(', ')+(npLossTxt(n.sens[k])?' — '+npLossTxt(n.sens[k]):'')]));
+    if(used('npRT'))add('NeuroPath — Reaction Time',NP.limbs.map(([k,lab])=>[lab,n.rt[k]]));
+    if(used('npBal'))add('NeuroPath — Balance & Gait',NP.bal.map(([k,lab])=>[lab,n.bal[k]]).concat([['Notes',n.balNotes]]));
+    if(used('npThermal'))add('NeuroPath — Thermal Imaging',NP.limbs.map(([k,lab])=>[lab,n.therm[k]]).concat([['Notes',n.thermNotes]]));
+    if(used('npOrtho'))add('NeuroPath — Orthopedic Differential',NP.ortho.map(([k,lab])=>[lab,n.ortho[k]]).concat([['Impression',n.orthoNotes]]));}
   if(used('dx')||D.dxList.length)add('Assessment — Diagnoses',D.dxList.map(x=>[x.code+(x.primary?' (primary)':''),x.desc]));
   if(used('examPlan'))add('Prognosis & Plan',[['Prognosis',D.prognosis],['Chronicity',D.chronicity],['Complicating factors',D.complicating.join(', ')],['Frequency / duration',[D.frequency,D.duration].filter(Boolean).join(' for ')],['Re-exam at visit #',D.reexamAt],['Home care / education',D.homeCare.join(', ')]]);
   if(used('adjust')){const rows=Object.keys(O.spine).map(rg=>{const segs=O.spine[rg].filter(s=>D.adj.segs[s]).map(s=>s+' '+({L:'L',R:'R',B:'Bilat'})[D.adj.segs[s]]);return segs.length?[rg,segs.join(', ')+((D.adj.tech||{})[rg]?' · '+D.adj.tech[rg]:'')]:null;}).filter(Boolean);
@@ -843,6 +943,7 @@ function summarize(v,D){
     rows.forEach(r=>{if(!r[1])r[1]='Performed';});add('Modalities / Procedures',rows);}
   if(D.visitType==='Massage'){const ms=D.ms;const areas=Object.entries(ms.areas).filter(([a,o])=>o&&(o.L||o.R)).map(([a,o])=>a+(o.L&&o.R?'':' ('+lrTxt(o)+')'));
     add('Massage Session',[['Areas worked',areas.join(', ')],['Techniques',ms.tech.join(', ')],['Pressure',ms.pressure],['Duration',ms.duration?ms.duration+' min':''],['Findings',ms.find.join(', ')],['Response',ms.resp.join(', ')],['Home care',ms.home.join(', ')],['Next session',ms.next],['Therapist notes',ms.notes]]);}
+  if(used('npPlan')){const p=D.np.plan;add('NeuroPath — Recommendation',[['Program',p.tier],['Nutrition kit',p.kit],['Devices',(p.device||[]).join(', ')],['Visit frequency',p.freq],['Re-exam',p.reexam],['Notes',p.notes]]);}
   if(used('assess'))add('Assessment',[['Response',D.response],['Dx',D.dxStatus],['Tx plan & goals',D.txStatus],['Flags',(D.flags||[]).join(', ')],['Notable findings',D.notable]]);
   if(used('response'))add('Response & Plan',[['Response to care',D.respCare],['Return',D.returnIn],['Next visit',D.nextNotes]]);
   add('Billing',[['Suggested CPT',cptFor(D)]]);
@@ -859,6 +960,9 @@ function glance(v,D){
   const MN={traction:'Traction',us:'Ultrasound',tex:'Ther-ex',hc:'Heat/Cold',ir:'IR',estim:'E-stim',mfr:'Manual therapy/MFR',laser:'Laser',recovery:'Recovery',swm:'Shockwave'};
   const md=Object.keys(MN).filter(k=>D.mods[k]&&D.mods[k].on).map(k=>MN[k]);if(md.length)tx.push('Modalities: '+md.join(', '));
   if(D.visitType==='Shockwave'){const d=D.sw.dose.filter(x=>x&&x.area).map(x=>x.area+(x.side?' '+x.side:'')+(x.bar?' @ '+x.bar+' bar':'')+(x.pulses?' × '+x.pulses:''));if(d.length)tx.push('Shockwave: '+d.join('; '));}
+  if(/^NeuroPath/.test(D.visitType)){const n=D.np;if(D.visitType==='NeuroPath Visit'&&n.visit.mods.length)tx.push('NeuroPath: '+n.visit.mods.join(', '));
+    const sl=NP.limbs.map(([k,l])=>{const r=npLoss(n.sens[k]);return r?l+' '+r.loss+'% loss':'';}).filter(Boolean);if(sl.length&&(D.visitType==='NeuroPath Exam'||n.visit.recheck))tx.push('Sensory: '+sl.join(', '));
+    if(D.visitType==='NeuroPath Exam'&&n.plan.tier)tx.push('Recommended: '+n.plan.tier.split(' (')[0]);}
   if(D.visitType==='Massage'){const a=Object.entries(D.ms.areas).filter(([k,o])=>o&&(o.L||o.R)).map(([k])=>k);tx.push('Massage: '+[a.join(', '),D.ms.duration&&D.ms.duration+' min',D.ms.pressure].filter(Boolean).join(' · '));}
   const om=v.outcomes?Object.keys(v.outcomes).map(k=>{const o=v.outcomes[k],b=v.baseline&&v.baseline.dos!==v.dos&&v.baseline.outcomes[k];return o.short+' '+o.display.split(' · ').slice(0,2).join(' ')+(b&&o.score!=null&&b.score!=null?' (Δ '+(o.score-b.score>0?'+':'')+(Math.round((o.score-b.score)*10)/10)+' vs '+v.baseline.dos+')':'');}).join('; '):'';
   return [

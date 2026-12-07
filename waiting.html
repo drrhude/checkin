@@ -274,6 +274,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
 
 <div class="lock" id="lock" onclick="unlock()"><img src="cvc-logo-cream.png" alt=""><p>Locked to protect patient privacy. Click anywhere to resume.</p></div>
 
+<script src="neuropath/plan.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════
 // CVC WAITING ROOM v4 — provider charting (DD-1 / DD-2 / EX-1 / massage)
@@ -465,7 +466,7 @@ function renderQueue(newIds){
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
   const pre=Q.pre||[];$('ct-pre').textContent=pre.length;
   $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
-  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>
+  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>${d.packetUrl?` <a href="${esc(d.packetUrl)}" target="_blank" rel="noopener" title="NeuroPath plan packet">Plan</a>`:''}
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }
 async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
@@ -609,12 +610,26 @@ function npDraft(v,lp){const s=v.subjective||{},l=(lp&&lp.np)||{};
   return {cc:'',dur:'',onset:'',prog:'',hx:(l.hx||[]).slice(),hxOther:'',meds:'',prior:[],priorOut:'',loc:(l.loc||[]).slice(),type:(l.type||[]).slice(),
     painNow:s.pain!=null&&s.pain!==''?String(s.pain):'',painWorst:'',painBest:'',worse:'',helps:'',func:[],
     sens:{lf:{},rf:{},lh:{},rh:{}},sTab:'lf',rt:{},bal:{},balNotes:'',therm:{},thermNotes:'',ortho:{},orthoNotes:'',
-    plan:{tier:'',kit:'',device:[],freq:'',reexam:'',notes:''},
+    plan:{tier:'',kit:'Premium',device:'',visits:'program',lang:s.lang==='es'?'es':'en',freq:'',reexam:'',notes:''},
     visit:{mods:[],vibMin:'',compMin:'',redMin:'',rbMin:'',swArea:'',swPulses:'',sx:{},change:'',recheck:false,notes:''},
     baseline:v.npBaseline&&Object.keys(v.npBaseline.sens||{}).length?v.npBaseline:null};}
 function npLoss(sc){const vals=NP.tests.map((_,i)=>sc&&sc[i]);if(vals.some(x=>x===''||x==null))return null;
   const total=vals.reduce((a,b)=>a+Math.max(0,+b),0);const loss=100-Math.round(total/70*100);
   return {total,loss,sev:loss<=20?'Mild':loss<=40?'Moderate':loss<=65?'Severe':'Critical'};}
+// ── NeuroPath plan packet (neuropath/plan.js builds it; prices come from the Google script) ──
+let npPrices=null,npPricesErr='',npPricesBusy=false;
+async function loadNpPrices(){if(npPricesBusy)return;npPricesBusy=true;
+  try{npPrices=(await api('npPrices',{})).prices;npPricesErr='';}
+  catch(e){npPricesErr=/Unknown action/.test(e.message)?'Prices need the v8 Google script (see SETUP.md).':'Prices: '+e.message;}
+  finally{npPricesBusy=false;if(selId&&D_()&&D_().visitType==='NeuroPath Exam')rerender();}}
+function npLang(v,p){return p.lang==='es'||p.lang==='en'?p.lang:((v.subjective||{}).lang==='es'?'es':'en');}
+async function npBuild(v,D){if(!npPrices)await loadNpPrices();if(!npPrices)throw new Error(npPricesErr||'Prices not loaded.');
+  const p=D.np.plan;return NPPlan.build({lang:npLang(v,p),first:v.firstName||String(v.name||'').split(' ')[0],last:v.lastName||'',date:v.dos,plan:p,np:D.np,prices:npPrices});}
+async function npPreview(){const v=curV(),D=D_();if(!v)return;const w=window.open('','_blank');
+  if(w)w.document.write('<p style="font:16px sans-serif;padding:24px">Building the plan packet…</p>');
+  try{const b=await npBuild(v,D);const url=URL.createObjectURL(new Blob([b.packet],{type:'application/pdf'}));
+    if(w)w.location.href=url;else toast(`Packet ready: <a href="${url}" target="_blank" rel="noopener">open it</a> (pop-up was blocked).`,false,15000);}
+  catch(e){if(w)w.close();toast('Packet not built: '+esc(e.message),true,10000);}}
 function npLossTxt(sc){const r=npLoss(sc);return r?`${r.total}/70 · ${r.loss}% loss (${r.sev})`:'';}
 const okey=n=>n.replace(/[.']/g,'');
 const SEC={
@@ -677,13 +692,21 @@ npThermal:()=>card('NeuroPath — Thermal Imaging',NP.limbs.map(([k,lab])=>`<div
   `<label class="fl">Notes</label>${area('np.thermNotes','Pattern, asymmetries…')}`),
 npOrtho:()=>card('NeuroPath — Orthopedic Differential',`<table class="tbl"><tr><th>Test</th><th>Result</th></tr>${NP.ortho.map(([k,lab])=>`<tr><td>${lab}</td><td>${chips('np.ortho.'+k,['Negative','Positive','Not tested'],false,'sm')}</td></tr>`).join('')}</table>
   <label class="fl">Impression (radicular vs peripheral)</label>${area('np.orthoNotes','Optional')}`),
-npPlan:()=>card('NeuroPath — Recommendation',`
-  <label class="fl" style="margin-top:0">Program tier</label>${chips('np.plan.tier',['Tier 1 · Essentials (kit + device, no visits)','Tier 2 · Advanced (standard visits)','Tier 3 · Complete (shockwave visits)'])}
-  <div class="grid2"><div><label class="fl">Nutrition kit</label>${chips('np.plan.kit',['Premium','Gut Health','Gut Health+'],false,'sm')}</div>
-    <div><label class="fl">Devices</label>${chips('np.plan.device',['Anodyne single','Anodyne double','TheraRay','ReBuilder 2407'],true,'sm')}</div></div>
+npPlan:()=>{const D=D_(),p=D.np.plan,n=NPPlan.norm(p),pr=NPPlan.price(npPrices,p),m=NPPlan.money;if(!npPrices&&!npPricesErr)loadNpPrices();
+  if(n.tier){if(n.device&&p.device!==n.device)p.device=n.device;if(n.visits!=='none'&&p.visits!==n.visits)p.visits=n.visits;}if(!p.lang)p.lang=npLang(curV(),p);
+  return card('NeuroPath — Recommendation &amp; Plan Packet',`
+  <label class="fl" style="margin-top:0">Program</label>${chips('np.plan.tier',[['Essentials','Essentials · kit + 1 device, no visits'],['Standard','Standard · kit + light + ReBuilder, standard visits'],['Complete','Complete · kit + 2 Anodyne + ReBuilder, shockwave visits']])}
+  <div class="grid2"><div><label class="fl">Nutrition kit</label>${chips('np.plan.kit',NPPlan.KITS,false,'sm')}</div>
+    <div><label class="fl">Home device${n.tier==='Complete'?'s':''}</label>${n.tier==='Complete'?'<div class="hint" style="padding-top:4px">2 Anodyne + ReBuilder 2407 (set for Complete)</div>':n.tier?chips('np.plan.device',NPPlan.DEVICES[n.tier],false,'sm'):'<div class="hint" style="padding-top:4px">Pick a program first</div>'}</div></div>
+  ${n.tier&&n.tier!=='Essentials'?`<label class="fl">Program visits</label>${chips('np.plan.visits',[['program','Paid in the program'],['insurance','Billed to insurance (device-only price)']],false,'sm')}`:''}
   <div class="grid2"><div><label class="fl">Visit frequency</label>${sel('np.plan.freq',['1×/week for 12 weeks','1×/week, then monthly','Monthly','None (home program)'])}</div>
     <div><label class="fl">Re-exam</label>${sel('np.plan.reexam',['6 weeks','12 weeks','3 months'])}</div></div>
-  <label class="fl">Notes for the report of findings</label>${area('np.plan.notes','Optional')}`),
+  <label class="fl">Notes for the report of findings</label>${area('np.plan.notes','Optional')}
+  <div style="margin-top:12px;padding:10px 12px;border:1px dashed var(--brass);border-radius:10px;background:var(--brass-lt)">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b style="font-size:.8rem">Patient plan packet</b>${chips('np.plan.lang',[['en','English'],['es','Español']],false,'sm')}
+      <span style="font-size:.85rem">${pr?`Program <b>${m(pr.list)}</b> · Paid in full <b>${m(pr.pif)}</b>${pr.visitsOff?` <span class="hint">(${m(pr.visitsOff)} of visits off, billed to insurance)</span>`:''}`:npPricesErr?`<span class="hint" style="color:var(--red)">${esc(npPricesErr)}</span>`:n.tier&&n.kit?'<span class="hint">Loading prices…</span>':'<span class="hint">Pick a program and kit to see the price</span>'}</span>
+      ${pr?'<button class="mini" style="margin-left:auto" onclick="npPreview()">Preview / print packet</button>':''}</div>
+    <div class="hint" style="margin-top:6px">Signing saves the plan sheet and the packet (plan + What to Expect + program guide) in Signed Notes with the note, ready for Jane.</div></div>`);},
 npVisit:()=>{const D=D_(),x=D.np.visit;return card('NeuroPath — Visit',`
   <label class="fl" style="margin-top:0">Done today</label>${chips('np.visit.mods',['Vibration plate','Compression','Red light / Anodyne','ReBuilder','Shockwave'],true)}
   <div class="grid3">${x.mods.includes('Vibration plate')?`<div><label class="fl">Vibration</label>${sel('np.visit.vibMin',[5,8,10,12,15],'min')}</div>`:''}
@@ -848,7 +871,7 @@ function renderChart(){
       ${s.providerEntered&&s.providerText?`<div class="hint" style="margin-bottom:6px"><b>Entered:</b> ${esc(s.providerText)}</div>`:''}
       <label class="fl">${s.providerEntered?(s.providerText?'Add to subjective':'Subjective (from your records)'):'Provider addendum'}</label>${area('subjectiveAddendum',s.providerEntered?'What the patient reported for this visit…':'Anything they told you in the room…')}</div>
     <div class="card"><div class="clabel">Recent visits</div>
-      ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.adj?' · '+esc(Object.entries(h.provider.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
+      ${hist.length?hist.map(h=>`<div class="hist"><span class="d">${esc(h.dos)}</span><span>${esc(h.visitType||'')}${h.provider&&h.provider.adj?' · '+esc(Object.entries(h.provider.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', ')):''}</span>${h.noteUrl?`<a href="${esc(h.noteUrl)}" target="_blank" rel="noopener">PDF</a>`:''}${h.packetUrl?` <a href="${esc(h.packetUrl)}" target="_blank" rel="noopener">Plan</a>`:''}</div>`).join(''):'<div class="empty">No signed visits yet.</div>'}
       ${hist.length?'<button class="btn btn-lt" style="margin-top:10px;width:100%" onclick="copyLast()">⧉ Copy last visit\'s treatment</button>':''}</div>
   </div>
   <div class="card"><div class="clabel">Note type</div><div class="vt">${Object.keys(TYPES).map(t=>`<button class="${D.visitType===t?'on':''}" onclick="setVT('${t}')">${t}</button>`).join('')}</div></div>
@@ -943,7 +966,7 @@ function summarize(v,D){
     rows.forEach(r=>{if(!r[1])r[1]='Performed';});add('Modalities / Procedures',rows);}
   if(D.visitType==='Massage'){const ms=D.ms;const areas=Object.entries(ms.areas).filter(([a,o])=>o&&(o.L||o.R)).map(([a,o])=>a+(o.L&&o.R?'':' ('+lrTxt(o)+')'));
     add('Massage Session',[['Areas worked',areas.join(', ')],['Techniques',ms.tech.join(', ')],['Pressure',ms.pressure],['Duration',ms.duration?ms.duration+' min':''],['Findings',ms.find.join(', ')],['Response',ms.resp.join(', ')],['Home care',ms.home.join(', ')],['Next session',ms.next],['Therapist notes',ms.notes]]);}
-  if(used('npPlan')){const p=D.np.plan;add('NeuroPath — Recommendation',[['Program',p.tier],['Nutrition kit',p.kit],['Devices',(p.device||[]).join(', ')],['Visit frequency',p.freq],['Re-exam',p.reexam],['Notes',p.notes]]);}
+  if(used('npPlan')){const p=D.np.plan,n=NPPlan.norm(p);add('NeuroPath — Recommendation',[['Program',n.tier],['Nutrition kit',n.tier&&n.kit],['Home devices',NPPlan.devicesText(p)],['Program visits',n.tier?{none:'None (home program)',program:'12 visits, included in the program',insurance:'Billed to insurance'}[n.visits]:''],['Visit frequency',p.freq],['Re-exam',p.reexam],['Plan packet',n.tier?(npLang(curV(),p)==='es'?'Spanish':'English')+' plan sheet and packet, saved with this note':''],['Notes',p.notes]]);}
   if(used('assess'))add('Assessment',[['Response',D.response],['Dx',D.dxStatus],['Tx plan & goals',D.txStatus],['Flags',(D.flags||[]).join(', ')],['Notable findings',D.notable]]);
   if(used('response'))add('Response & Plan',[['Response to care',D.respCare],['Return',D.returnIn],['Next visit',D.nextNotes]]);
   add('Billing',[['Suggested CPT',cptFor(D)]]);
@@ -962,7 +985,7 @@ function glance(v,D){
   if(D.visitType==='Shockwave'){const d=D.sw.dose.filter(x=>x&&x.area).map(x=>x.area+(x.side?' '+x.side:'')+(x.bar?' @ '+x.bar+' bar':'')+(x.pulses?' × '+x.pulses:''));if(d.length)tx.push('Shockwave: '+d.join('; '));}
   if(/^NeuroPath/.test(D.visitType)){const n=D.np;if(D.visitType==='NeuroPath Visit'&&n.visit.mods.length)tx.push('NeuroPath: '+n.visit.mods.join(', '));
     const sl=NP.limbs.map(([k,l])=>{const r=npLoss(n.sens[k]);return r?l+' '+r.loss+'% loss':'';}).filter(Boolean);if(sl.length&&(D.visitType==='NeuroPath Exam'||n.visit.recheck))tx.push('Sensory: '+sl.join(', '));
-    if(D.visitType==='NeuroPath Exam'&&n.plan.tier)tx.push('Recommended: '+n.plan.tier.split(' (')[0]);}
+    if(D.visitType==='NeuroPath Exam'&&n.plan.tier)tx.push('Recommended: NeuroPath '+n.plan.tier);}
   if(D.visitType==='Massage'){const a=Object.entries(D.ms.areas).filter(([k,o])=>o&&(o.L||o.R)).map(([k])=>k);tx.push('Massage: '+[a.join(', '),D.ms.duration&&D.ms.duration+' min',D.ms.pressure].filter(Boolean).join(' · '));}
   const om=v.outcomes?Object.keys(v.outcomes).map(k=>{const o=v.outcomes[k],b=v.baseline&&v.baseline.dos!==v.dos&&v.baseline.outcomes[k];return o.short+' '+o.display.split(' · ').slice(0,2).join(' ')+(b&&o.score!=null&&b.score!=null?' (Δ '+(o.score-b.score>0?'+':'')+(Math.round((o.score-b.score)*10)/10)+' vs '+v.baseline.dos+')':'');}).join('; '):'';
   return [
@@ -992,8 +1015,13 @@ async function signNote(){
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
-    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction});
-    toast(`✓ Signed.${correction?' Flagged for claim correction.':''}${r.visitsLeft!=null?` ${r.visitsLeft} visit${r.visitsLeft===1?'':'s'} left.`:''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>`,false,10000);
+    let npPacket=null;
+    if(D.visitType==='NeuroPath Exam'&&D.np.plan.tier){$('sign-btn').textContent='Building plan packet…';
+      try{const b=await npBuild(v,D);npPacket={lang:b.lang,plan:NPPlan.b64(b.plan),packet:NPPlan.b64(b.packet)};}
+      catch(e){if(!confirm(`The NeuroPath plan packet couldn't be built:\n${e.message}\n\nSign the note without it?`))throw new Error('Plan packet not built.');}
+      $('sign-btn').textContent='Signing…';}
+    const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction,npPacket});
+    toast(`✓ Signed.${correction?' Flagged for claim correction.':''}${r.visitsLeft!=null?` ${r.visitsLeft} visit${r.visitsLeft===1?'':'s'} left.`:''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>${r.packetUrl?` · <a href="${esc(r.packetUrl)}" target="_blank" rel="noopener">Plan packet</a>`:''}${npPacket&&!r.packetUrl?`<br>⚠ Plan packet not saved${r.packetError?': '+esc(r.packetError):'. Update the Google script to v8 (SETUP.md)'}.`:''}`,!!(npPacket&&!r.packetUrl),12000);
     delete drafts[v.visitId];closeChart();await refresh();
   }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}

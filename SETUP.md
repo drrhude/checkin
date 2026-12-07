@@ -1,5 +1,19 @@
 # CVC Check-In: Setup
 
+## Updating from v7 to v8: NeuroPath plan packet (5 minutes, do this BEFORE merging v8)
+
+v8 makes the patient's NeuroPath plan sheet and packet when you sign a **NeuroPath Exam** note.
+
+1. **Backend:** open the Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs` and Save.
+2. **Deploy:** Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy. URL and keys stay the same. Two new sheet columns (`planUrl`, `packetUrl`) are added automatically.
+3. Merge v8.
+
+**In the exam note:** the **NeuroPath — Recommendation & Plan Packet** section has chips for the program (Essentials, Standard, Complete), the kit (Premium, Gut Health, Gut Health+), the device, whether visits are paid in the program or billed to insurance, and English or Spanish. The price line updates as you tap. **Preview / print packet** opens the packet without signing.
+
+**When you sign:** the portal builds the plan sheet (prices, what's included, first steps) and the full packet (plan sheet + What to expect + Program guide) and saves both to **Signed Notes** next to the exam PDF, named like `Gonzalez_Juana_2026-12-07_NeuroPath_ES_Packet.pdf`. The done list and recent visits show a **Plan** link. The front desk uploads them to Jane with the note.
+
+**Prices** live only in `Code.gs` (`NP_PRICES`), not on the public site. To change a price, edit that block, Save, and deploy a new version. The exam note itself shows the plan but no prices.
+
 ## Updating from v5 to v7: front desk screen, visit tracker, live draft codes (10 minutes)
 
 v7 = v6 (front desk checkout screen) plus a **visit tracker**. Do the v6 steps below once; v7 needs no extra setup. New sheet columns (`visitsLeft`, `visitsPlan`, …) are added automatically.

@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v5: backlog + provider-entered visits)
+ * CVC Check-In — Google Apps Script backend (v7: shared visit tracker + front desk checkout screen + Google Chat ping)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -33,10 +33,11 @@ const PROVIDERS = [
 ];
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',
-  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson','janeNumber'];
+  'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson','janeNumber',
+  'visitsLeft','visitsPlan','visitsUpdatedAt','visitsUpdatedBy'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
-  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId'];
+  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -71,6 +72,7 @@ function setup() {
   if (!props.getProperty('KIOSK_KEY')) props.setProperty('KIOSK_KEY', 'k-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('DOCTOR_KEY')) props.setProperty('DOCTOR_KEY', 'd-' + Utilities.getUuid().replace(/-/g, '').slice(0, 24));
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+  if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   ensureSchema_(true);
   showKeys();
 }
@@ -79,6 +81,7 @@ function showKeys() {
   const p = PropertiesService.getScriptProperties();
   Logger.log('Kiosk key (iPad, checkin.html):   ' + p.getProperty('KIOSK_KEY'));
   Logger.log('Doctor key (waiting.html only):   ' + p.getProperty('DOCTOR_KEY'));
+  Logger.log('Front desk key (frontdesk.html):  ' + p.getProperty('FRONT_KEY'));
   Logger.log('Data sheet: https://docs.google.com/spreadsheets/d/' + p.getProperty('SHEET_ID'));
   Logger.log('Signed notes folder: https://drive.google.com/drive/folders/' + p.getProperty('NOTES_FOLDER_ID'));
 }
@@ -109,16 +112,17 @@ function showPatientLink() {
 /** Run this if a key ever leaks — then update the ⚙ settings on the iPad/computers. */
 function rotateKeys() {
   const p = PropertiesService.getScriptProperties();
-  p.deleteProperty('KIOSK_KEY'); p.deleteProperty('DOCTOR_KEY'); p.deleteProperty('REMOTE_KEY');
+  p.deleteProperty('KIOSK_KEY'); p.deleteProperty('DOCTOR_KEY'); p.deleteProperty('REMOTE_KEY'); p.deleteProperty('FRONT_KEY');
   setup();
 }
 
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v8')) return;
+  if (!force && cache.get('schema_v11')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
+  if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('INTAKE_FOLDER_ID')) {
     const root = DriveApp.getFolderById(props.getProperty('ROOT_FOLDER_ID'));
     props.setProperty('INTAKE_FOLDER_ID', root.createFolder('New Patient Packets').getId());
@@ -137,12 +141,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v8', '1', 3600);
+  cache.put('schema_v11', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 5 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 7 });
 }
 
 function doPost(e) {
@@ -154,10 +158,21 @@ function doPost(e) {
   const kioskKey = props.getProperty('KIOSK_KEY');
   const docKey = props.getProperty('DOCTOR_KEY');
   const remoteKey = props.getProperty('REMOTE_KEY');
+  const frontKey = props.getProperty('FRONT_KEY');
   const isDoc = !!docKey && req.key === docKey;
+  const isFront = !isDoc && !!frontKey && req.key === frontKey;
   const isKiosk = isDoc || (!!kioskKey && req.key === kioskKey);
   const isRemote = !isKiosk && !!remoteKey && req.key === remoteKey;
-  if (!isKiosk && !isRemote) return json_({ ok: false, error: 'Not authorized — check the key in ⚙ Settings.' });
+  if (!isKiosk && !isRemote && !isFront) return json_({ ok: false, error: 'Not authorized — check the key in ⚙ Settings.' });
+
+  // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
+  if (isFront) {
+    const frontActions = { ping: () => ({ role: 'front', version: 7 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+      frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
+    if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
+    try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
+    catch (err) { console.error(err); return json_({ ok: false, error: String(err.message || err) }); }
+  }
 
   // Patients' phones (pre-visit paperwork link): can only submit new paperwork, never look anyone up.
   if (isRemote) {
@@ -168,14 +183,14 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 5, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 7, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
-    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_ };
+    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider') };
 
   try {
     ensureSchema_();
@@ -472,6 +487,7 @@ function queue_() {
         newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
+        visitsLeft: visitsOf_(p).left, visitsPlan: visitsOf_(p).plan,
         source: v.source || 'kiosk', lateEntry: v.lateEntry === 'Yes', janeApptId: v.janeApptId || '',
         history: history(v.patientId)
       };
@@ -753,8 +769,127 @@ function complete_(req) {
       if (b) setCells_('Backlog', b._row, Object.assign({ status: 'signed', noteUrl: file.getUrl(), signedAt: now_() },
         req.correction ? { correction: clip_(req.correction, 500) } : {}));
     }
-    return { noteUrl: file.getUrl(), fileName: fname };
+    // Visit tracker: today's signed visit uses one. Late entries (backlog) don't, since that visit was already counted when it happened.
+    let left = null;
+    if (v.lateEntry !== 'Yes' && p._row) {
+      const t = visitsOf_(p);
+      if (t.left != null) {
+        left = Math.max(0, t.left - 1);
+        setCells_('Patients', p._row, { visitsLeft: left, visitsUpdatedAt: now_(), visitsUpdatedBy: 'Signed visit' });
+        setCells_('Visits', v._row, { visitsLeftAfter: left });
+      }
+    }
+    if (v.lateEntry !== 'Yes') checkoutPing_(v.patientName, pr, signer, left, visitsOf_(p).plan);
+    return { noteUrl: file.getUrl(), fileName: fname, visitsLeft: left };
   });
+}
+
+// ───────────────────────────── FRONT DESK ─────────────────────────────
+/** Billing codes the front desk needs to charge: CPT line + diagnosis codes. Nothing else from the note. */
+function billingOf_(pr) {
+  pr = pr || {};
+  const dx = (pr.dxList || []).filter(x => x && x.code).map(x => ({ code: String(x.code), desc: clip_(x.desc, 120), primary: !!x.primary }));
+  dx.sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+  return { visitType: clip_(pr.visitType, 40), cpt: clip_(pr.cpt, 200), dx: dx.slice(0, 12) };
+}
+
+function frontBoard_() {
+  const today = today_();
+  const pts = {};
+  rows_('Patients').forEach(p => pts[p.patientId] = visitsOf_(p));
+  const vt = v => { const t = pts[v.patientId] || {}; return { patientId: v.patientId, visitsLeft: t.left == null ? null : t.left, visitsPlan: t.plan || '' }; };
+  const visits = rows_('Visits').filter(v => v.status !== 'removed' && v.lateEntry !== 'Yes');
+  const isToday = ts => String(ts || '').slice(0, 10) === today;
+  const services = v => { const s = parse_(v.subjectiveJson, {}); return { services: s.services || [], lang: s.lang || '' }; };
+  const here = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && (isToday(v.checkedInAt) || normDob_(v.dos) === today))
+    .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))
+    .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedInAt: v.checkedInAt, status: v.status, room: v.room || '',
+      newPatient: v.newPatient === 'Yes', noSignIn: !!v.source && v.source !== 'kiosk',
+      draft: v.draftJson ? billingOf_({ cpt: parse_(v.draftJson, {}).cpt, dxList: parse_(v.draftJson, {}).dx }) : null }, services(v), vt(v)));
+  const signed = visits.filter(v => v.status === 'completed' && isToday(v.completedAt));
+  const ready = signed.filter(v => !v.checkedOutAt).sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
+    .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, completedAt: v.completedAt, signer: v.signerName || '' },
+      billingOf_(parse_(v.providerJson, {})), vt(v)));
+  const out = signed.filter(v => v.checkedOutAt).sort((a, b) => String(b.checkedOutAt).localeCompare(String(a.checkedOutAt)))
+    .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedOutAt: v.checkedOutAt, note: v.checkedOutNote || '' },
+      billingOf_(parse_(v.providerJson, {})), vt(v)));
+  return { now: now_(), here: here, ready: ready, out: out };
+}
+
+/** Doctor's chart → live draft codes (CPT + dx) for the front desk "Checked in" card, before signing. Billing codes only. */
+function draftCodes_(req) {
+  const v = visitRow_(req.visitId);
+  if (v.status === 'completed' || v.status === 'removed' || v.lateEntry === 'Yes') return {};
+  const dx = (Array.isArray(req.dx) ? req.dx : []).slice(0, 12).map(x => ({ code: clip_(x && x.code, 12), desc: clip_(x && x.desc, 120), primary: !!(x && x.primary) }));
+  setCells_('Visits', v._row, { draftJson: JSON.stringify({ cpt: clip_(req.cpt, 200), dx: dx, at: now_() }) });
+  return {};
+}
+
+/** Front desk marks a signed visit as charged in Jane (or undoes it). */
+function frontCheckout_(req) {
+  return withLock_(() => {
+    const v = visitRow_(req.visitId);
+    if (v.status !== 'completed') throw new Error('That visit isn\'t signed yet.');
+    if (req.undo) setCells_('Visits', v._row, { checkedOutAt: '', checkedOutNote: '' });
+    else setCells_('Visits', v._row, { checkedOutAt: now_(), checkedOutNote: clip_(req.note, 200) });
+    return {};
+  });
+}
+
+// ───────────────────────────── VISIT TRACKER (v7) ─────────────────────────────
+/** One shared count per patient (Patients sheet), so the doctor side and the front desk always see the same number. */
+function visitsOf_(p) {
+  const raw = String(p && p.visitsLeft != null ? p.visitsLeft : '').trim();
+  return { left: /^\d+$/.test(raw) ? Number(raw) : null, plan: String((p && p.visitsPlan) || '') };
+}
+
+/** Set, change or clear a patient's visits remaining. Doctor key or front desk key. left = '' clears tracking. */
+function setVisits_(req, who) {
+  return withLock_(() => {
+    const p = rows_('Patients').find(r => r.patientId === req.patientId);
+    if (!p) throw new Error('Patient not found');
+    const raw = String(req.left == null ? '' : req.left).trim();
+    if (raw !== '' && !/^\d{1,3}$/.test(raw)) throw new Error('Visits left must be a whole number (0–999).');
+    setCells_('Patients', p._row, { visitsLeft: raw === '' ? '' : Number(raw), visitsPlan: raw === '' ? '' : clip_(req.plan, 40).trim(),
+      visitsUpdatedAt: now_(), visitsUpdatedBy: who });
+    return { visitsLeft: raw === '' ? null : Number(raw) };
+  });
+}
+
+/** Front desk patient search for the visit tracker: name or DOB → name, DOB and visits left. Nothing clinical. */
+function frontSearch_(req) {
+  const q = norm_(req.q);
+  if (q.length < 2) return { patients: [] };
+  const dobQ = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : '';
+  const res = rows_('Patients').filter(p => dobQ ? normDob_(p.dob) === dobQ
+    : (norm_(p.firstName + ' ' + p.lastName).indexOf(q) > -1 || norm_(p.lastName + ' ' + p.firstName).indexOf(q) > -1))
+    .slice(0, 15).map(p => { const t = visitsOf_(p); return { patientId: p.patientId, name: p.firstName + ' ' + p.lastName, dob: normDob_(p.dob), visitsLeft: t.left, visitsPlan: t.plan }; });
+  return { patients: res };
+}
+
+/**
+ * Optional backup alert: posts "ready for checkout" to a Google Chat space (covered by the Workspace BAA).
+ * Set Script Property CHAT_WEBHOOK_URL to the space's webhook URL. Never blocks or fails a signature.
+ */
+function checkoutPing_(patientName, pr, signer, left, plan) {
+  try {
+    const url = PropertiesService.getScriptProperties().getProperty('CHAT_WEBHOOK_URL');
+    if (!/^https:\/\/chat\.googleapis\.com\//.test(url || '')) return;
+    const b = billingOf_(pr);
+    const parts = String(patientName || '').trim().split(/\s+/);
+    const who = parts.length > 1 ? parts[0] + ' ' + parts[parts.length - 1].charAt(0) + '.' : (parts[0] || 'Patient');
+    const text = '🧾 *Ready for checkout:* ' + who + (b.visitType ? ' · ' + b.visitType : '') +
+      '\n*CPT:* ' + (b.cpt || 'none charted, ask ' + (signer && signer.name || 'the provider')) +
+      '\n*Dx:* ' + (b.dx.map(x => x.code).join(', ') || '—') +
+      (left == null ? '' : '\n*Visits left:* ' + left + (plan ? ' (' + plan + ')' : '') + (left <= 2 ? (left === 0 ? ' ⚠️ last visit used, talk renewal' : ' ⚠️ renew soon') : ''));
+    UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json; charset=UTF-8', payload: JSON.stringify({ text: text }), muteHttpExceptions: true });
+  } catch (e) { console.error('Chat ping failed: ' + e); }
+}
+
+/** Run once from the editor after adding CHAT_WEBHOOK_URL: approves outside connections and posts a test message. */
+function testChatPing() {
+  checkoutPing_('Test Patient', { visitType: 'Daily Visit', cpt: '98941 + 97140 ×1 (3 spinal regions)', dxList: [{ code: 'M99.01', primary: true }, { code: 'M99.03' }] }, PROVIDERS[0], 2, '12-visit plan');
+  Logger.log('Sent. Check the Google Chat space (nothing posts if CHAT_WEBHOOK_URL is missing).');
 }
 
 // ───────────────────────────── PDF HELPERS ─────────────────────────────

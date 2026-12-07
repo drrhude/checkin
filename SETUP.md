@@ -1,5 +1,30 @@
 # CVC Check-In: Setup
 
+## Updating from v5 to v7: front desk screen, visit tracker, live draft codes (10 minutes)
+
+v7 = v6 (front desk checkout screen) plus a **visit tracker**. Do the v6 steps below once; v7 needs no extra setup. New sheet columns (`visitsLeft`, `visitsPlan`, …) are added automatically.
+
+**Visit tracker:** one shared "visits left" number per patient, stored once in the PHI sheet so the doctor side and the front desk always match.
+- **Front desk:** tap the 🎟 chip on any card (or **＋ Track visits**), or use **🎟 Visits** in the top bar to search any patient by name or DOB. Set the number and an optional plan name (e.g. "12-visit plan"). **Stop tracking** clears it.
+- **Doctor side:** the same 🎟 chip sits under the patient's name in the chart. Click it to set or fix the number.
+- **Signing a note uses one visit** automatically. Late-entry backlog notes don't (that visit already happened).
+- At 2 or fewer left the checkout card says **Mention renewing**; at 0 it says **Out of visits. Talk renewal before they leave.** The Google Chat ping includes visits left too.
+
+**Live draft codes:** while you chart, every diagnosis and billable procedure you tap shows up within a couple of seconds on the front desk "Checked in" card, in a dashed box marked **Draft codes · don't charge yet**. Remove one and it drops off. When you sign, the final codes move to **Ready for checkout** as before.
+
+**Diagnoses:** last visit's diagnoses no longer load silently. In **Assessment → Dx**, tap **Continue** to carry them over (they're listed right there and go to the front desk as draft codes); tap it again to take them back off. **Add a diagnosis** is now a dropdown of common chiro codes grouped by region, with "Not on the list? Type a code" for anything else. Signing any non-massage visit with no diagnosis asks you to confirm.
+
+
+1. **Backend:** open the Apps Script project, paste the new `apps-script/Code.gs` over the old one and Save.
+2. **Get Omi's key:** pick `showKeys` in the function menu and Run. Copy the **Front desk key** (starts with `f-`).
+3. **Deploy:** Deploy → Manage deployments → ✏️ → Version: **New version** → Deploy. If Google asks you to approve access again, approve it (v6 can post to Google Chat).
+4. **Front desk Mac:** open https://drrhude.github.io/checkin/frontdesk.html, click ⚙, paste the same Apps Script URL and the **front desk key**, then Test & save. Click **🔕 Sound off** once so it turns on (browsers need one click before they can chime).
+5. **Google Chat backup (optional):** in Google Chat, make a space (e.g. "Front Desk") with Omi in it → space name → Apps & integrations → Webhooks → Add → copy the URL. In Apps Script: Project Settings → Script Properties → Add `CHAT_WEBHOOK_URL` = that URL. Then run `testChatPing` once (approve access) and check the space for a test message.
+
+What the front desk sees: who's checked in, **Ready for checkout** (patient, visit type, CPT and diagnosis codes, the moment you sign), and who's checked out today. Omi taps **✓ Charged in Jane** after charging. The front desk key can't open notes, the backlog, patient lookups or the waiting room. Late-entry backlog notes never show up there.
+
+Chat messages use first name + last initial and the codes only.
+
 ## Updating from v4 to v5 (5 minutes, do this BEFORE merging v5)
 v5 adds **＋ Didn't sign in** and **📋 Backlog** to the waiting room.
 1. Open your **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, and paste in the new `apps-script/Code.gs`. Press ⌘S.

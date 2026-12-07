@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Front Desk — Colleyville Chiropractic | CVC Spine</title>
+<link rel="icon" href="cvc-logo-olive.png">
+<link rel="apple-touch-icon" href="cvc-logo-olive.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --olive:#6b6e4f;--olive-dk:#55583f;--deep:#2c2e24;--deep-2:#3e4032;
+  --sage:#a9af98;--sage-lt:#dce0d2;--mist:#eef0e8;--bg:#f7f8f4;--white:#fff;
+  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#7c7e72;
+  --border:#d6d9cb;--border-lt:#e8eae0;
+  --brass:#b08d57;--brass-lt:#f5eddf;--brass-dk:#8a6c3e;
+  --red:#9e3b2f;--red-lt:#f6e3df;
+  --r:12px;--shadow:0 2px 10px rgba(28,29,25,.05);--shadow-md:0 8px 28px rgba(28,29,25,.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;min-height:100vh;}
+button,input{font-family:inherit;}
+.top{min-height:62px;background:var(--deep);color:#f4f1e9;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 20px;}
+.top-l{display:flex;align-items:center;gap:12px;}
+.top-logo{height:40px;}
+.top-title{font-family:'DM Serif Display',serif;font-size:1.25rem;line-height:1.05;}
+.top-title em{color:var(--brass);}
+.top-sub{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:#b9bca9;}
+.top-r{display:flex;align-items:center;gap:10px;font-size:.8rem;color:#c9ccb9;flex-wrap:wrap;}
+.tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#f4f1e9;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:.8rem;}
+.tbtn:hover{background:rgba(255,255,255,.16);}
+.tbtn.on{background:var(--brass);border-color:var(--brass);color:var(--deep);}
+.live{display:inline-flex;align-items:center;gap:6px;}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--sage);display:inline-block;}
+.live.err i{background:#d9776a;}
+.board{display:grid;grid-template-columns:minmax(220px,1fr) minmax(320px,1.6fr) minmax(220px,1fr);gap:18px;padding:18px 20px 40px;}
+@media (max-width:900px){.board{grid-template-columns:1fr;}}
+.col h2{font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--olive);margin:0 2px 10px;display:flex;align-items:center;gap:8px;}
+.ct{background:var(--sage-lt);color:var(--olive-dk);border-radius:20px;padding:1px 9px;font-size:.72rem;letter-spacing:0;}
+.col.ready h2{color:var(--brass-dk);}
+.col.ready .ct{background:var(--brass-lt);color:var(--brass-dk);}
+.card{background:var(--white);border:1px solid var(--border-lt);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);}
+.nm{font-weight:700;font-size:1rem;}
+.meta{color:var(--ink-sm);font-size:.82rem;}
+.tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;}
+.tag{font-size:.68rem;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--mist);color:var(--ink-md);}
+.tag.room{background:var(--sage-lt);color:var(--olive-dk);}
+.tag.new{background:var(--brass-lt);color:var(--brass-dk);}
+.rc{border:2px solid var(--brass);background:#fffdf8;padding:14px 16px;}
+.rc.fresh{animation:pulse 1.4s ease-in-out 3;}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(176,141,87,.25);}}
+.rc .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.vt{font-size:.78rem;font-weight:700;color:var(--brass-dk);text-transform:uppercase;letter-spacing:.08em;}
+.codes{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:start;}
+.codes .k{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);padding-top:3px;}
+.cpt{font-weight:700;font-size:1.05rem;color:var(--deep);word-break:break-word;}
+.dx{display:flex;flex-wrap:wrap;gap:5px;}
+.dx span{background:var(--mist);border-radius:6px;padding:2px 8px;font-weight:600;font-size:.86rem;}
+.dx span.p{background:var(--deep-2);color:#fff;}
+.warn{color:var(--red);font-weight:600;}
+.actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.9rem;}
+.btn.go{background:var(--olive);color:#fff;}
+.btn.go:hover{background:var(--olive-dk);}
+.btn.lt{background:var(--mist);color:var(--ink-md);}
+.btn:disabled{opacity:.5;cursor:default;}
+.oc{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.oc .cptsm{font-size:.8rem;color:var(--ink-sm);}
+.undo{background:none;border:0;color:var(--olive);text-decoration:underline;cursor:pointer;font-size:.78rem;}
+.empty{color:var(--ink-sm);font-size:.86rem;padding:14px;text-align:center;border:1px dashed var(--border);border-radius:var(--r);}
+.lock{position:fixed;inset:62px 0 0 0;background:rgba(247,248,244,.97);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:20;cursor:pointer;}
+.lock.on{display:flex;}
+.lock b{font-family:'DM Serif Display',serif;font-size:1.5rem;font-weight:400;}
+.modal{position:fixed;inset:0;background:rgba(28,29,25,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px;}
+.modal.open{display:flex;}
+.mbox{background:var(--white);border-radius:16px;padding:22px;width:100%;max-width:440px;box-shadow:var(--shadow-md);}
+.mbox h3{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.3rem;margin-bottom:12px;}
+.fl{display:block;font-size:.74rem;font-weight:700;color:var(--ink-md);margin:12px 0 4px;}
+.mbox input{width:100%;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:.9rem;}
+.hint{color:var(--ink-sm);font-size:.8rem;}
+.vl{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:700;border-radius:20px;padding:3px 10px;border:1px solid var(--sage-lt);background:var(--mist);color:var(--olive-dk);cursor:pointer;margin-top:8px;}
+.vl:hover{border-color:var(--olive);}
+.vl.low{background:var(--brass-lt);color:var(--brass-dk);border-color:#e2cfa8;}
+.vl.zero{background:var(--red-lt);color:var(--red);border-color:#e7bdb5;}
+.vl.add{background:none;border-style:dashed;color:var(--ink-sm);font-weight:600;}
+.draft{margin-top:8px;border:1.5px dashed var(--border);border-radius:9px;padding:7px 10px;background:#fbfbf8;}
+.draft .dl{font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);}
+.draft .cpt{font-size:.9rem;}
+.draft .dx span{font-size:.78rem;}
+.renew{margin-top:8px;font-size:.82rem;font-weight:600;color:var(--brass-dk);}
+.renew.zero{color:var(--red);}
+.pick{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border-lt);border-radius:9px;margin-top:6px;cursor:pointer;}
+.pick:hover{border-color:var(--olive);}
+.pick .hint{margin-left:auto;}
+.step{display:flex;align-items:center;gap:8px;}
+.step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--mist);font-size:1.2rem;font-weight:700;cursor:pointer;}
+.step input{text-align:center;font-size:1.3rem;font-weight:700;max-width:90px;}
+#vmodal{z-index:35;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:40;box-shadow:var(--shadow-md);max-width:90vw;}
+.toast.err{background:var(--red);}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-l">
+    <img class="top-logo" src="cvc-logo-cream.png" alt="">
+    <div><div class="top-title">Front <em>Desk</em></div><div class="top-sub">Colleyville Chiropractic | CVC Spine</div></div>
+  </div>
+  <div class="top-r">
+    <span class="live err" id="live"><i></i><span id="live-txt">Connecting…</span></span>
+    <button class="tbtn" id="snd" onclick="toggleSound()">🔕 Sound off</button>
+    <button class="tbtn" onclick="openFind()">🎟 Visits</button>
+    <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
+    <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Hide</button>
+    <button class="tbtn" onclick="openSettings()">⚙</button>
+  </div>
+</div>
+
+<div class="board">
+  <section class="col">
+    <h2>Checked in <span class="ct" id="ct-here">0</span></h2>
+    <div id="here"></div>
+  </section>
+  <section class="col ready">
+    <h2>Ready for checkout <span class="ct" id="ct-ready">0</span></h2>
+    <div id="ready"></div>
+  </section>
+  <section class="col">
+    <h2>Checked out today <span class="ct" id="ct-out">0</span></h2>
+    <div id="out"></div>
+  </section>
+</div>
+
+<div class="lock" id="lock" onclick="unlock()"><b>Hidden</b><span class="hint">Tap anywhere to show the board.</span></div>
+
+<div class="modal" id="settings">
+  <div class="mbox">
+    <h3>Front desk setup</h3>
+    <label class="fl">Apps Script URL</label><input type="text" id="cfg-url" placeholder="https://script.google.com/…/exec" spellcheck="false">
+    <label class="fl">Front desk key</label><input type="text" id="cfg-key" placeholder="f-…" spellcheck="false" style="-webkit-text-security:disc;">
+    <p class="hint" id="cfg-status" style="margin:10px 0;min-height:1.2em;"></p>
+    <div class="actions"><button class="btn go" onclick="saveSettings()">Test &amp; save</button><button class="btn lt" onclick="closeSettings()">Close</button></div>
+    <p class="hint" style="margin-top:12px">This screen shows who's checked in, the billing codes for signed visits, who's checked out, and visits left on each patient's plan. It never shows notes.</p>
+  </div>
+</div>
+<div class="modal" id="vmodal">
+  <div class="mbox">
+    <h3 id="v-title">Visits remaining</h3>
+    <label class="fl">Visits left</label>
+    <div class="step"><button type="button" onclick="stepV(-1)">−</button><input type="number" id="v-left" min="0" max="999" inputmode="numeric"><button type="button" onclick="stepV(1)">+</button></div>
+    <label class="fl">Plan / package (optional)</label><input type="text" id="v-plan" maxlength="40" placeholder="e.g. 12-visit plan, CVC Care">
+    <p class="hint" style="margin-top:10px">Goes down by one each time the doctor signs a visit. Dr. Rudy sees and can change the same number.</p>
+    <p class="hint" id="v-status" style="margin:8px 0;min-height:1.2em;"></p>
+    <div class="actions"><button class="btn go" onclick="saveV()">Save</button><button class="btn lt" onclick="closeV()">Cancel</button><button class="btn lt" id="v-clear" onclick="saveV(true)" style="margin-left:auto">Stop tracking</button></div>
+  </div>
+</div>
+<div class="modal" id="find">
+  <div class="mbox">
+    <h3>Set visits for a patient</h3>
+    <input type="text" id="f-q" placeholder="Name or DOB (YYYY-MM-DD)" oninput="fSearch()" autocomplete="off" spellcheck="false">
+    <div id="f-res"></div>
+    <p class="hint" id="f-status" style="margin:8px 0;min-height:1.2em;"></p>
+    <div class="actions"><button class="btn lt" onclick="$('find').classList.remove('open')">Close</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CFG_KEY='cvc-frontdesk-v1',SND_KEY='cvc-frontdesk-sound';
+const SVC={chiro:'Chiropractic',sw:'Shockwave',wl:'Weight Loss',np:'NeuroPath',mt:'Massage'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let V=null,fT=null,fRes=[];
+let cfg={},B={here:[],ready:[],out:[]},seen=new Set(),firstLoad=true,sound=false,idleT=null,busy=false;
+
+function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}try{sound=localStorage.getItem(SND_KEY)==='1';}catch(e){}paintSound();}
+function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||'';$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';}
+function closeSettings(){$('settings').classList.remove('open');}
+async function saveSettings(){
+  const url=$('cfg-url').value.trim(),key=$('cfg-key').value.trim();$('cfg-status').textContent='Testing…';
+  try{const r=await api('ping',{},{url,key});
+    if(r.role!=='front'){$('cfg-status').textContent='✗ That key isn\'t the front desk key.';return;}
+    cfg={url,key};try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(e){}
+    $('cfg-status').textContent='✓ Connected.';firstLoad=true;seen.clear();setTimeout(closeSettings,600);refresh();
+  }catch(e){$('cfg-status').textContent='✗ '+e.message;}
+}
+async function api(action,payload,override){
+  const c=override||cfg;if(!c.url||!c.key)throw new Error('Not set up. Click ⚙');
+  const res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:c.key},payload)),redirect:'follow'});
+  const d=await res.json();if(!d.ok)throw new Error(d.error||'Server error');return d;
+}
+function toast(html,err,ms){const t=$('toast');t.innerHTML=html;t.className='toast'+(err?' err':'');t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms||5000);}
+
+function toggleSound(){sound=!sound;try{localStorage.setItem(SND_KEY,sound?'1':'0');}catch(e){}paintSound();if(sound)chime();}
+function paintSound(){const b=$('snd');b.textContent=sound?'🔔 Sound on':'🔕 Sound off';b.classList.toggle('on',sound);}
+let AC=null;
+function chime(){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  [784,988,1175].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);
+  const t=AC.currentTime+i*.16;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.start(t);o.stop(t+.45);});}catch(e){}}
+
+async function refresh(manual){
+  if(!cfg.url||!cfg.key){$('live-txt').textContent='Not set up';$('live').classList.add('err');return;}
+  if(busy)return;busy=true;
+  try{
+    const d=await api('frontBoard',{});
+    const fresh=d.ready.filter(v=>!seen.has(v.visitId));
+    if(!firstLoad&&fresh.length){chime();toast($('lock').classList.contains('on')?`🧾 ${fresh.length} ready for checkout`:`🧾 Ready for checkout: <strong>${esc(fresh.map(v=>v.name).join(', '))}</strong>`,false,8000);}
+    d.ready.forEach(v=>seen.add(v.visitId));d.out.forEach(v=>seen.add(v.visitId));
+    B=d;render(firstLoad?[]:fresh.map(v=>v.visitId));firstLoad=false;
+    $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    document.title=(d.ready.length?`(${d.ready.length}) `:'')+'Front Desk — CVC';
+  }catch(e){$('live').classList.add('err');$('live-txt').textContent='Offline, retrying';if(manual)toast(esc(e.message),true);}
+  finally{busy=false;}
+}
+function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).replace(' ','T')))/60000));}
+function clock(ts){const d=new Date(String(ts).replace(' ','T'));return isNaN(d)?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+function dxHtml(dx){return dx&&dx.length?`<div class="dx">${dx.map(x=>`<span class="${x.primary?'p':''}" title="${esc(x.desc)}">${esc(x.code)}</span>`).join('')}</div>`:'<span class="warn">None charted, ask the provider</span>';}
+
+function draftHtml(d){if(!d||(!d.cpt&&!(d.dx||[]).length))return '';
+  return `<div class="draft"><div class="dl">Draft codes · don't charge yet</div>${d.cpt?`<div class="cpt">${esc(d.cpt)}</div>`:''}${(d.dx||[]).length?dxHtml(d.dx):''}</div>`;}
+function vChip(v){
+  if(v.visitsLeft==null)return `<button class="vl add" onclick="openV('${esc(v.patientId)}')">＋ Track visits</button>`;
+  const n=v.visitsLeft,cls=n===0?' zero':n<=2?' low':'';
+  return `<button class="vl${cls}" onclick="openV('${esc(v.patientId)}')" title="${esc(v.visitsPlan||'Tap to change')}">🎟 ${n} visit${n===1?'':'s'} left${v.visitsPlan?' · '+esc(v.visitsPlan):''}</button>`;
+}
+function renewMsg(v){if(v.visitsLeft==null||v.visitsLeft>2)return '';
+  return v.visitsLeft===0?'<div class="renew zero">⚠ Out of visits. Talk renewal before they leave.</div>':`<div class="renew">⚠ ${v.visitsLeft} left. Mention renewing.</div>`;}
+function render(freshIds){
+  $('ct-here').textContent=B.here.length;$('ct-ready').textContent=B.ready.length;$('ct-out').textContent=B.out.length;
+  $('here').innerHTML=B.here.map(v=>`<div class="card"><div class="nm">${esc(v.name)}</div>
+    <div class="meta">${v.status==='in-room'?'In room':'Waiting'} · ${mins(v.checkedInAt)}m · in at ${esc(clock(v.checkedInAt))}</div>
+    <div class="tags">${(v.services||[]).map(k=>`<span class="tag">${esc(SVC[k]||k)}</span>`).join('')}${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag new">NEW PT</span>':''}${v.lang==='es'?'<span class="tag">Español</span>':''}${v.noSignIn?'<span class="tag">No iPad sign-in</span>':''}</div>${draftHtml(v.draft)}${vChip(v)}</div>`).join('')
+    ||'<div class="empty">No one checked in.</div>';
+  $('ready').innerHTML=B.ready.map(v=>`<div class="card rc${freshIds.includes(v.visitId)?' fresh':''}">
+    <div class="row"><div class="nm">${esc(v.name)}</div><div class="vt">${esc(v.visitType||'Visit')}</div></div>
+    <div class="meta">Signed ${esc(clock(v.completedAt))}${v.signer?' by '+esc(v.signer):''}</div>
+    <div class="codes"><div class="k">CPT</div><div class="cpt">${v.cpt?esc(v.cpt):'<span class="warn">No billable codes charted, ask the provider</span>'}</div>
+      <div class="k">Dx</div><div>${dxHtml(v.dx)}</div></div>
+    ${vChip(v)}${renewMsg(v)}
+    <div class="actions"><button class="btn go" onclick="checkout('${esc(v.visitId)}',this)">✓ Charged in Jane</button></div></div>`).join('')
+    ||'<div class="empty">Nothing waiting for checkout. Signed visits show up here with their codes.</div>';
+  $('out').innerHTML=B.out.map(v=>`<div class="card"><div class="oc"><div><div class="nm">${esc(v.name)}</div>
+    <div class="cptsm">${esc(v.cpt||'—')} · out ${esc(clock(v.checkedOutAt))}</div>${vChip(v)}</div>
+    <button class="undo" onclick="checkout('${esc(v.visitId)}',this,true)">Undo</button></div></div>`).join('')
+    ||'<div class="empty">No one checked out yet.</div>';
+}
+async function checkout(id,btn,undo){
+  btn.disabled=true;
+  try{await api('frontCheckout',{visitId:id,undo:!!undo});await refresh();}
+  catch(e){toast(esc(e.message),true);btn.disabled=false;}
+}
+
+// ── Visit tracker ──
+function findPt(id){return [...B.here,...B.ready,...B.out,...fRes].find(x=>x.patientId===id);}
+function openV(id){const v=findPt(id);if(!v)return;V={patientId:id};
+  $('v-title').textContent=v.name;$('v-left').value=v.visitsLeft==null?'':v.visitsLeft;$('v-plan').value=v.visitsPlan||'';
+  $('v-clear').style.display=v.visitsLeft==null?'none':'';$('v-status').textContent='';$('vmodal').classList.add('open');setTimeout(()=>$('v-left').focus(),50);}
+function closeV(){$('vmodal').classList.remove('open');V=null;}
+function stepV(d){const n=Math.max(0,Math.min(999,(parseInt($('v-left').value,10)||0)+d));$('v-left').value=n;}
+async function saveV(clear){if(!V)return;
+  const left=clear?'':$('v-left').value.trim();
+  if(!clear&&!/^\d{1,3}$/.test(left)){$('v-status').textContent='Enter a number of visits (0 or more).';return;}
+  $('v-status').textContent='Saving…';
+  try{await api('setVisits',{patientId:V.patientId,left,plan:$('v-plan').value.trim()});
+    fRes.forEach(p=>{if(p.patientId===V.patientId){p.visitsLeft=clear?null:Number(left);p.visitsPlan=clear?'':$('v-plan').value.trim();}});
+    closeV();toast(clear?'Stopped tracking visits.':'✓ Saved. '+left+' visit'+(left==='1'?'':'s')+' left.');paintFind();await refresh();}
+  catch(e){$('v-status').textContent='✗ '+e.message;}}
+function openFind(){$('find').classList.add('open');$('f-q').value='';fRes=[];paintFind();$('f-status').textContent='';setTimeout(()=>$('f-q').focus(),50);}
+function fSearch(){clearTimeout(fT);fT=setTimeout(async()=>{const q=$('f-q').value.trim();if(q.length<2){fRes=[];paintFind();return;}
+  try{const r=await api('frontSearch',{q});fRes=r.patients;$('f-status').textContent=fRes.length?'':'No match. New patients show up after their first sign-in.';paintFind();}
+  catch(e){$('f-status').textContent=e.message;}},250);}
+function paintFind(){$('f-res').innerHTML=fRes.map(p=>`<div class="pick" onclick="openV('${esc(p.patientId)}')"><b>${esc(p.name)}</b><span class="hint">DOB ${esc(p.dob||'—')}</span>
+  <span class="vl${p.visitsLeft==null?' add':p.visitsLeft===0?' zero':p.visitsLeft<=2?' low':''}" style="margin:0">${p.visitsLeft==null?'Not tracked':'🎟 '+p.visitsLeft+' left'}</span></div>`).join('');}
+
+function lockNow(){$('lock').classList.add('on');}
+function unlock(){$('lock').classList.remove('on');bump();}
+function bump(){clearTimeout(idleT);idleT=setTimeout(lockNow,10*60000);}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{if(!$('lock').classList.contains('on'))bump();},{passive:true}));
+
+document.addEventListener('click',()=>{if(sound){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}},{passive:true});
+loadCfg();bump();
+if(!cfg.url||!cfg.key)openSettings();else refresh();
+setInterval(refresh,8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+</script>
+</body>
+</html>

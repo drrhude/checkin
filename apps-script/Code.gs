@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v7: shared visit tracker + front desk checkout screen + Google Chat ping)
+ * CVC Check-In — Google Apps Script backend (v8: NeuroPath plan sheet + results + packet saved with the exam note)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -24,6 +24,22 @@ const CLINIC = {
 };
 
 /**
+ * NeuroPath prices. The repo is public, so prices are NOT in this file: they live in the
+ * NP_PRICES script property (Project Settings → Script Properties), as JSON:
+ * {"tiers":{"Essentials":{"Premium":0,"Gut Health":0,"Gut Health+":0},"Standard":{...},"Complete":{...}},
+ *  "visitValue":{"Essentials":0,"Standard":0,"Complete":0},"pifDiscount":0.05}
+ * visitValue is taken off when weekly visits are billed to insurance. pifDiscount: paid in full.
+ */
+function npPrices_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('NP_PRICES');
+  if (!raw) throw new Error('NeuroPath prices aren\'t set yet. Add the NP_PRICES script property (see SETUP.md).');
+  let p;
+  try { p = JSON.parse(raw); } catch (e) { throw new Error('The NP_PRICES script property isn\'t valid JSON.'); }
+  if (!p || !p.tiers || !p.visitValue) throw new Error('The NP_PRICES script property is missing tiers or visitValue.');
+  return p;
+}
+
+/**
  * Who can sign notes. Each computer picks "Signing as" in waiting.html ⚙ settings.
  * To add another provider later, copy a line and give it a new id.
  */
@@ -37,7 +53,8 @@ const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','c
   'visitsLeft','visitsPlan','visitsUpdatedAt','visitsUpdatedBy'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
-  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson'];
+  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson',
+  'planUrl','packetUrl'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -119,7 +136,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v11')) return;
+  if (!force && cache.get('schema_v12')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -141,12 +158,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v11', '1', 3600);
+  cache.put('schema_v12', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 7 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 8 });
 }
 
 function doPost(e) {
@@ -167,7 +184,7 @@ function doPost(e) {
 
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
-    const frontActions = { ping: () => ({ role: 'front', version: 7 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+    const frontActions = { ping: () => ({ role: 'front', version: 8 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
     try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
@@ -183,14 +200,15 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 7, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 8, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
-    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider') };
+    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
+    npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_ };
 
   try {
     ensureSchema_();
@@ -469,7 +487,7 @@ function queue_() {
 
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
     .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 4)
-    .map(v => ({ dos: normDob_(v.dos), visitType: v.visitType, provider: parse_(v.providerJson, {}), noteUrl: v.noteUrl, signer: v.signerName }));
+    .map(v => ({ dos: normDob_(v.dos), visitType: v.visitType, provider: parse_(v.providerJson, {}), noteUrl: v.noteUrl, packetUrl: v.packetUrl || '', signer: v.signerName }));
   // NeuroPath: the first signed NeuroPath Exam is the baseline for sensory re-tests (and means later visits default to NeuroPath Visit).
   const npBaseline = id => {
     const ex = visits.filter(v => v.patientId === id && v.status === 'completed' && v.visitType === 'NeuroPath Exam')
@@ -492,7 +510,7 @@ function queue_() {
         visitId: v.visitId, patientId: v.patientId, name: v.patientName, firstName: p.firstName || '', lastName: p.lastName || '',
         dob: normDob_(p.dob), pin: pinOf_(p.pin), checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
         subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefs: parse_(p.prefsJson, null), prefsUpdatedBy: p.prefsUpdatedBy || '',
-        newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
+        newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' || /\bnp\b/.test(String(v.services || '')) ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
         visitsLeft: visitsOf_(p).left, visitsPlan: visitsOf_(p).plan,
@@ -506,7 +524,8 @@ function queue_() {
       return { name: p.firstName + ' ' + p.lastName, completedAt: pr.completedAt, intakeUrl: p.intakeUrl || '' };
     }).filter(x => String(x.completedAt).slice(0, 10) >= Utilities.formatDate(new Date(Date.now() - 21 * 86400000), CLINIC.tz, 'yyyy-MM-dd'))
       .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))),
-    done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl, janeUploaded: v.janeUploaded === 'Yes' }))
+    done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl,
+      planUrl: v.planUrl || '', packetUrl: v.packetUrl || '', janeUploaded: v.janeUploaded === 'Yes' }))
   };
 }
 
@@ -768,10 +787,13 @@ function complete_(req) {
     const pdf = Utilities.newBlob(html, 'text/html', 'note.html').getAs('application/pdf').setName(fname);
     const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
     const file = folder.createFile(pdf);
+    // NeuroPath Exam: the patient's plan sheet + packet (built in the waiting room) go in the same folder, ready for Jane.
+    const np = req.npPacket && pr.visitType === 'NeuroPath Exam' ? saveNpPacket_(req.npPacket, p, v, folder) : {};
 
     setCells_('Visits', v._row, {
       status: 'completed', visitType: pr.visitType || '', providerJson: JSON.stringify(pr).slice(0, 45000),
-      completedAt: now_(), noteFileId: file.getId(), noteUrl: file.getUrl(), signerName: signer.name
+      completedAt: now_(), noteFileId: file.getId(), noteUrl: file.getUrl(), signerName: signer.name,
+      planUrl: np.planUrl || '', packetUrl: np.packetUrl || ''
     });
     if (v.janeApptId) {
       const b = rows_('Backlog').find(r => String(r.janeApptId) === String(v.janeApptId));
@@ -789,8 +811,51 @@ function complete_(req) {
       }
     }
     if (v.lateEntry !== 'Yes') checkoutPing_(v.patientName, pr, signer, left, visitsOf_(p).plan);
-    return { noteUrl: file.getUrl(), fileName: fname, visitsLeft: left };
+    return { noteUrl: file.getUrl(), fileName: fname, visitsLeft: left, planUrl: np.planUrl || '', packetUrl: np.packetUrl || '', packetError: np.error || '' };
   });
+}
+
+/** A signed NeuroPath Exam's answers, to build its packet later (doctor key only). No billing. */
+function packetData_(req) {
+  const v = visitRow_(req.visitId);
+  if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a packet.');
+  const pr = parse_(v.providerJson, {});
+  if (!pr.np) throw new Error('This exam has no NeuroPath data.');
+  const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+  return { packet: { visitId: v.visitId, lang: parse_(v.subjectiveJson, {}).lang === 'es' ? 'es' : 'en', first: p.firstName || String(v.patientName).split(' ')[0],
+    last: p.lastName || '', date: normDob_(v.dos), np: pr.np, packetUrl: v.packetUrl || '' } };
+}
+
+/** Saves (or replaces the link to) a packet built after the exam was signed. */
+function npSavePacket_(req) {
+  return withLock_(() => {
+    const v = visitRow_(req.visitId);
+    if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a packet.');
+    const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+    const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
+    const np = saveNpPacket_(req.npPacket || {}, p, v, folder);
+    if (np.error) throw new Error(np.error);
+    setCells_('Visits', v._row, { planUrl: np.planUrl, packetUrl: np.packetUrl });
+    return np;
+  });
+}
+
+/** Saves the NeuroPath plan sheet and packet PDFs. Never blocks the note: on any problem it returns { error }. */
+function saveNpPacket_(pk, p, v, folder) {
+  try {
+    const stem = [p.lastName, p.firstName, normDob_(v.dos)].filter(Boolean).join('_').replace(/[^\w\-]/g, '') +
+      '_NeuroPath' + (pk.lang === 'es' ? '_ES' : '');
+    const save = (b64, kind) => {
+      const bytes = Utilities.base64Decode(String(b64 || ''));
+      if (bytes.length < 1000 || bytes.length > 15 * 1024 * 1024) throw new Error(kind + ' PDF is empty or too big');
+      if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error(kind + ' is not a PDF');
+      return folder.createFile(Utilities.newBlob(bytes, 'application/pdf', stem + '_' + kind + '.pdf')).getUrl();
+    };
+    return { planUrl: save(pk.plan, 'Plan'), packetUrl: save(pk.packet, 'Packet') };
+  } catch (err) {
+    console.error(err);
+    return { error: String(err.message || err) };
+  }
 }
 
 // ───────────────────────────── FRONT DESK ─────────────────────────────

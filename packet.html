@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroPath Patient Packet</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --olive:#6b6e4f;--olive-dk:#55583f;--deep:#2c2e24;--sage:#a9af98;--sage-lt:#dce0d2;--mist:#eef0e8;--bg:#f7f8f4;
+  --ink:#1c1d19;--ink-md:#3e4032;--ink-sm:#6f7165;--border:#d6d9cb;--brass:#b08d57;--brass-lt:#f5eddf;--brass-dk:#8a6c3e;--red:#9e3b2f;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:#e9ebe3;font-size:10.5pt;line-height:1.5;}
+.bar{position:sticky;top:0;z-index:5;background:var(--deep);color:#f4f1e9;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;font-size:13px;}
+.bar b{font-family:'DM Serif Display',serif;font-size:17px;font-weight:400;margin-right:6px;}
+.bar label{display:flex;align-items:center;gap:6px;}
+.bar input,.bar select{font:inherit;padding:5px 8px;border-radius:7px;border:1px solid #6b6e4f;background:#3e4032;color:#fff;width:110px;}
+.bar button{font:inherit;font-weight:700;padding:7px 14px;border-radius:8px;border:none;cursor:pointer;background:#f4f1e9;color:var(--deep);}
+.bar button.on{background:var(--brass);color:#fff;}
+.bar .sp{flex:1;}
+.bar .note{color:#c9cbbd;font-size:12px;}
+.page{width:8.5in;min-height:11in;margin:20px auto;background:#fff;padding:.6in .65in .55in;position:relative;box-shadow:0 6px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;}
+.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--brass);padding-bottom:10px;margin-bottom:18px;}
+.hd img{height:46px;}
+.hd .r{text-align:right;font-size:8.5pt;color:var(--ink-sm);line-height:1.35;}
+.hd .r b{color:var(--olive-dk);font-size:9pt;}
+.kick{font-size:8pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-dk);}
+h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:28pt;line-height:1.05;color:var(--deep);margin:4px 0 6px;}
+h1 i{color:var(--olive);}
+h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:17pt;color:var(--deep);margin:16px 0 8px;}
+h3{font-size:9pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--olive-dk);margin:14px 0 6px;}
+p{margin:0 0 8px;}
+.lead{font-size:11.5pt;color:var(--ink-md);}
+.meta{display:flex;gap:22px;flex-wrap:wrap;background:var(--mist);border-radius:10px;padding:10px 14px;margin:10px 0 14px;font-size:9.5pt;}
+.meta div span{display:block;font-size:7.5pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.box{border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.box.gold{border-color:#e2cfa8;background:var(--brass-lt);}
+.box.sage{background:var(--mist);border-color:var(--sage-lt);}
+.limb{border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.limb .t{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;}
+.limb .t em{font-style:normal;font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:12px;}
+.sev-Mild{background:#e6eddc;color:#4d6b2f;}.sev-Moderate{background:var(--brass-lt);color:var(--brass-dk);}.sev-Severe{background:#f6e3df;color:var(--red);}.sev-Critical{background:var(--red);color:#fff;}
+.meter{height:9px;border-radius:9px;background:var(--mist);margin:8px 0 4px;overflow:hidden;}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--sage),var(--brass) 55%,var(--red));}
+.limb .s{font-size:8.5pt;color:var(--ink-sm);}
+table{width:100%;border-collapse:collapse;font-size:9.5pt;}
+th{text-align:left;font-size:7.5pt;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-sm);border-bottom:1.5px solid var(--border);padding:5px 6px;}
+td{border-bottom:1px solid #eceee6;padding:6px;vertical-align:top;}
+ul.ck{list-style:none;}
+ul.ck li{padding-left:18px;position:relative;margin:4px 0;}
+ul.ck li::before{content:'';position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:2px;background:var(--brass);}
+.tier{display:flex;gap:14px;align-items:flex-start;}
+.tier .n{font-family:'DM Serif Display',serif;font-size:36pt;line-height:.9;color:var(--brass);}
+.pill{display:inline-block;background:var(--mist);border:1px solid var(--sage-lt);border-radius:14px;padding:2px 10px;margin:2px 4px 2px 0;font-size:9pt;font-weight:600;color:var(--olive-dk);}
+.warn{border-left:4px solid var(--red);background:#fbf1ef;border-radius:6px;padding:10px 12px;}
+.price{font-family:'DM Serif Display',serif;font-size:30pt;color:var(--deep);line-height:1;}
+.price small{font-family:'DM Sans';font-size:10pt;color:var(--ink-sm);}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eceee6;}
+.row b{font-weight:700;}
+.sig{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:26px;}
+.sig div{border-top:1px solid var(--ink);padding-top:4px;font-size:8.5pt;color:var(--ink-sm);}
+.ft{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:7.5pt;color:var(--ink-sm);}
+.empty{color:var(--ink-sm);font-style:italic;}
+.missing{background:#fff6d6;outline:1px dashed var(--brass);padding:0 4px;border-radius:4px;}
+@media print{
+  @page{size:letter;margin:0;}
+  body{background:#fff;}
+  .bar{display:none;}
+  .page{margin:0;box-shadow:none;page-break-after:always;break-after:page;height:11in;}
+  .page:last-child{page-break-after:auto;break-after:auto;}
+  .missing{background:none;outline:none;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+@media screen and (max-width:900px){.page{width:auto;margin:12px;padding:24px 18px;min-height:0;}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>NeuroPath Packet</b>
+  <button id="b-en" onclick="setLang('en')">English</button>
+  <button id="b-es" onclick="setLang('es')">Español</button>
+  <label>Program price $<input id="in-price" type="number" min="0" step="0.01" oninput="render()" placeholder="0.00"></label>
+  <label>Visits <select id="in-visits" onchange="render()" style="width:150px"><option value="incl">Included in program</option><option value="pay">Paid per visit</option><option value="none">No visits</option></select></label>
+  <label>Per visit $<input id="in-visit" type="number" min="0" step="1" oninput="render()" placeholder="0" style="width:70px"></label>
+  <span class="sp"></span>
+  <span class="note">Prices print on the last page only. Nothing here is saved.</span>
+  <button onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<div id="out"></div>
+<script>
+const CLINIC={name:'Colleyville Chiropractic | CVC Spine',addr:'1001 Glade Rd, Suite 120, Colleyville, TX 76034',phone:'(817) 420-7696',logo:'cvc-logo-olive.png'};
+let DATA=null,LANG='en';
+try{DATA=window.opener&&window.opener.__npPacket?JSON.parse(JSON.stringify(window.opener.__npPacket)):null;}catch(e){DATA=null;}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TESTS=['Cold sensation','Pinwheel','10g monofilament','Vibration (128 Hz)','Cool sensation','Medi-tip (sharp/dull)','Hot sensation'];
+function loss(sc){const v=TESTS.map((_,i)=>sc&&sc[i]);if(v.some(x=>x===''||x==null))return null;const t=v.reduce((a,b)=>a+Math.max(0,+b),0);const l=100-Math.round(t/70*100);return{t,l,sev:l<=20?'Mild':l<=40?'Moderate':l<=65?'Severe':'Critical'};}
+
+// ── Text (EN / ES) ──
+const T={
+en:{
+  title:'Your <i>NeuroPath</i> Exam Results',kick:'Nerve wellness program',patient:'Patient',dob:'Date of birth',date:'Exam date',dr:'Provider',
+  letter:n=>`<p class="lead">${esc(n)}, thank you for trusting us with your care.</p><p>Today we measured how well the nerves in your feet and hands are sending signals, how steady your balance is, and how your symptoms are affecting daily life. These numbers are your starting point. We will re-test the same way during your program so you can see your progress in numbers, not guesses.</p><p>Nerves heal slowly, and results vary from person to person. Our goal is to calm symptoms, protect what you have, and help you move and sleep better without adding medications.</p>`,
+  sign:'Dr. Jonathan Urrutia, DC',
+  you:'What you told us',cc:'Main concern',where:'Where',feels:'How it feels',pain:'Pain',now:'now',worst:'worst',best:'best',impact:'How it affects your day',hx:'Health factors that can affect nerves',dur:'How long',
+  p2:'Your Nerve Test Results',sensT:'Sensation testing',sensP:'We used seven quick tests on each limb (cold, cool, warm, sharp/dull, light touch with a monofilament, a pinwheel, and vibration). Each scores 0 to 10. The % below is how much sensation is reduced compared with normal.',
+  limbs:{lf:'Left foot',rf:'Right foot',lh:'Left hand',rh:'Right hand'},lossTxt:'reduced sensation',notTested:'Not tested',
+  sev:{Mild:'Mild',Moderate:'Moderate',Severe:'Severe',Critical:'Critical'},
+  sevMean:{Mild:'Small changes. A great time to act and protect these nerves.',Moderate:'Clear loss of sensation. Steady care can help calm symptoms and protect function.',Severe:'Significant loss. Daily foot and hand care matters a lot here.',Critical:'Major loss of protective sensation. Daily checks and close follow-up are essential.'},
+  rtT:'Nerve response time',rtP:'How quickly you felt a gentle electrical signal (1 = fastest, 8 = slowest).',rtMean:x=>x==='DNF'?'Not felt':(+x<=3?'Near normal':+x<=5?'Mildly slow':+x<=7?'Moderately slow':'Very slow'),
+  balT:'Balance and walking',balRisk:'Fall-risk signs found',balOk:'No major balance concerns found',
+  bal:{eo:'Standing, eyes open',ec:'Standing, eyes closed',tandem:'Heel-to-toe stance',single:'One-leg stance',gait:'Walking',falls:'Falls in the past year'},
+  thT:'Thermal imaging',thP:'Temperature patterns reflect blood flow to the skin, which nerves help control.',
+  p3:'Your Recommended Program',tierNames:['Essentials','Advanced','Complete'],
+  tierDesc:['A home-based program: nutrition support and a home device matched to your nerve pattern, with a re-exam to check progress.','Home care plus weekly in-office visits for vibration, compression and red light therapy to support circulation and nerve signaling.','Our most complete program: home care, two light-therapy devices, the ReBuilder, and weekly in-office visits that include shockwave therapy.'],
+  incl:'What is included',kit:'Nutrition kit (3-month supply)',kits:{'Premium':'Neuropathy Premium Kit','Gut Health':'Neuro Gut Health Kit','Gut Health+':'Neuro Gut Health+ Kit'},
+  dev:'Home devices (yours to keep)',devs:{'Anodyne single':'Anodyne light therapy (single)','Anodyne double':'Anodyne light therapy (double)','TheraRay':'TheraRay light therapy','ReBuilder 2407':'ReBuilder 2407 nerve stimulator'},
+  visits:'In-office visits',freq:'Visit schedule',reexam:'Re-exam',notes:'Notes from Dr. Rudy',noTier:'Your provider will review your program options with you.',
+  p4:'What to Expect & Home Care',expT:'Your first 12 weeks',
+  exp:['<b>Weeks 1–4:</b> Learn your devices and home routine. Some people notice better sleep or less burning first; numbness usually changes last.','<b>Weeks 5–8:</b> Keep the routine daily. Consistency matters more than intensity.','<b>Weeks 9–12:</b> Re-exam with the same tests so we can compare your numbers.','<b>After 12 weeks:</b> Visits move to monthly (if in your program), and we talk about continuing your nutrition kit at the 3-month visit.'],
+  homeT:'Using your home devices',home:['Use each device exactly as shown at your first visit. Most patients use them daily.','Do not use light therapy or heat over open wounds, and check your skin afterward.','Bring your devices to your next visit if anything feels wrong or confusing.'],
+  footT:'Daily foot care',foot:['Check both feet every day, including between the toes. Use a mirror or ask someone to help.','Test bath water with your elbow or a thermometer, never with your feet.','Wear well-fitting shoes and socks. Avoid walking barefoot, even at home.','Moisturize dry skin, but not between the toes.','Keep blood sugar in the range your medical doctor recommends.'],
+  callT:'Call us or your doctor if you notice',call:['A blister, cut or sore on your foot that is not healing','A foot that is red, hot or swollen','New weakness, tripping, or your foot dragging','A fall'],
+  er:'Go to the ER or call 911 for sudden weakness, loss of bladder or bowel control, or signs of infection with fever.',
+  p5:'Your Program Investment',progOf:t=>`NeuroPath ${t} program`,total:'Program total',pif:'Paid in full (5% off)',fin:'Monthly payment options are available through CareCredit or Cherry, subject to approval.',
+  visitIncl:'In-office visits are included in the program.',visitPay:p=>`In-office visits are paid per visit: $${p} each.`,visitNone:'This program has no scheduled in-office visits.',
+  priceMissing:'Enter the program price before printing',
+  agree:'I have reviewed my exam results and recommended program. My questions were answered.',sigP:'Patient signature',sigD:'Date',sigDr:'Provider',
+  footer:'This report explains your exam findings. It is not a promise of a specific result.',page:'Page'
+},
+es:{
+  title:'Sus resultados del examen <i>NeuroPath</i>',kick:'Programa de bienestar de los nervios',patient:'Paciente',dob:'Fecha de nacimiento',date:'Fecha del examen',dr:'Proveedor',
+  letter:n=>`<p class="lead">${esc(n)}, gracias por confiar en nosotros con su cuidado.</p><p>Hoy medimos qué tan bien los nervios de sus pies y manos envían señales, qué tan estable es su equilibrio y cómo sus síntomas afectan su vida diaria. Estos números son su punto de partida. Volveremos a hacer las mismas pruebas durante su programa para que vea su progreso en números, no en suposiciones.</p><p>Los nervios sanan despacio y los resultados varían de persona a persona. Nuestra meta es calmar los síntomas, proteger lo que tiene y ayudarle a moverse y dormir mejor sin agregar medicamentos.</p>`,
+  sign:'Dr. Jonathan Urrutia, DC',
+  you:'Lo que nos contó',cc:'Molestia principal',where:'Dónde',feels:'Cómo se siente',pain:'Dolor',now:'ahora',worst:'peor',best:'mejor',impact:'Cómo afecta su día',hx:'Factores de salud que pueden afectar los nervios',dur:'Desde hace',
+  p2:'Resultados de sus pruebas de nervios',sensT:'Pruebas de sensibilidad',sensP:'Hicimos siete pruebas rápidas en cada extremidad (frío, fresco, calor, filo/romo, toque ligero con monofilamento, rueda de Wartenberg y vibración). Cada una se califica de 0 a 10. El % indica cuánto ha disminuido la sensibilidad comparada con lo normal.',
+  limbs:{lf:'Pie izquierdo',rf:'Pie derecho',lh:'Mano izquierda',rh:'Mano derecha'},lossTxt:'de sensibilidad reducida',notTested:'No evaluado',
+  sev:{Mild:'Leve',Moderate:'Moderada',Severe:'Severa',Critical:'Crítica'},
+  sevMean:{Mild:'Cambios pequeños. Es un buen momento para actuar y proteger estos nervios.',Moderate:'Pérdida clara de sensibilidad. Un cuidado constante puede calmar los síntomas y proteger la función.',Severe:'Pérdida importante. El cuidado diario de pies y manos es muy importante.',Critical:'Gran pérdida de la sensibilidad protectora. Las revisiones diarias y el seguimiento cercano son esenciales.'},
+  rtT:'Tiempo de respuesta del nervio',rtP:'Qué tan rápido sintió una señal eléctrica suave (1 = más rápido, 8 = más lento).',rtMean:x=>x==='DNF'?'No la sintió':(+x<=3?'Casi normal':+x<=5?'Un poco lento':+x<=7?'Moderadamente lento':'Muy lento'),
+  balT:'Equilibrio y caminar',balRisk:'Se encontraron señales de riesgo de caídas',balOk:'No se encontraron problemas mayores de equilibrio',
+  bal:{eo:'De pie, ojos abiertos',ec:'De pie, ojos cerrados',tandem:'Talón con punta',single:'Sobre un pie',gait:'Al caminar',falls:'Caídas en el último año'},
+  thT:'Imagen térmica',thP:'Los patrones de temperatura reflejan el flujo de sangre a la piel, que los nervios ayudan a controlar.',
+  p3:'Su programa recomendado',tierNames:['Essentials','Advanced','Complete'],
+  tierDesc:['Un programa en casa: apoyo nutricional y un aparato para casa elegido según su patrón de nervios, con un reexamen para medir su progreso.','Cuidado en casa más visitas semanales en la clínica con vibración, compresión y luz roja para apoyar la circulación y la señal de los nervios.','Nuestro programa más completo: cuidado en casa, dos aparatos de luz, el ReBuilder y visitas semanales en la clínica que incluyen terapia de ondas de choque.'],
+  incl:'Lo que incluye',kit:'Kit de nutrición (para 3 meses)',kits:{'Premium':'Kit Premium para Neuropatía','Gut Health':'Kit Neuro de Salud Intestinal','Gut Health+':'Kit Neuro de Salud Intestinal+'},
+  dev:'Aparatos para casa (son suyos)',devs:{'Anodyne single':'Terapia de luz Anodyne (sencillo)','Anodyne double':'Terapia de luz Anodyne (doble)','TheraRay':'Terapia de luz TheraRay','ReBuilder 2407':'Estimulador de nervios ReBuilder 2407'},
+  visits:'Visitas en la clínica',freq:'Frecuencia de visitas',reexam:'Reexamen',notes:'Notas del Dr. Rudy',noTier:'Su proveedor revisará con usted las opciones de programa.',
+  p4:'Qué esperar y cuidado en casa',expT:'Sus primeras 12 semanas',
+  exp:['<b>Semanas 1–4:</b> Aprenda a usar sus aparatos y su rutina en casa. Algunas personas notan primero que duermen mejor o sienten menos ardor; el adormecimiento suele cambiar al final.','<b>Semanas 5–8:</b> Siga la rutina todos los días. La constancia importa más que la intensidad.','<b>Semanas 9–12:</b> Reexamen con las mismas pruebas para comparar sus números.','<b>Después de 12 semanas:</b> Las visitas pasan a ser mensuales (si su programa las incluye) y hablamos de continuar su kit de nutrición en la visita de los 3 meses.'],
+  homeT:'Cómo usar sus aparatos en casa',home:['Use cada aparato exactamente como se le enseñó en su primera visita. La mayoría de los pacientes los usan a diario.','No use la terapia de luz ni calor sobre heridas abiertas, y revise su piel después.','Traiga sus aparatos a su próxima visita si algo no se siente bien o tiene dudas.'],
+  footT:'Cuidado diario de los pies',foot:['Revise ambos pies todos los días, también entre los dedos. Use un espejo o pida ayuda.','Pruebe el agua del baño con el codo o un termómetro, nunca con los pies.','Use zapatos y calcetines que le queden bien. No camine descalzo, ni siquiera en casa.','Hidrate la piel seca, pero no entre los dedos.','Mantenga el azúcar en la sangre en el rango que su médico le recomiende.'],
+  callT:'Llámenos a nosotros o a su médico si nota',call:['Una ampolla, cortada o llaga en el pie que no sana','Un pie rojo, caliente o hinchado','Debilidad nueva, tropiezos o que arrastra el pie','Una caída'],
+  er:'Vaya a la sala de emergencias o llame al 911 si tiene debilidad repentina, pérdida del control de la vejiga o el intestino, o señales de infección con fiebre.',
+  p5:'La inversión en su programa',progOf:t=>`Programa NeuroPath ${t}`,total:'Total del programa',pif:'Pago completo (5% de descuento)',fin:'Hay opciones de pagos mensuales con CareCredit o Cherry, sujetas a aprobación.',
+  visitIncl:'Las visitas en la clínica están incluidas en el programa.',visitPay:p=>`Las visitas en la clínica se pagan por visita: $${p} cada una.`,visitNone:'Este programa no incluye visitas programadas en la clínica.',
+  priceMissing:'Escriba el precio del programa antes de imprimir',
+  agree:'Revisé los resultados de mi examen y el programa recomendado. Mis preguntas fueron contestadas.',sigP:'Firma del paciente',sigD:'Fecha',sigDr:'Proveedor',
+  footer:'Este reporte explica los hallazgos de su examen. No es una promesa de un resultado específico.',page:'Página'
+}};
+// Patient-facing labels for chart chips (EN → ES)
+const ES={'L foot / toes':'Pie izq. / dedos','R foot / toes':'Pie der. / dedos','L lower leg':'Pierna izq.','R lower leg':'Pierna der.','L hand / fingers':'Mano izq. / dedos','R hand / fingers':'Mano der. / dedos','L forearm':'Antebrazo izq.','R forearm':'Antebrazo der.',
+ 'Burning':'Ardor','Sharp / stabbing':'Punzante','Aching':'Dolor sordo','Numbness':'Adormecimiento','Tingling':'Hormigueo','Pins & needles':'Piquetes','Electric shock':'Toques eléctricos','Cold':'Frío','Hot':'Calor','Loss of feeling':'Pérdida de sensibilidad','Hypersensitivity to touch':'Sensibilidad al tacto','Muscle weakness':'Debilidad muscular','Balance issues':'Problemas de equilibrio','Falls / near-falls':'Caídas / casi caídas','Sleep disruption':'Problemas para dormir',
+ 'Cannot walk unassisted':'No puede caminar sin ayuda','Cannot stand >10 min':'No aguanta parado más de 10 min','Difficulty with stairs':'Dificultad con escaleras','Difficulty dressing / shoes':'Dificultad para vestirse / zapatos','Cannot exercise':'No puede hacer ejercicio','Driving impaired':'Dificultad para manejar','Work limitations':'Limitaciones en el trabajo',
+ 'Type 2 Diabetes':'Diabetes tipo 2','Type 1 Diabetes':'Diabetes tipo 1','Pre-Diabetes':'Prediabetes','Chemotherapy':'Quimioterapia','Hypothyroidism':'Hipotiroidismo','Hyperthyroidism':'Hipertiroidismo','Autoimmune Condition':'Enfermedad autoinmune','Spinal Stenosis':'Estenosis espinal','Disc Herniation':'Hernia de disco','Alcohol Use':'Consumo de alcohol','B12 Deficiency':'Deficiencia de B12','Kidney Disease':'Enfermedad renal','Cardiovascular Disease':'Enfermedad cardiovascular','Lyme Disease':'Enfermedad de Lyme','GI Disorder':'Problema digestivo','Metabolic Syndrome':'Síndrome metabólico',
+ 'Normal':'Normal','Mild sway':'Se balancea un poco','Moderate sway':'Se balancea moderadamente','Could not complete':'No pudo completarlo','≥10 sec':'10 seg o más','≥10 sec bilat.':'10 seg o más (ambos)','5–9 sec':'5–9 seg','<5 sec':'Menos de 5 seg','Could not attempt':'No pudo intentarlo','Antalgic':'Cojea por dolor','Wide-based':'Pasos abiertos','Steppage / foot drop':'Pie caído','Assistive device':'Usa bastón o andador','No falls':'Sin caídas','Near-falls only':'Solo casi caídas','1–2 falls':'1–2 caídas','3+ falls':'3 o más caídas',
+ 'Mildly reduced':'Un poco reducido','Significantly reduced':'Muy reducido','Not assessed':'No evaluado',
+ '1×/week for 12 weeks':'1 vez por semana por 12 semanas','1×/week, then monthly':'1 vez por semana, luego mensual','Monthly':'Mensual','None (home program)':'Ninguna (programa en casa)','6 weeks':'6 semanas','12 weeks':'12 semanas','3 months':'3 meses',
+ 'Sudden':'Repentino','Gradual':'Gradual','Unknown':'Desconocido','Worsening':'Empeorando','Stable':'Estable','Improving':'Mejorando','Fluctuating':'Va y viene'};
+const L=x=>LANG==='es'&&ES[x]?ES[x]:x;
+const Lj=a=>(a||[]).map(L).join(', ');
+
+function setLang(l){LANG=l;document.documentElement.lang=l;document.getElementById('b-en').classList.toggle('on',l==='en');document.getElementById('b-es').classList.toggle('on',l==='es');render();}
+function fmtDate(d){if(!d)return '';const [y,m,dd]=String(d).slice(0,10).split('-');return LANG==='es'?`${dd}/${m}/${y}`:`${m}/${dd}/${y}`;}
+const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function header(){return `<div class="hd"><img src="${CLINIC.logo}" alt="Colleyville Chiropractic | CVC Spine"><div class="r"><b>${CLINIC.name}</b><br>${CLINIC.addr}<br>${CLINIC.phone}</div></div>`;}
+function footer(n,tot){const t=T[LANG];return `<div class="ft"><span>${esc(DATA.patient.name)} · ${t.footer}</span><span>${t.page} ${n}/${tot}</span></div>`;}
+
+function render(){
+  const out=document.getElementById('out');
+  if(!DATA||!DATA.np){out.innerHTML='<div class="page"><h2>No exam loaded</h2><p>Open this packet from a NeuroPath Exam in the waiting room (📄 Patient packet).</p></div>';return;}
+  const t=T[LANG],n=DATA.np,p=n.plan||{},pages=[];
+  // 1. Cover + what you told us
+  pages.push(`<div class="kick">${t.kick}</div><h1>${t.title}</h1>
+    <div class="meta"><div><span>${t.patient}</span>${esc(DATA.patient.name)}</div>${DATA.patient.dob?`<div><span>${t.dob}</span>${fmtDate(DATA.patient.dob)}</div>`:''}<div><span>${t.date}</span>${fmtDate(DATA.date)}</div><div><span>${t.dr}</span>${esc(DATA.signer||t.sign)}</div></div>
+    ${t.letter(DATA.patient.first||DATA.patient.name)}
+    <p style="font-family:'DM Serif Display',serif;font-size:14pt;color:var(--olive-dk);margin-top:6px">${esc(DATA.signer||t.sign)}</p>
+    <h2>${t.you}</h2>
+    <div class="grid2">
+      <div class="box sage">${n.cc?`<h3 style="margin-top:0">${t.cc}</h3><p>“${esc(n.cc)}”</p>`:''}
+        ${n.dur?`<h3>${t.dur}</h3><p>${esc(n.dur)}${n.prog?' · '+esc(L(n.prog)):''}</p>`:''}
+        ${(n.loc||[]).length?`<h3>${t.where}</h3><p>${Lj(n.loc)}</p>`:''}
+        ${(n.type||[]).length?`<h3>${t.feels}</h3><p>${(n.type||[]).map(x=>`<span class="pill">${esc(L(x))}</span>`).join('')}</p>`:''}</div>
+      <div class="box">${[n.painNow,n.painWorst,n.painBest].some(x=>x!==''&&x!=null)?`<h3 style="margin-top:0">${t.pain} (0–10)</h3><p style="font-size:13pt"><b>${esc(n.painNow||'—')}</b> ${t.now} · <b>${esc(n.painWorst||'—')}</b> ${t.worst} · <b>${esc(n.painBest||'—')}</b> ${t.best}</p>`:''}
+        ${(n.func||[]).length?`<h3>${t.impact}</h3><ul class="ck">${n.func.map(x=>`<li>${esc(L(x))}</li>`).join('')}</ul>`:''}
+        ${(n.hx||[]).length?`<h3>${t.hx}</h3><p>${Lj(n.hx)}</p>`:''}</div>
+    </div>`);
+  // 2. Results
+  const limbs=['lf','rf','lh','rh'];
+  const limbHtml=limbs.map(k=>{const r=loss((n.sens||{})[k]);if(!r)return '';return `<div class="limb"><div class="t">${t.limbs[k]}<em class="sev-${r.sev}">${t.sev[r.sev]}</em></div><div class="meter"><i style="width:${Math.max(3,Math.min(100,r.l))}%"></i></div><div><b style="font-size:13pt">${r.l}%</b> ${t.lossTxt} <span class="s">(${r.t}/70)</span></div><div class="s">${t.sevMean[r.sev]}</div></div>`;}).filter(Boolean);
+  const rt=limbs.filter(k=>(n.rt||{})[k]);
+  const balKeys=['eo','ec','tandem','single','gait','falls'].filter(k=>(n.bal||{})[k]);
+  const risk=balKeys.some(k=>!/^(Normal|≥10 sec|≥10 sec bilat\.|No falls)$/.test(n.bal[k]));
+  const th=limbs.filter(k=>(n.therm||{})[k]&&n.therm[k]!=='Not assessed');
+  pages.push(`<h1 style="font-size:24pt">${t.p2}</h1>
+    <h3>${t.sensT}</h3><p class="s" style="color:var(--ink-sm);font-size:9.5pt">${t.sensP}</p>
+    ${limbHtml.length?`<div class="grid2">${limbHtml.join('')}</div>`:`<p class="empty">${t.notTested}</p>`}
+    ${rt.length?`<h3>${t.rtT}</h3><p style="color:var(--ink-sm);font-size:9.5pt">${t.rtP}</p><table><tr>${rt.map(k=>`<th>${t.limbs[k]}</th>`).join('')}</tr><tr>${rt.map(k=>`<td><b>${esc(n.rt[k])}</b> · ${t.rtMean(n.rt[k])}</td>`).join('')}</tr></table>`:''}
+    ${balKeys.length?`<h3>${t.balT}</h3><div class="box ${risk?'gold':'sage'}" style="margin-bottom:6px"><b>${risk?t.balRisk:t.balOk}</b></div><table>${balKeys.map(k=>`<tr><td>${t.bal[k]}</td><td><b>${esc(L(n.bal[k]))}</b></td></tr>`).join('')}</table>`:''}
+    ${th.length?`<h3>${t.thT}</h3><p style="color:var(--ink-sm);font-size:9.5pt">${t.thP}</p><table><tr>${th.map(k=>`<th>${t.limbs[k]}</th>`).join('')}</tr><tr>${th.map(k=>`<td><b>${esc(L(n.therm[k]))}</b></td>`).join('')}</tr></table>`:''}`);
+  // 3. Program
+  const ti=p.tier?['Tier 1','Tier 2','Tier 3'].findIndex(x=>p.tier.indexOf(x)===0):-1;
+  const tierName=ti>-1?t.tierNames[ti]:'';
+  pages.push(`<h1 style="font-size:24pt">${t.p3}</h1>
+    ${ti>-1?`<div class="box gold tier"><div class="n">${ti+1}</div><div><div class="kick">NeuroPath</div><h2 style="margin:2px 0 4px">${tierName}</h2><p style="margin:0">${t.tierDesc[ti]}</p></div></div>`:`<p class="empty">${t.noTier}</p>`}
+    <h3>${t.incl}</h3>
+    <table>
+      ${p.kit?`<tr><td style="width:42%">${t.kit}</td><td><b>${esc(t.kits[p.kit]||p.kit)}</b></td></tr>`:''}
+      ${(p.device||[]).length?`<tr><td>${t.dev}</td><td>${p.device.map(d=>`<b>${esc(t.devs[d]||d)}</b>`).join('<br>')}</td></tr>`:''}
+      ${p.freq?`<tr><td>${t.freq}</td><td><b>${esc(L(p.freq))}</b></td></tr>`:''}
+      ${p.reexam?`<tr><td>${t.reexam}</td><td><b>${esc(L(p.reexam))}</b></td></tr>`:''}
+    </table>
+    ${p.notes?`<h3>${t.notes}</h3><div class="box sage"><p style="margin:0">${esc(p.notes)}</p></div>`:''}`);
+  // 4. Expect + home care
+  pages.push(`<h1 style="font-size:24pt">${t.p4}</h1>
+    <h3>${t.expT}</h3><ul class="ck">${t.exp.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="grid2" style="margin-top:6px"><div><h3>${t.homeT}</h3><ul class="ck">${t.home.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div><h3>${t.footT}</h3><ul class="ck">${t.foot.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+    <h3>${t.callT}</h3><ul class="ck">${t.call.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <div class="warn" style="margin-top:10px"><b>${t.er}</b></div>
+    <p style="margin-top:12px"><b>${CLINIC.phone}</b> · ${CLINIC.addr}</p>`);
+  // 5. Investment (financial, own page)
+  const price=parseFloat(document.getElementById('in-price').value),vis=document.getElementById('in-visits').value,vf=document.getElementById('in-visit').value;
+  pages.push(`<h1 style="font-size:24pt">${t.p5}</h1>
+    <div class="box" style="margin-top:8px">
+      <div class="kick">${esc(t.progOf(tierName||''))}</div>
+      <div class="row"><span>${t.total}</span><b>${isFinite(price)&&price>0?money(price):`<span class="missing">${t.priceMissing}</span>`}</b></div>
+      ${isFinite(price)&&price>0?`<div class="row"><span>${t.pif}</span><b class="price" style="font-size:20pt">${money(Math.round(price*95)/100)}</b></div>`:''}
+      <p style="margin-top:10px">${t.fin}</p>
+      <p>${vis==='incl'?t.visitIncl:vis==='none'?t.visitNone:t.visitPay(vf||'—')}</p>
+    </div>
+    <p style="margin-top:22px">${t.agree}</p>
+    <div class="sig"><div>${t.sigP}</div><div>${t.sigD}</div></div>
+    <div class="sig"><div>${t.sigDr}: ${esc(DATA.signer||t.sign)}</div><div>${t.sigD}</div></div>`);
+  out.innerHTML=pages.map((h,i)=>`<section class="page">${header()}${h}${footer(i+1,pages.length)}</section>`).join('');
+  document.title=`NeuroPath Packet — ${DATA.patient.name}`;
+}
+const ps=DATA&&DATA.lang==='es'?'es':'en';
+if(DATA&&DATA.np&&DATA.np.plan&&/Tier 1/.test(DATA.np.plan.tier||''))document.getElementById('in-visits').value='none';
+setLang(ps);
+</script>
+</body>
+</html>

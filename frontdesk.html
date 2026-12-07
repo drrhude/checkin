@@ -79,6 +79,20 @@ button,input{font-family:inherit;}
 .fl{display:block;font-size:.74rem;font-weight:700;color:var(--ink-md);margin:12px 0 4px;}
 .mbox input{width:100%;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:.9rem;}
 .hint{color:var(--ink-sm);font-size:.8rem;}
+.vl{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:700;border-radius:20px;padding:3px 10px;border:1px solid var(--sage-lt);background:var(--mist);color:var(--olive-dk);cursor:pointer;margin-top:8px;}
+.vl:hover{border-color:var(--olive);}
+.vl.low{background:var(--brass-lt);color:var(--brass-dk);border-color:#e2cfa8;}
+.vl.zero{background:var(--red-lt);color:var(--red);border-color:#e7bdb5;}
+.vl.add{background:none;border-style:dashed;color:var(--ink-sm);font-weight:600;}
+.renew{margin-top:8px;font-size:.82rem;font-weight:600;color:var(--brass-dk);}
+.renew.zero{color:var(--red);}
+.pick{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border-lt);border-radius:9px;margin-top:6px;cursor:pointer;}
+.pick:hover{border-color:var(--olive);}
+.pick .hint{margin-left:auto;}
+.step{display:flex;align-items:center;gap:8px;}
+.step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--mist);font-size:1.2rem;font-weight:700;cursor:pointer;}
+.step input{text-align:center;font-size:1.3rem;font-weight:700;max-width:90px;}
+#vmodal{z-index:35;}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:40;box-shadow:var(--shadow-md);max-width:90vw;}
 .toast.err{background:var(--red);}
 </style>
@@ -92,6 +106,7 @@ button,input{font-family:inherit;}
   <div class="top-r">
     <span class="live err" id="live"><i></i><span id="live-txt">Connecting…</span></span>
     <button class="tbtn" id="snd" onclick="toggleSound()">🔕 Sound off</button>
+    <button class="tbtn" onclick="openFind()">🎟 Visits</button>
     <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
     <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Hide</button>
     <button class="tbtn" onclick="openSettings()">⚙</button>
@@ -122,7 +137,27 @@ button,input{font-family:inherit;}
     <label class="fl">Front desk key</label><input type="text" id="cfg-key" placeholder="f-…" spellcheck="false" style="-webkit-text-security:disc;">
     <p class="hint" id="cfg-status" style="margin:10px 0;min-height:1.2em;"></p>
     <div class="actions"><button class="btn go" onclick="saveSettings()">Test &amp; save</button><button class="btn lt" onclick="closeSettings()">Close</button></div>
-    <p class="hint" style="margin-top:12px">This screen shows who's checked in, the billing codes for signed visits, and who's checked out. It never shows notes.</p>
+    <p class="hint" style="margin-top:12px">This screen shows who's checked in, the billing codes for signed visits, who's checked out, and visits left on each patient's plan. It never shows notes.</p>
+  </div>
+</div>
+<div class="modal" id="vmodal">
+  <div class="mbox">
+    <h3 id="v-title">Visits remaining</h3>
+    <label class="fl">Visits left</label>
+    <div class="step"><button type="button" onclick="stepV(-1)">−</button><input type="number" id="v-left" min="0" max="999" inputmode="numeric"><button type="button" onclick="stepV(1)">+</button></div>
+    <label class="fl">Plan / package (optional)</label><input type="text" id="v-plan" maxlength="40" placeholder="e.g. 12-visit plan, CVC Care">
+    <p class="hint" style="margin-top:10px">Goes down by one each time the doctor signs a visit. Dr. Rudy sees and can change the same number.</p>
+    <p class="hint" id="v-status" style="margin:8px 0;min-height:1.2em;"></p>
+    <div class="actions"><button class="btn go" onclick="saveV()">Save</button><button class="btn lt" onclick="closeV()">Cancel</button><button class="btn lt" id="v-clear" onclick="saveV(true)" style="margin-left:auto">Stop tracking</button></div>
+  </div>
+</div>
+<div class="modal" id="find">
+  <div class="mbox">
+    <h3>Set visits for a patient</h3>
+    <input type="text" id="f-q" placeholder="Name or DOB (YYYY-MM-DD)" oninput="fSearch()" autocomplete="off" spellcheck="false">
+    <div id="f-res"></div>
+    <p class="hint" id="f-status" style="margin:8px 0;min-height:1.2em;"></p>
+    <div class="actions"><button class="btn lt" onclick="$('find').classList.remove('open')">Close</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -132,6 +167,7 @@ const CFG_KEY='cvc-frontdesk-v1',SND_KEY='cvc-frontdesk-sound';
 const SVC={chiro:'Chiropractic',sw:'Shockwave',wl:'Weight Loss',np:'NeuroPath',mt:'Massage'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let V=null,fT=null,fRes=[];
 let cfg={},B={here:[],ready:[],out:[]},seen=new Set(),firstLoad=true,sound=false,idleT=null,busy=false;
 
 function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}try{sound=localStorage.getItem(SND_KEY)==='1';}catch(e){}paintSound();}
@@ -177,21 +213,29 @@ function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).r
 function clock(ts){const d=new Date(String(ts).replace(' ','T'));return isNaN(d)?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
 function dxHtml(dx){return dx&&dx.length?`<div class="dx">${dx.map(x=>`<span class="${x.primary?'p':''}" title="${esc(x.desc)}">${esc(x.code)}</span>`).join('')}</div>`:'<span class="warn">None charted, ask the provider</span>';}
 
+function vChip(v){
+  if(v.visitsLeft==null)return `<button class="vl add" onclick="openV('${esc(v.patientId)}')">＋ Track visits</button>`;
+  const n=v.visitsLeft,cls=n===0?' zero':n<=2?' low':'';
+  return `<button class="vl${cls}" onclick="openV('${esc(v.patientId)}')" title="${esc(v.visitsPlan||'Tap to change')}">🎟 ${n} visit${n===1?'':'s'} left${v.visitsPlan?' · '+esc(v.visitsPlan):''}</button>`;
+}
+function renewMsg(v){if(v.visitsLeft==null||v.visitsLeft>2)return '';
+  return v.visitsLeft===0?'<div class="renew zero">⚠ Out of visits. Talk renewal before they leave.</div>':`<div class="renew">⚠ ${v.visitsLeft} left. Mention renewing.</div>`;}
 function render(freshIds){
   $('ct-here').textContent=B.here.length;$('ct-ready').textContent=B.ready.length;$('ct-out').textContent=B.out.length;
   $('here').innerHTML=B.here.map(v=>`<div class="card"><div class="nm">${esc(v.name)}</div>
     <div class="meta">${v.status==='in-room'?'In room':'Waiting'} · ${mins(v.checkedInAt)}m · in at ${esc(clock(v.checkedInAt))}</div>
-    <div class="tags">${(v.services||[]).map(k=>`<span class="tag">${esc(SVC[k]||k)}</span>`).join('')}${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag new">NEW PT</span>':''}${v.lang==='es'?'<span class="tag">Español</span>':''}${v.noSignIn?'<span class="tag">No iPad sign-in</span>':''}</div></div>`).join('')
+    <div class="tags">${(v.services||[]).map(k=>`<span class="tag">${esc(SVC[k]||k)}</span>`).join('')}${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag new">NEW PT</span>':''}${v.lang==='es'?'<span class="tag">Español</span>':''}${v.noSignIn?'<span class="tag">No iPad sign-in</span>':''}</div>${vChip(v)}</div>`).join('')
     ||'<div class="empty">No one checked in.</div>';
   $('ready').innerHTML=B.ready.map(v=>`<div class="card rc${freshIds.includes(v.visitId)?' fresh':''}">
     <div class="row"><div class="nm">${esc(v.name)}</div><div class="vt">${esc(v.visitType||'Visit')}</div></div>
     <div class="meta">Signed ${esc(clock(v.completedAt))}${v.signer?' by '+esc(v.signer):''}</div>
     <div class="codes"><div class="k">CPT</div><div class="cpt">${v.cpt?esc(v.cpt):'<span class="warn">No billable codes charted, ask the provider</span>'}</div>
       <div class="k">Dx</div><div>${dxHtml(v.dx)}</div></div>
+    ${vChip(v)}${renewMsg(v)}
     <div class="actions"><button class="btn go" onclick="checkout('${esc(v.visitId)}',this)">✓ Charged in Jane</button></div></div>`).join('')
     ||'<div class="empty">Nothing waiting for checkout. Signed visits show up here with their codes.</div>';
   $('out').innerHTML=B.out.map(v=>`<div class="card"><div class="oc"><div><div class="nm">${esc(v.name)}</div>
-    <div class="cptsm">${esc(v.cpt||'—')} · out ${esc(clock(v.checkedOutAt))}</div></div>
+    <div class="cptsm">${esc(v.cpt||'—')} · out ${esc(clock(v.checkedOutAt))}</div>${vChip(v)}</div>
     <button class="undo" onclick="checkout('${esc(v.visitId)}',this,true)">Undo</button></div></div>`).join('')
     ||'<div class="empty">No one checked out yet.</div>';
 }
@@ -200,6 +244,28 @@ async function checkout(id,btn,undo){
   try{await api('frontCheckout',{visitId:id,undo:!!undo});await refresh();}
   catch(e){toast(esc(e.message),true);btn.disabled=false;}
 }
+
+// ── Visit tracker ──
+function findPt(id){return [...B.here,...B.ready,...B.out,...fRes].find(x=>x.patientId===id);}
+function openV(id){const v=findPt(id);if(!v)return;V={patientId:id};
+  $('v-title').textContent=v.name;$('v-left').value=v.visitsLeft==null?'':v.visitsLeft;$('v-plan').value=v.visitsPlan||'';
+  $('v-clear').style.display=v.visitsLeft==null?'none':'';$('v-status').textContent='';$('vmodal').classList.add('open');setTimeout(()=>$('v-left').focus(),50);}
+function closeV(){$('vmodal').classList.remove('open');V=null;}
+function stepV(d){const n=Math.max(0,Math.min(999,(parseInt($('v-left').value,10)||0)+d));$('v-left').value=n;}
+async function saveV(clear){if(!V)return;
+  const left=clear?'':$('v-left').value.trim();
+  if(!clear&&!/^\d{1,3}$/.test(left)){$('v-status').textContent='Enter a number of visits (0 or more).';return;}
+  $('v-status').textContent='Saving…';
+  try{await api('setVisits',{patientId:V.patientId,left,plan:$('v-plan').value.trim()});
+    fRes.forEach(p=>{if(p.patientId===V.patientId){p.visitsLeft=clear?null:Number(left);p.visitsPlan=clear?'':$('v-plan').value.trim();}});
+    closeV();toast(clear?'Stopped tracking visits.':'✓ Saved. '+left+' visit'+(left==='1'?'':'s')+' left.');paintFind();await refresh();}
+  catch(e){$('v-status').textContent='✗ '+e.message;}}
+function openFind(){$('find').classList.add('open');$('f-q').value='';fRes=[];paintFind();$('f-status').textContent='';setTimeout(()=>$('f-q').focus(),50);}
+function fSearch(){clearTimeout(fT);fT=setTimeout(async()=>{const q=$('f-q').value.trim();if(q.length<2){fRes=[];paintFind();return;}
+  try{const r=await api('frontSearch',{q});fRes=r.patients;$('f-status').textContent=fRes.length?'':'No match. New patients show up after their first sign-in.';paintFind();}
+  catch(e){$('f-status').textContent=e.message;}},250);}
+function paintFind(){$('f-res').innerHTML=fRes.map(p=>`<div class="pick" onclick="openV('${esc(p.patientId)}')"><b>${esc(p.name)}</b><span class="hint">DOB ${esc(p.dob||'—')}</span>
+  <span class="vl${p.visitsLeft==null?' add':p.visitsLeft===0?' zero':p.visitsLeft<=2?' low':''}" style="margin:0">${p.visitsLeft==null?'Not tracked':'🎟 '+p.visitsLeft+' left'}</span></div>`).join('');}
 
 function lockNow(){$('lock').classList.add('on');}
 function unlock(){$('lock').classList.remove('on');bump();}

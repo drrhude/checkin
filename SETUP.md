@@ -1,6 +1,15 @@
 # CVC Check-In: Setup
 
-## Updating from v5 to v6: front desk checkout screen (10 minutes)
+## Updating from v5 to v7: front desk screen + shared visit tracker (10 minutes)
+
+v7 = v6 (front desk checkout screen) plus a **visit tracker**. Do the v6 steps below once; v7 needs no extra setup. New sheet columns (`visitsLeft`, `visitsPlan`, …) are added automatically.
+
+**Visit tracker:** one shared "visits left" number per patient, stored once in the PHI sheet so the doctor side and the front desk always match.
+- **Front desk:** tap the 🎟 chip on any card (or **＋ Track visits**), or use **🎟 Visits** in the top bar to search any patient by name or DOB. Set the number and an optional plan name (e.g. "12-visit plan"). **Stop tracking** clears it.
+- **Doctor side:** the same 🎟 chip sits under the patient's name in the chart. Click it to set or fix the number.
+- **Signing a note uses one visit** automatically. Late-entry backlog notes don't (that visit already happened).
+- At 2 or fewer left the checkout card says **Mention renewing**; at 0 it says **Out of visits. Talk renewal before they leave.** The Google Chat ping includes visits left too.
+
 
 1. **Backend:** open the Apps Script project, paste the new `apps-script/Code.gs` over the old one and Save.
 2. **Get Omi's key:** pick `showKeys` in the function menu and Run. Copy the **Front desk key** (starts with `f-`).

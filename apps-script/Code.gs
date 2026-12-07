@@ -470,6 +470,14 @@ function queue_() {
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
     .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 4)
     .map(v => ({ dos: normDob_(v.dos), visitType: v.visitType, provider: parse_(v.providerJson, {}), noteUrl: v.noteUrl, signer: v.signerName }));
+  // NeuroPath: the first signed NeuroPath Exam is the baseline for sensory re-tests (and means later visits default to NeuroPath Visit).
+  const npBaseline = id => {
+    const ex = visits.filter(v => v.patientId === id && v.status === 'completed' && v.visitType === 'NeuroPath Exam')
+      .sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))[0];
+    if (!ex) return null;
+    const np = parse_(ex.providerJson, {}).np || {};
+    return { dos: normDob_(ex.dos), sens: np.sens || {} };
+  };
   const baseline = id => {
     const first = visits.filter(v => v.patientId === id && v.outcomesJson)
       .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))[0];
@@ -488,6 +496,7 @@ function queue_() {
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
         visitsLeft: visitsOf_(p).left, visitsPlan: visitsOf_(p).plan,
+        npBaseline: npBaseline(v.patientId),
         source: v.source || 'kiosk', lateEntry: v.lateEntry === 'Yes', janeApptId: v.janeApptId || '',
         history: history(v.patientId)
       };

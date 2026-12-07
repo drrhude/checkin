@@ -8,8 +8,8 @@
  * Both are PDFs. waiting.html sends them with the signed note to the Google
  * script, which saves them in Signed Notes next to the note, ready for Jane.
  *
- * Prices are NOT in this file (the site is public). They come from NP_PRICES
- * in apps-script/Code.gs through the doctor-only "npPrices" call.
+ * Prices are NOT in this file (the site is public). They come from the NP_PRICES
+ * script property (Apps Script) through the doctor-only "npPrices" call.
  * Nothing here stores patient data; everything stays in memory.
  */
 (function (root) {
@@ -37,7 +37,7 @@
     return { tier, kit, device, visits, lang: p.lang === 'es' ? 'es' : (p.lang === 'en' ? 'en' : '') };
   }
 
-  /** Program price and paid-in-full price from the price table (Code.gs NP_PRICES). Null if anything's missing. */
+  /** Program price and paid-in-full price from the price table (NP_PRICES script property). Null if anything's missing. */
   function price(P, plan) {
     const n = norm(plan);
     if (!P || !P.tiers || !n.tier || !n.kit) return null;

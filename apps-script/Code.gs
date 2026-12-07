@@ -24,20 +24,20 @@ const CLINIC = {
 };
 
 /**
- * NeuroPath program prices (locked Dec 7, 2026). The waiting room reads these to fill in the
- * patient's plan sheet, so they live here (private) and not on the public GitHub page.
- * tiers: program price by option and nutrition kit. visitValue: taken off when the patient's
- * weekly visits are billed to insurance instead of paid in the program. pifDiscount: paid in full.
+ * NeuroPath prices. The repo is public, so prices are NOT in this file: they live in the
+ * NP_PRICES script property (Project Settings → Script Properties), as JSON:
+ * {"tiers":{"Essentials":{"Premium":0,"Gut Health":0,"Gut Health+":0},"Standard":{...},"Complete":{...}},
+ *  "visitValue":{"Essentials":0,"Standard":0,"Complete":0},"pifDiscount":0.05}
+ * visitValue is taken off when weekly visits are billed to insurance. pifDiscount: paid in full.
  */
-const NP_PRICES = {
-  tiers: {
-    Essentials: { 'Premium': 2650, 'Gut Health': 3170, 'Gut Health+': 3668 },
-    Standard:   { 'Premium': 4763, 'Gut Health': 5283, 'Gut Health+': 5780 },
-    Complete:   { 'Premium': 6608, 'Gut Health': 7128, 'Gut Health+': 7626 }
-  },
-  visitValue: { Essentials: 0, Standard: 600, Complete: 948 },
-  pifDiscount: 0.05
-};
+function npPrices_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('NP_PRICES');
+  if (!raw) throw new Error('NeuroPath prices aren\'t set yet. Add the NP_PRICES script property (see SETUP.md).');
+  let p;
+  try { p = JSON.parse(raw); } catch (e) { throw new Error('The NP_PRICES script property isn\'t valid JSON.'); }
+  if (!p || !p.tiers || !p.visitValue) throw new Error('The NP_PRICES script property is missing tiers or visitValue.');
+  return p;
+}
 
 /**
  * Who can sign notes. Each computer picks "Signing as" in waiting.html ⚙ settings.
@@ -208,7 +208,7 @@ function doPost(e) {
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
-    npPrices: () => ({ prices: NP_PRICES }) };
+    npPrices: () => ({ prices: npPrices_() }) };
 
   try {
     ensureSchema_();

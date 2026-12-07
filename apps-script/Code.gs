@@ -824,7 +824,7 @@ function saveNpPacket_(pk, p, v, folder) {
       const bytes = Utilities.base64Decode(String(b64 || ''));
       if (bytes.length < 1000 || bytes.length > 15 * 1024 * 1024) throw new Error(kind + ' PDF is empty or too big');
       if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error(kind + ' is not a PDF');
-      return folder.createFile(Utilities.newBlob(bytes, 'application/pdf', stem + kind + '.pdf')).getUrl();
+      return folder.createFile(Utilities.newBlob(bytes, 'application/pdf', stem + '_' + kind + '.pdf')).getUrl();
     };
     return { planUrl: save(pk.plan, 'Plan'), packetUrl: save(pk.packet, 'Packet') };
   } catch (err) {

@@ -4,7 +4,7 @@
  * Used by waiting.html at the end of a NeuroPath Exam. From the picks in the
  * Recommendation card it builds, in English or Spanish:
  *   1. the patient's one-page plan sheet (clinic paperwork style), and
- *   2. the packet: plan sheet + What to Expect + program guide page 1 (no prices).
+ *   2. the packet: plan sheet + exam results page + What to Expect + program guide page 1.
  * Both are PDFs. waiting.html sends them with the signed note to the Google
  * script, which saves them in Signed Notes next to the note, ready for Jane.
  *
@@ -271,11 +271,116 @@ table{width:100%;border-collapse:collapse}
       '<div><div class="lbl">' + t.finL + '</div><div class="amt fin">' + esc(t.finA) + '</div><div class="det">' + esc(t.finD) + '</div></div></div>' +
       '<div class="two" style="margin-top:4px"><div class="measwrap"><img class="wm" src="' + esc(logo) + '" alt="">' +
       '<h2>' + t.measH + '</h2><table class="meas"><thead><tr><th></th><th>' + t.day1 + '</th><th>' + t.wk12 + '</th></tr></thead><tbody>' +
-      [t.mPain, t.mMono, t.mBal].map(x => '<tr><td>' + esc(x) + '</td><td class="blank"></td><td class="blank"></td></tr>').join('') +
+      [[t.mPain, day1(d.np, lang).pain], [t.mMono, day1(d.np, lang).mono], [t.mBal, day1(d.np, lang).bal]].map(x => '<tr><td>' + esc(x[0]) + '</td><td class="blank" style="text-align:center;font-weight:600;color:var(--sage-dk)">' + esc(x[1] || '') + '</td><td class="blank"></td></tr>').join('') +
       '</tbody></table><p class="small">' + esc(t.measNote) + '</p></div>' +
       '<div><h2>' + t.stepsH + '</h2><ul>' + t.steps(one, vis).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
       '<div class="invite"><h3>' + t.invH2 + '</h3><p>' + t.inv + '</p><p class="sig">Dr. Rudy</p></div>' +
       '<p class="note">' + esc(t.note(fmtMonth(d.date, lang))) + '</p>' +
+      '<footer class="foot"><span><b>Colleyville Chiropractic | CVC Spine</b> · 1001 Glade Rd, Suite 120, Colleyville, TX 76034</span><span>(817) 420-7696 · colleyvillechiropractic.com</span></footer>' +
+      '</section></body></html>';
+  }
+
+  // ───────────────────────── Exam results page ─────────────────────────
+  const TESTS = ['Cold sensation', 'Pinwheel', '10g monofilament', 'Vibration (128 Hz)', 'Cool sensation', 'Medi-tip (sharp/dull)', 'Hot sensation'];
+  /** Same scoring as the exam: 7 tests × 0–10 (−5 allodynia counts as 0) → % sensory loss + severity. */
+  function loss(sc) {
+    const v = TESTS.map((_, i) => sc && sc[i]);
+    if (v.some(x => x === '' || x == null)) return null;
+    const tot = v.reduce((a, b) => a + Math.max(0, +b), 0), l = 100 - Math.round(tot / 70 * 100);
+    return { tot, l, sev: l <= 20 ? 'Mild' : l <= 40 ? 'Moderate' : l <= 65 ? 'Severe' : 'Critical' };
+  }
+  const LIMBS = ['lf', 'rf', 'lh', 'rh'];
+  /** Day 1 numbers for the plan sheet's "How we measure your progress" table. */
+  function day1(np, lang) {
+    np = np || {};
+    const mono = LIMBS.map(k => (np.sens || {})[k] && (np.sens || {})[k][2]).filter(x => x !== '' && x != null).map(Number);
+    const ec = (np.bal || {}).ec;
+    return {
+      pain: np.painNow !== '' && np.painNow != null ? np.painNow + '/10' : '',
+      mono: mono.length ? (Math.round(mono.reduce((a, b) => a + Math.max(0, b), 0) / mono.length * 10) / 10) + '/10' : '',
+      bal: ec ? (RT[lang === 'es' ? 'es' : 'en'].v[ec] || ec) : ''
+    };
+  }
+  const RT = {
+    en: {
+      eyebrow: 'NeuroPath · Exam results', h1: 'Your nerve test results', sub: 'Your starting numbers. We repeat the same tests at week 12.',
+      sensH: 'Sensation testing', sensP: 'Seven quick tests on each foot and hand: cold, cool, warm, sharp/dull, light touch (monofilament), pinwheel and vibration. Each scores 0 to 10. The % shows how much sensation is reduced compared with normal.',
+      limb: { lf: 'Left foot', rf: 'Right foot', lh: 'Left hand', rh: 'Right hand' }, reduced: 'reduced sensation', notTested: 'Sensation was not scored on this exam.',
+      sev: { Mild: 'Mild', Moderate: 'Moderate', Severe: 'Severe', Critical: 'Critical' },
+      mean: { Mild: 'Small changes. A good time to act and protect these nerves.', Moderate: 'Clear loss of sensation. Steady care can calm symptoms and protect function.', Severe: 'Significant loss. Daily foot and hand checks matter a lot.', Critical: 'Major loss of protective sensation. Daily checks and close follow-up are essential.' },
+      rtH: 'Nerve response time', rtP: 'How quickly you felt a gentle electrical signal (1 = fastest, 8 = slowest).',
+      rtM: x => x === 'DNF' ? 'Not felt' : +x <= 3 ? 'Near normal' : +x <= 5 ? 'Mildly slow' : +x <= 7 ? 'Moderately slow' : 'Very slow',
+      balH: 'Balance and walking', risk: 'Fall-risk signs found. We will work on steadiness and safety.', ok: 'No major balance concerns found.',
+      bal: { eo: 'Standing, eyes open', ec: 'Standing, eyes closed', tandem: 'Heel-to-toe stance', single: 'One-leg stance', gait: 'Walking', falls: 'Falls in the past year' },
+      thH: 'Thermal imaging', thP: 'Skin temperature patterns reflect blood flow, which your nerves help control.',
+      youH: 'What you told us', pain: 'Pain today', worst: 'at its worst', feels: 'How it feels', impact: 'How it affects your day',
+      care: 'If you notice a sore on your foot that is not healing, a red, hot or swollen foot, new weakness, or a fall, call us or your doctor. For sudden weakness, loss of bladder or bowel control, or infection with fever, go to the ER or call 911.',
+      v: {}
+    },
+    es: {
+      eyebrow: 'NeuroPath · Resultados del examen', h1: 'Resultados de sus pruebas de nervios', sub: 'Sus números de inicio. Repetimos las mismas pruebas en la semana 12.',
+      sensH: 'Pruebas de sensibilidad', sensP: 'Siete pruebas rápidas en cada pie y mano: frío, fresco, calor, filo/romo, toque ligero (monofilamento), rueda y vibración. Cada una se califica de 0 a 10. El % indica cuánto ha disminuido la sensibilidad comparada con lo normal.',
+      limb: { lf: 'Pie izquierdo', rf: 'Pie derecho', lh: 'Mano izquierda', rh: 'Mano derecha' }, reduced: 'de sensibilidad reducida', notTested: 'No se calificó la sensibilidad en este examen.',
+      sev: { Mild: 'Leve', Moderate: 'Moderada', Severe: 'Severa', Critical: 'Crítica' },
+      mean: { Mild: 'Cambios pequeños. Buen momento para actuar y proteger estos nervios.', Moderate: 'Pérdida clara de sensibilidad. Un cuidado constante puede calmar los síntomas y proteger la función.', Severe: 'Pérdida importante. Revisar pies y manos a diario es muy importante.', Critical: 'Gran pérdida de la sensibilidad protectora. Las revisiones diarias y el seguimiento cercano son esenciales.' },
+      rtH: 'Tiempo de respuesta del nervio', rtP: 'Qué tan rápido sintió una señal eléctrica suave (1 = más rápido, 8 = más lento).',
+      rtM: x => x === 'DNF' ? 'No la sintió' : +x <= 3 ? 'Casi normal' : +x <= 5 ? 'Un poco lento' : +x <= 7 ? 'Moderadamente lento' : 'Muy lento',
+      balH: 'Equilibrio y caminar', risk: 'Se encontraron señales de riesgo de caídas. Trabajaremos en su estabilidad y seguridad.', ok: 'No se encontraron problemas mayores de equilibrio.',
+      bal: { eo: 'De pie, ojos abiertos', ec: 'De pie, ojos cerrados', tandem: 'Talón con punta', single: 'Sobre un pie', gait: 'Al caminar', falls: 'Caídas en el último año' },
+      thH: 'Imagen térmica', thP: 'Los patrones de temperatura de la piel reflejan el flujo de sangre, que sus nervios ayudan a controlar.',
+      youH: 'Lo que nos contó', pain: 'Dolor hoy', worst: 'en su peor momento', feels: 'Cómo se siente', impact: 'Cómo afecta su día',
+      care: 'Si nota una llaga en el pie que no sana, un pie rojo, caliente o hinchado, debilidad nueva o una caída, llámenos a nosotros o a su médico. Si tiene debilidad repentina, pérdida del control de la vejiga o el intestino, o infección con fiebre, vaya a emergencias o llame al 911.',
+      v: { 'Normal': 'Normal', 'Mild sway': 'Se balancea un poco', 'Moderate sway': 'Se balancea moderadamente', 'Could not complete': 'No pudo completarlo', '≥10 sec': '10 seg o más', '≥10 sec bilat.': '10 seg o más (ambos)', '5–9 sec': '5–9 seg', '<5 sec': 'Menos de 5 seg', 'Could not attempt': 'No pudo intentarlo', 'Antalgic': 'Cojea por dolor', 'Wide-based': 'Pasos abiertos', 'Steppage / foot drop': 'Pie caído', 'Assistive device': 'Usa bastón o andador', 'No falls': 'Sin caídas', 'Near-falls only': 'Solo casi caídas', '1–2 falls': '1–2 caídas', '3+ falls': '3 o más caídas', 'Mildly reduced': 'Un poco reducido', 'Significantly reduced': 'Muy reducido',
+        'Burning': 'Ardor', 'Sharp / stabbing': 'Punzante', 'Aching': 'Dolor sordo', 'Numbness': 'Adormecimiento', 'Tingling': 'Hormigueo', 'Pins & needles': 'Piquetes', 'Electric shock': 'Toques eléctricos', 'Cold': 'Frío', 'Hot': 'Calor', 'Loss of feeling': 'Pérdida de sensibilidad', 'Hypersensitivity to touch': 'Sensibilidad al tacto', 'Muscle weakness': 'Debilidad muscular', 'Balance issues': 'Problemas de equilibrio', 'Falls / near-falls': 'Caídas / casi caídas', 'Sleep disruption': 'Problemas para dormir',
+        'Cannot walk unassisted': 'No puede caminar sin ayuda', 'Cannot stand >10 min': 'No aguanta parado más de 10 min', 'Difficulty with stairs': 'Dificultad con escaleras', 'Difficulty dressing / shoes': 'Dificultad para vestirse / zapatos', 'Cannot exercise': 'No puede hacer ejercicio', 'Driving impaired': 'Dificultad para manejar', 'Work limitations': 'Limitaciones en el trabajo' }
+    }
+  };
+  const RCSS = `
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.limb{border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+.limb .t{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;color:var(--sage-dk);font-size:13px}
+.limb .t em{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 8px;border-radius:12px}
+.sev-Mild{background:var(--sage-xl);color:var(--sage)}.sev-Moderate{background:var(--gold-lt);color:var(--gold-dk)}.sev-Severe{background:#f8e3df;color:#9e3b2f}.sev-Critical{background:#9e3b2f;color:#fff}
+.meter{height:8px;border-radius:8px;background:var(--sage-xl);margin:6px 0 3px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--sage-md),var(--gold) 55%,#9e3b2f)}
+.limb .pct{font-size:12.5px;color:var(--ink-md)}.limb .pct b{font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:21px;color:var(--sage-dk)}
+.limb .m{font-size:11.5px;color:var(--ink-sm);line-height:1.35}
+.kv td{padding:3px 8px;border-bottom:1px solid var(--border-lt);font-size:12.5px;color:var(--ink-md)}.kv td:last-child{font-weight:600;color:var(--ink)}
+.flag{border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:600;margin:2px 0 6px}
+.flag.risk{background:var(--gold-lt);color:var(--gold-dk);border:1px solid #ecd3a6}.flag.ok{background:var(--sage-xl);color:var(--sage)}
+.pill{display:inline-block;background:var(--sage-xl);border:1px solid var(--sage-lt);border-radius:12px;padding:1px 9px;margin:2px 4px 2px 0;font-size:11.5px;font-weight:600;color:var(--sage-dk)}
+.care{border-left:4px solid #9e3b2f;background:#fbf1ef;border-radius:6px;padding:7px 12px;font-size:11.5px;color:var(--ink-md);margin-top:10px}`;
+
+  /** The exam results page as a whole HTML document (one letter page). Returns '' if the exam has nothing to show. */
+  function resultsHtml(d) {
+    const lang = d.lang === 'es' ? 'es' : 'en', t = RT[lang], n = d.np || {}, V = x => t.v[x] || x;
+    const logo = d.logoUrl || (BASE ? new URL('../cvc-logo-olive.png', BASE).href : 'cvc-logo-olive.png');
+    const limbs = LIMBS.map(k => { const r = loss((n.sens || {})[k]); return r ? '<div class="limb"><div class="t">' + esc(t.limb[k]) + '<em class="sev-' + r.sev + '">' + esc(t.sev[r.sev]) + '</em></div>' +
+      '<div class="meter"><i style="width:' + Math.max(3, Math.min(100, r.l)) + '%"></i></div><div class="pct"><b>' + r.l + '%</b> ' + esc(t.reduced) + ' <span class="m">(' + r.tot + '/70)</span></div><div class="m">' + esc(t.mean[r.sev]) + '</div></div>' : ''; }).filter(Boolean);
+    const rt = LIMBS.filter(k => (n.rt || {})[k]);
+    const balK = ['eo', 'ec', 'tandem', 'single', 'gait', 'falls'].filter(k => (n.bal || {})[k]);
+    const risk = balK.some(k => !/^(Normal|≥10 sec|≥10 sec bilat\.|No falls)$/.test(n.bal[k]));
+    const th = LIMBS.filter(k => (n.therm || {})[k] && n.therm[k] !== 'Not assessed');
+    const hasYou = (n.painNow !== '' && n.painNow != null) || (n.type || []).length || (n.func || []).length;
+    if (!limbs.length && !rt.length && !balK.length && !th.length && !hasYou) return '';
+    const first = String(d.first || '').trim(), full = [first, String(d.last || '').trim()].filter(Boolean).join(' ');
+    const cols = (keys, val) => '<table class="kv"><tr>' + keys.map(k => '<td style="font-weight:500">' + esc(t.limb[k]) + '</td>').join('') + '</tr><tr>' + keys.map(k => '<td>' + val(k) + '</td>').join('') + '</tr></table>';
+    return '<!DOCTYPE html><html lang="' + lang + '"><head><meta charset="UTF-8"><title>NeuroPath ' + esc(full) + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">' +
+      '<style>' + CSS + RCSS + '</style></head><body><section class="page">' +
+      '<header class="top"><img src="' + esc(logo) + '" alt="Colleyville Chiropractic"><div class="who"><div class="eyebrow">' + esc(t.eyebrow) + '</div><h1 class="serif">' + esc(t.h1) + '</h1><div class="sub">' + esc(t.sub) + '</div></div></header>' +
+      '<div class="meta"><span>' + T[lang].prepared + ': <b>' + esc(full) + '</b></span><span>' + T[lang].date + ': <b>' + esc(fmtDate(d.date, lang)) + '</b></span><span>' + T[lang].doctor + ': <b>Dr. Rudy</b></span></div>' +
+      (limbs.length ? '<h2>' + t.sensH + '</h2><p class="small" style="margin:0 0 6px">' + esc(t.sensP) + '</p><div class="rg">' + limbs.join('') + '</div>' : '') +
+      '<div class="two">' +
+        '<div>' + (rt.length ? '<h2>' + t.rtH + '</h2><p class="small" style="margin:0 0 4px">' + esc(t.rtP) + '</p>' + cols(rt, k => esc(n.rt[k]) + ' · ' + esc(t.rtM(n.rt[k]))) : '') +
+          (th.length ? '<h2>' + t.thH + '</h2><p class="small" style="margin:0 0 4px">' + esc(t.thP) + '</p>' + cols(th, k => esc(V(n.therm[k]))) : '') + '</div>' +
+        '<div>' + (balK.length ? '<h2>' + t.balH + '</h2><div class="flag ' + (risk ? 'risk' : 'ok') + '">' + esc(risk ? t.risk : t.ok) + '</div><table class="kv">' + balK.map(k => '<tr><td>' + esc(t.bal[k]) + '</td><td>' + esc(V(n.bal[k])) + '</td></tr>').join('') + '</table>' : '') + '</div>' +
+      '</div>' +
+      (hasYou ? '<h2>' + t.youH + '</h2>' +
+        (n.painNow !== '' && n.painNow != null ? '<p style="margin:0 0 4px;font-size:12.5px"><b>' + t.pain + ': ' + esc(n.painNow) + '/10</b>' + (n.painWorst ? ' · ' + esc(n.painWorst) + '/10 ' + t.worst : '') + '</p>' : '') +
+        ((n.type || []).length ? '<p style="margin:0 0 4px;font-size:12.5px">' + t.feels + ': ' + n.type.map(x => '<span class="pill">' + esc(V(x)) + '</span>').join('') + '</p>' : '') +
+        ((n.func || []).length ? '<p style="margin:0;font-size:12.5px">' + t.impact + ': ' + n.func.map(x => '<span class="pill">' + esc(V(x)) + '</span>').join('') + '</p>' : '') : '') +
+      '<div class="care">' + esc(t.care) + '</div>' +
       '<footer class="foot"><span><b>Colleyville Chiropractic | CVC Spine</b> · 1001 Glade Rd, Suite 120, Colleyville, TX 76034</span><span>(817) 420-7696 · colleyvillechiropractic.com</span></footer>' +
       '</section></body></html>';
   }
@@ -297,7 +402,7 @@ table{width:100%;border-collapse:collapse}
     ]).catch(e => { libs = null; throw e; }));
   }
 
-  /** Lay the plan sheet out in an off-screen frame (its own styles and fonts) and photograph it as a JPEG. */
+  /** Lay a page out in an off-screen frame (its own styles and fonts) and photograph it as a JPEG. */
   async function rasterize(doc) {
     const f = document.createElement('iframe');
     f.setAttribute('aria-hidden', 'true');
@@ -343,11 +448,12 @@ table{width:100%;border-collapse:collapse}
   }
 
   /** Packet = plan sheet + What to Expect + program guide page 1, same language. Works in Node too (pass get + PDFLib). */
-  async function packetPdf(planBytes, lang, title, get, PDFLib) {
+  async function packetPdf(planBytes, lang, title, get, PDFLib, resultsBytes) {
     const L = PDFLib || root.PDFLib;
     get = get || fetchBytes;
     const out = await L.PDFDocument.create();
-    for (const bytes of [planBytes, await get('what-to-expect-' + lang + '.pdf'), await get('guide-p1-' + lang + '.pdf')]) {
+    const parts = [planBytes].concat(resultsBytes ? [resultsBytes] : []);
+    for (const bytes of parts.concat([await get('what-to-expect-' + lang + '.pdf'), await get('guide-p1-' + lang + '.pdf')])) {
       const src = await L.PDFDocument.load(bytes);
       (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
     }
@@ -362,7 +468,9 @@ table{width:100%;border-collapse:collapse}
     await loadLibs();
     const who = [d.first, d.last].filter(Boolean).join(' ');
     const plan = await planPdf(await rasterize(doc), 'NeuroPath plan · ' + who);
-    const packet = await packetPdf(plan, lang, 'NeuroPath packet · ' + who);
+    const rdoc = resultsHtml(Object.assign({}, d, { lang }));
+    const results = rdoc ? await planPdf(await rasterize(rdoc), 'NeuroPath results · ' + who) : null;
+    const packet = await packetPdf(plan, lang, 'NeuroPath packet · ' + who, null, null, results);
     return { lang, plan, packet };
   }
 
@@ -373,7 +481,7 @@ table{width:100%;border-collapse:collapse}
     return btoa(s);
   }
 
-  const api = { TIERS, KITS, DEVICES, norm, price, money, devicesText, goal, html, build, packetPdf, b64, loadLibs };
+  const api = { TIERS, KITS, DEVICES, norm, price, money, devicesText, goal, html, resultsHtml, loss, build, packetPdf, b64, loadLibs };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NPPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

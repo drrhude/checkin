@@ -13,6 +13,12 @@ v8 makes the patient's NeuroPath plan sheet and packet when you sign a **NeuroPa
 
 **When you sign:** the portal builds the plan sheet (prices, what's included, first steps) and the full packet (plan sheet + What to expect + Program guide) and saves both to **Signed Notes** next to the exam PDF, named like `Gonzalez_Juana_2026-12-07_NeuroPath_ES_Packet.pdf`. The done list and recent visits show a **Plan** link. The front desk uploads them to Jane with the note.
 
+**Packet pages:** plan sheet (Day 1 pain, monofilament and balance filled in from the exam) → **exam results** (% sensory loss per foot/hand with severity, reaction time, balance and fall-risk, thermal, what the patient told us, when to call) → What to expect → Program guide.
+
+**Exams already signed** (before v8, or no program picked yet): in **Signed today**, click **📄 Build packet** next to the NeuroPath Exam. Pick or confirm the program, kit, device, visits and language, then **Preview** or **Save to chart** (saves to Signed Notes like a normal packet; saving again replaces the link).
+
+**Intake:** the exam's Health History pre-fills from the new-patient intake (conditions, meds and allergies, complaint, onset, trend). Diabetes from the intake goes in "Other history" so you confirm the type.
+
 **Prices** live only in the `NP_PRICES` script property, not in this repo or on the public site. To change a price, edit that value in Script Properties. No new deployment is needed. The exam note itself shows the plan but no prices.
 
 ## Updating from v5 to v7: front desk screen, visit tracker, live draft codes (10 minutes)

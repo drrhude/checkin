@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v8: NeuroPath plan sheet + packet saved with the exam note)
+ * CVC Check-In — Google Apps Script backend (v8: NeuroPath plan sheet + results + packet saved with the exam note)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -208,7 +208,7 @@ function doPost(e) {
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
-    npPrices: () => ({ prices: npPrices_() }) };
+    npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_ };
 
   try {
     ensureSchema_();
@@ -510,7 +510,7 @@ function queue_() {
         visitId: v.visitId, patientId: v.patientId, name: v.patientName, firstName: p.firstName || '', lastName: p.lastName || '',
         dob: normDob_(p.dob), pin: pinOf_(p.pin), checkedInAt: v.checkedInAt, dos: normDob_(v.dos), status: v.status, room: v.room,
         subjective: parse_(v.subjectiveJson, {}), carePrefs: p.carePrefs || '', prefs: parse_(p.prefsJson, null), prefsUpdatedBy: p.prefsUpdatedBy || '',
-        newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
+        newPatient: v.newPatient === 'Yes', intake: v.newPatient === 'Yes' || /\bnp\b/.test(String(v.services || '')) ? parse_(p.intakeJson, null) : null, intakeUrl: p.intakeUrl || '',
         outcomes: parse_(v.outcomesJson, null), baseline: baseline(v.patientId),
         visitCount: visits.filter(x => x.patientId === v.patientId && x.status === 'completed').length,
         visitsLeft: visitsOf_(p).left, visitsPlan: visitsOf_(p).plan,
@@ -812,6 +812,31 @@ function complete_(req) {
     }
     if (v.lateEntry !== 'Yes') checkoutPing_(v.patientName, pr, signer, left, visitsOf_(p).plan);
     return { noteUrl: file.getUrl(), fileName: fname, visitsLeft: left, planUrl: np.planUrl || '', packetUrl: np.packetUrl || '', packetError: np.error || '' };
+  });
+}
+
+/** A signed NeuroPath Exam's answers, to build its packet later (doctor key only). No billing. */
+function packetData_(req) {
+  const v = visitRow_(req.visitId);
+  if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a packet.');
+  const pr = parse_(v.providerJson, {});
+  if (!pr.np) throw new Error('This exam has no NeuroPath data.');
+  const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+  return { packet: { visitId: v.visitId, lang: parse_(v.subjectiveJson, {}).lang === 'es' ? 'es' : 'en', first: p.firstName || String(v.patientName).split(' ')[0],
+    last: p.lastName || '', date: normDob_(v.dos), np: pr.np, packetUrl: v.packetUrl || '' } };
+}
+
+/** Saves (or replaces the link to) a packet built after the exam was signed. */
+function npSavePacket_(req) {
+  return withLock_(() => {
+    const v = visitRow_(req.visitId);
+    if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a packet.');
+    const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+    const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
+    const np = saveNpPacket_(req.npPacket || {}, p, v, folder);
+    if (np.error) throw new Error(np.error);
+    setCells_('Visits', v._row, { planUrl: np.planUrl, packetUrl: np.packetUrl });
+    return np;
   });
 }
 

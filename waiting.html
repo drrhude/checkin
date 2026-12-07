@@ -339,8 +339,24 @@ const DX={
   'M25.551':'Pain in right hip','M25.552':'Pain in left hip','M99.06':'Segmental dysfunction, lower extremity',
   'M25.561':'Pain in right knee','M25.562':'Pain in left knee',
   'M25.571':'Pain in right ankle/foot joints','M25.572':'Pain in left ankle/foot joints','M79.671':'Pain in right foot','M79.672':'Pain in left foot',
-  'G62.9':'Polyneuropathy, unspecified','R20.2':'Paresthesia of skin'
+  'G62.9':'Polyneuropathy, unspecified','R20.2':'Paresthesia of skin',
+  'S13.4XXA':'Sprain of cervical ligaments, initial','S16.1XXA':'Strain of neck muscle/tendon, initial','M47.812':'Spondylosis, cervical (no myelopathy/radic.)',
+  'S23.3XXA':'Sprain of thoracic ligaments, initial',
+  'M54.59':'Other low back pain','M54.17':'Radiculopathy, lumbosacral','S33.5XXA':'Sprain of lumbar ligaments, initial','S39.012A':'Strain of low back muscle/tendon, initial','M47.816':'Spondylosis, lumbar (no myelopathy/radic.)',
+  'M53.3':'Sacrococcygeal disorder','M75.41':'Impingement syndrome, right shoulder','M75.42':'Impingement syndrome, left shoulder','M79.10':'Myalgia, unspecified site'
 };
+/** "Add a diagnosis" dropdown: the common chiro codes, grouped by region. */
+const DX_GROUPS=[
+  ['Cervical',['M54.2','M99.01','M54.12','S13.4XXA','S16.1XXA','M47.812']],
+  ['Head / TMJ',['M99.00','G44.209','M53.0','M54.81','M26.609']],
+  ['Thoracic',['M54.6','M99.02','S23.3XXA']],
+  ['Lumbar',['M54.50','M54.59','M99.03','M54.16','M54.17','M54.41','M54.42','S33.5XXA','S39.012A','M47.816']],
+  ['SI / Pelvis',['M99.04','M99.05','M53.3']],
+  ['Muscle',['M62.830','M62.838','M79.10']],
+  ['Shoulder / Arm',['M25.511','M25.512','M75.41','M75.42','M25.521','M25.522','M77.11','M77.12','M25.531','M25.532','M79.641','M79.642','M99.07']],
+  ['Hip / Leg',['M25.551','M25.552','M25.561','M25.562','M25.571','M25.572','M79.671','M79.672','M99.06']],
+  ['Nerve',['G62.9','R20.2']]
+];
 const sideCodes=(side,r,l)=>side==='Left'?[l]:side==='Right'?[r]:[r,l];
 function suggestDx(v,D){
   const s=v.subjective||{},regs=regsOf(s);
@@ -466,8 +482,8 @@ function newDraft(v){
   const D={visitType:defaultType(v),subjectiveAddendum:'',carePrefs:v.carePrefs||'',
     palp:{},legLength:'',vitals:{},posture:[],rom:{},xrom:{},xTab:REG2EXT[(regs.find(r=>REG2EXT[r.name])||{}).name]||'Shoulder',
     ortho:{},oTab:REG2ORTHO[first.name]||'Cervical',dtr:{},path:{},derm:{},myo:{},
-    dxList:(lp&&lp.dxList||[]).map(x=>Object.assign({},x)),prognosis:'',chronicity:'',complicating:[],
-    response:'',flags:[],dxStatus:lp?'Continue':'',txStatus:lp?'Continue':'',notable:'',
+    dxList:[],prognosis:'',chronicity:'',complicating:[],
+    response:'',flags:[],dxStatus:'',txStatus:lp?'Continue':'',notable:'',
     adj:{segs:{},tech:{}},ext:{},mods:{},
     sw:{recheck:[],find:[{}],dose:[{}],vsLast:'',reason:'',skin:'',tol:'',post:[],improve:'',session:'',sessionOf:''},
     ms:{areas:{},tech:[],pressure:'',duration:'',find:[],resp:[],home:[],next:'',notes:''},
@@ -518,7 +534,9 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-c]');
   if(c){const path=c.dataset.c,val=c.dataset.v;
     if(c.dataset.m){const a=(getP(path)||[]).slice();const i=a.indexOf(val);if(i>-1)a.splice(i,1);else a.push(val);setP(path,a);}
-    else setP(path,getP(path)===val?'':val);rerender();return;}
+    else setP(path,getP(path)===val?'':val);
+    if(path==='dxStatus')carryDx(getP(path)==='Continue');
+    rerender();return;}
   const t=e.target.closest('[data-t]');if(t){setP(t.dataset.t,!getP(t.dataset.t));rerender();return;}
   const x=e.target.closest('[data-x]');if(x){setP(x.dataset.x,getP(x.dataset.x)===x.dataset.v?'':x.dataset.v);rerender();return;}
   const sg=e.target.closest('[data-seg]');if(sg){const k=sg.dataset.seg,cur=D_().adj.segs[k]||'';D_().adj.segs[k]={'':'L',L:'R',R:'B',B:''}[cur];rerender();return;}
@@ -540,7 +558,13 @@ function cptFor(D){
   if(D.visitType==='Massage'&&D.ms.duration)c.push('97124 ×'+Math.max(1,Math.round(D.ms.duration/15)));
   return c.join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');
 }
-function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';}
+function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';syncDraft();}
+/** Live draft codes → front desk "Checked in" card, a second or two after any change. Not final until signed. */
+const draftSent={};let draftT=null;
+function syncDraft(){const v=curV(),D=D_();if(!v||!D||v.lateEntry)return;
+  const payload={visitId:v.visitId,cpt:cptFor(D)||'',dx:D.dxList.map(x=>({code:x.code,desc:x.desc||'',primary:!!x.primary}))};
+  const sig=JSON.stringify(payload);if(draftSent[v.visitId]===sig)return;
+  clearTimeout(draftT);draftT=setTimeout(async()=>{try{await api('draftCodes',payload);draftSent[payload.visitId]=sig;}catch(e){}},1200);}
 
 // ════════════════════ SECTIONS ════════════════════
 const TYPES={
@@ -589,7 +613,8 @@ dx:()=>{const v=curV(),D=D_();const sug=suggestDx(v,D).filter(c=>!D.dxList.some(
   ${D.dxList.length?`<table class="tbl"><tr><th>ICD-10</th><th>Description</th><th>Primary</th><th></th></tr>${D.dxList.map((x,i)=>`<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.desc)}</td>
     <td><input type="radio" name="pdx" ${x.primary?'checked':''} onclick="setPrimary(${i})"></td><td><button class="mini" onclick="D_().dxList.splice(${i},1);rerender()">✕</button></td></tr>`).join('')}</table>`:'<div class="hint">No diagnoses yet. Tap the suggestions to confirm.</div>'}
   ${sug.length?`<label class="fl">Suggested from complaints &amp; today's findings (tap to confirm)</label><div class="chips">${sug.map(c=>`<span class="chip sug" onclick="addDx('${c}')">+ ${c} ${esc(DX[c]||'')}</span>`).join('')}</div>`:''}
-  <label class="fl">Add another</label><div style="display:flex;gap:8px"><input type="text" id="dx-code" placeholder="ICD-10 (e.g., M54.50)" style="max-width:180px"><input type="text" id="dx-desc" placeholder="Description"><button class="btn btn-lt" style="padding:6px 14px" onclick="addCustomDx()">Add</button></div>`);},
+  <label class="fl">Add a diagnosis</label><select id="dx-pick" onchange="if(this.value){addDx(this.value);}" style="max-width:520px"><option value="">Pick from common chiro codes…</option>${DX_GROUPS.map(([g,cs])=>`<optgroup label="${esc(g)}">${cs.filter(c=>!D.dxList.some(x=>x.code===c)).map(c=>`<option value="${c}">${c} · ${esc(DX[c])}</option>`).join('')}</optgroup>`).join('')}</select>
+  <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Not on the list? Type a code</summary><div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="dx-code" placeholder="ICD-10 (e.g., M54.50)" style="max-width:180px"><input type="text" id="dx-desc" placeholder="Description"><button class="btn btn-lt" style="padding:6px 14px" onclick="addCustomDx()">Add</button></div></details>`);},
 examPlan:()=>card('Prognosis &amp; Plan',`<div class="grid3">
   <div><label class="fl" style="margin-top:0">Prognosis</label>${sel('prognosis',['Excellent','Good','Fair','Guarded','Poor'])}</div>
   <div><label class="fl" style="margin-top:0">Chronicity</label>${sel('chronicity',['Acute (< 6 wks)','Subacute (6–12 wks)','Chronic (> 12 wks)','Recurrent'])}</div>
@@ -620,7 +645,9 @@ mods:()=>{const m=D_().mods;const row=(k,label,opts)=>{const on=m[k]&&m[k].on;re
   row('swm','Shockwave',`${S2('swm.area',O.areas,'area')} ${S2('swm.side',O.sides,'side')} ${S2('swm.app',O.swApp,'applicator')} ${S2('swm.bar',O.bar,'bar')} ${S2('swm.hz',O.hz,'Hz')} ${S2('swm.pulses',O.pulses,'pulses')}`));},
 assess:()=>card('Assessment',`
   <label class="fl" style="margin-top:0">Response</label>${chips('response',['Responding well','Slow','Poor','No change','Set-back'])}
-  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:4px"><div><label class="fl">Dx</label>${chips('dxStatus',['Continue','Update'])}</div><div><label class="fl">Tx plan &amp; goals</label>${chips('txStatus',['Continue','Update'])}</div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:4px"><div><label class="fl">Dx</label>${chips('dxStatus',['Continue','Update'])}${(()=>{const lp=lastProvider(curV()),ld=(lp&&lp.dxList)||[];
+    if(!ld.length)return '<div class="hint" style="margin-top:4px">No diagnoses on file from a past visit.</div>';
+    return `<div class="hint" style="margin-top:4px;max-width:420px">${D_().dxStatus==='Continue'?'✓ Carried over':'Last visit'}: ${ld.map(x=>`<b>${esc(x.code)}</b>`).join(', ')}${D_().dxStatus==='Continue'?'. Add more in Diagnoses.':'. Tap Continue to carry these over.'}</div>`;})()}</div><div><label class="fl">Tx plan &amp; goals</label>${chips('txStatus',['Continue','Update'])}</div>
   <div><label class="fl">Flags</label>${chips('flags',['New onset','Exam today'],true)}</div></div>
   <label class="fl">Notable findings / clinical reasoning</label>${area('notable','Optional')}`),
 response:()=>card('Response to Care &amp; Return',`<div class="grid2"><div><label class="fl" style="margin-top:0">Response to care</label>${chips('respCare',['Excellent','Good','Fair','Poor','Maint. / Wellness'])}</div>
@@ -658,9 +685,14 @@ function countDone(tab){const o=D_().ortho;return O.ortho[tab].filter(t=>{const 
 function countX(j){const x=(D_().xrom||{})[j]||{};return Object.values(x).filter(m=>m&&(m.L||m.R)).length;}
 function allWNL(rg){O.spineROM[rg].forEach(m=>setP('rom.'+rg+'.'+m+'.v','WNL'));rerender();}
 function setAll(base,rows,val){rows.forEach(r=>{setP(base+'.'+r+'.L',val);setP(base+'.'+r+'.R',val);});rerender();}
+/** Dx "Continue" = carry last visit's diagnoses over (and they go to the front desk as draft codes). Un-tapping removes the carried ones. */
+function carryDx(on){const D=D_(),lp=lastProvider(curV()),ld=(lp&&lp.dxList)||[];
+  if(on){ld.forEach(x=>{if(!D.dxList.some(d=>d.code===x.code))D.dxList.push(Object.assign({},x,{primary:x.primary&&!D.dxList.some(d=>d.primary),carried:true}));});
+    if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;}
+  else{D.dxList=D.dxList.filter(d=>!d.carried);if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;}}
 function addDx(c){D_().dxList.push({code:c,desc:DX[c]||'',primary:!D_().dxList.length});rerender();}
 function addCustomDx(){const c=$('dx-code').value.trim().toUpperCase(),d=$('dx-desc').value.trim();if(!c)return;D_().dxList.push({code:c,desc:d||DX[c]||'',primary:!D_().dxList.length});rerender();}
-function setPrimary(i){D_().dxList.forEach((x,j)=>x.primary=j===i);}
+function setPrimary(i){D_().dxList.forEach((x,j)=>x.primary=j===i);updateCPT();}
 function setVT(t){D_().visitType=t;rerender();}
 
 // ── PREFS / INTAKE / SUBJECTIVE CARDS ──
@@ -842,7 +874,7 @@ function glance(v,D){
 async function signNote(){
   if(signing)return;const v=curV(),D=D_();if(!v)return;
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
-  if(['New Exam','Re-Exam'].includes(D.visitType)&&!D.dxList.length&&!confirm('No diagnosis confirmed. Sign anyway?'))return;
+  if(D.visitType!=='Massage'&&!D.dxList.length&&!confirm('No diagnosis on this note (tap Dx → Continue to carry last visit\'s over). Sign anyway?'))return;
   const sc=(v.subjective||{}).claim;let correction='';
   if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return;}
     const billed=sc.items.map(i=>i.code).filter(c=>/^9(89|7|92)/.test(c)).sort(),charted=(cptFor(D).match(/\b9\d{4}\b/g)||[]).filter((c,i,a)=>a.indexOf(c)===i).sort();

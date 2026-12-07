@@ -84,6 +84,10 @@ button,input{font-family:inherit;}
 .vl.low{background:var(--brass-lt);color:var(--brass-dk);border-color:#e2cfa8;}
 .vl.zero{background:var(--red-lt);color:var(--red);border-color:#e7bdb5;}
 .vl.add{background:none;border-style:dashed;color:var(--ink-sm);font-weight:600;}
+.draft{margin-top:8px;border:1.5px dashed var(--border);border-radius:9px;padding:7px 10px;background:#fbfbf8;}
+.draft .dl{font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);}
+.draft .cpt{font-size:.9rem;}
+.draft .dx span{font-size:.78rem;}
 .renew{margin-top:8px;font-size:.82rem;font-weight:600;color:var(--brass-dk);}
 .renew.zero{color:var(--red);}
 .pick{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border-lt);border-radius:9px;margin-top:6px;cursor:pointer;}
@@ -213,6 +217,8 @@ function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).r
 function clock(ts){const d=new Date(String(ts).replace(' ','T'));return isNaN(d)?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
 function dxHtml(dx){return dx&&dx.length?`<div class="dx">${dx.map(x=>`<span class="${x.primary?'p':''}" title="${esc(x.desc)}">${esc(x.code)}</span>`).join('')}</div>`:'<span class="warn">None charted, ask the provider</span>';}
 
+function draftHtml(d){if(!d||(!d.cpt&&!(d.dx||[]).length))return '';
+  return `<div class="draft"><div class="dl">Draft codes · don't charge yet</div>${d.cpt?`<div class="cpt">${esc(d.cpt)}</div>`:''}${(d.dx||[]).length?dxHtml(d.dx):''}</div>`;}
 function vChip(v){
   if(v.visitsLeft==null)return `<button class="vl add" onclick="openV('${esc(v.patientId)}')">＋ Track visits</button>`;
   const n=v.visitsLeft,cls=n===0?' zero':n<=2?' low':'';
@@ -224,7 +230,7 @@ function render(freshIds){
   $('ct-here').textContent=B.here.length;$('ct-ready').textContent=B.ready.length;$('ct-out').textContent=B.out.length;
   $('here').innerHTML=B.here.map(v=>`<div class="card"><div class="nm">${esc(v.name)}</div>
     <div class="meta">${v.status==='in-room'?'In room':'Waiting'} · ${mins(v.checkedInAt)}m · in at ${esc(clock(v.checkedInAt))}</div>
-    <div class="tags">${(v.services||[]).map(k=>`<span class="tag">${esc(SVC[k]||k)}</span>`).join('')}${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag new">NEW PT</span>':''}${v.lang==='es'?'<span class="tag">Español</span>':''}${v.noSignIn?'<span class="tag">No iPad sign-in</span>':''}</div>${vChip(v)}</div>`).join('')
+    <div class="tags">${(v.services||[]).map(k=>`<span class="tag">${esc(SVC[k]||k)}</span>`).join('')}${v.room?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag new">NEW PT</span>':''}${v.lang==='es'?'<span class="tag">Español</span>':''}${v.noSignIn?'<span class="tag">No iPad sign-in</span>':''}</div>${draftHtml(v.draft)}${vChip(v)}</div>`).join('')
     ||'<div class="empty">No one checked in.</div>';
   $('ready').innerHTML=B.ready.map(v=>`<div class="card rc${freshIds.includes(v.visitId)?' fresh':''}">
     <div class="row"><div class="nm">${esc(v.name)}</div><div class="vt">${esc(v.visitType||'Visit')}</div></div>

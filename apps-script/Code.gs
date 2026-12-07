@@ -37,7 +37,7 @@ const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','c
   'visitsLeft','visitsPlan','visitsUpdatedAt','visitsUpdatedBy'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
-  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter'];
+  'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -119,7 +119,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v10')) return;
+  if (!force && cache.get('schema_v11')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -141,7 +141,7 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v10', '1', 3600);
+  cache.put('schema_v11', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
@@ -190,7 +190,7 @@ function doPost(e) {
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
-    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, setVisits: (r) => setVisits_(r, 'Provider') };
+    backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider') };
 
   try {
     ensureSchema_();
@@ -804,7 +804,8 @@ function frontBoard_() {
   const here = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && (isToday(v.checkedInAt) || normDob_(v.dos) === today))
     .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedInAt: v.checkedInAt, status: v.status, room: v.room || '',
-      newPatient: v.newPatient === 'Yes', noSignIn: !!v.source && v.source !== 'kiosk' }, services(v), vt(v)));
+      newPatient: v.newPatient === 'Yes', noSignIn: !!v.source && v.source !== 'kiosk',
+      draft: v.draftJson ? billingOf_({ cpt: parse_(v.draftJson, {}).cpt, dxList: parse_(v.draftJson, {}).dx }) : null }, services(v), vt(v)));
   const signed = visits.filter(v => v.status === 'completed' && isToday(v.completedAt));
   const ready = signed.filter(v => !v.checkedOutAt).sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, completedAt: v.completedAt, signer: v.signerName || '' },
@@ -813,6 +814,15 @@ function frontBoard_() {
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedOutAt: v.checkedOutAt, note: v.checkedOutNote || '' },
       billingOf_(parse_(v.providerJson, {})), vt(v)));
   return { now: now_(), here: here, ready: ready, out: out };
+}
+
+/** Doctor's chart → live draft codes (CPT + dx) for the front desk "Checked in" card, before signing. Billing codes only. */
+function draftCodes_(req) {
+  const v = visitRow_(req.visitId);
+  if (v.status === 'completed' || v.status === 'removed' || v.lateEntry === 'Yes') return {};
+  const dx = (Array.isArray(req.dx) ? req.dx : []).slice(0, 12).map(x => ({ code: clip_(x && x.code, 12), desc: clip_(x && x.desc, 120), primary: !!(x && x.primary) }));
+  setCells_('Visits', v._row, { draftJson: JSON.stringify({ cpt: clip_(req.cpt, 200), dx: dx, at: now_() }) });
+  return {};
 }
 
 /** Front desk marks a signed visit as charged in Jane (or undoes it). */

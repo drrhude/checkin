@@ -1,6 +1,6 @@
 # CVC Check-In: Setup
 
-## Updating from v5 to v7: front desk screen + shared visit tracker (10 minutes)
+## Updating from v5 to v7: front desk screen, visit tracker, live draft codes (10 minutes)
 
 v7 = v6 (front desk checkout screen) plus a **visit tracker**. Do the v6 steps below once; v7 needs no extra setup. New sheet columns (`visitsLeft`, `visitsPlan`, …) are added automatically.
 
@@ -9,6 +9,10 @@ v7 = v6 (front desk checkout screen) plus a **visit tracker**. Do the v6 steps b
 - **Doctor side:** the same 🎟 chip sits under the patient's name in the chart. Click it to set or fix the number.
 - **Signing a note uses one visit** automatically. Late-entry backlog notes don't (that visit already happened).
 - At 2 or fewer left the checkout card says **Mention renewing**; at 0 it says **Out of visits. Talk renewal before they leave.** The Google Chat ping includes visits left too.
+
+**Live draft codes:** while you chart, every diagnosis and billable procedure you tap shows up within a couple of seconds on the front desk "Checked in" card, in a dashed box marked **Draft codes · don't charge yet**. Remove one and it drops off. When you sign, the final codes move to **Ready for checkout** as before.
+
+**Diagnoses:** last visit's diagnoses no longer load silently. In **Assessment → Dx**, tap **Continue** to carry them over (they're listed right there and go to the front desk as draft codes); tap it again to take them back off. **Add a diagnosis** is now a dropdown of common chiro codes grouped by region, with "Not on the list? Type a code" for anything else. Signing any non-massage visit with no diagnosis asks you to confirm.
 
 
 1. **Backend:** open the Apps Script project, paste the new `apps-script/Code.gs` over the old one and Save.

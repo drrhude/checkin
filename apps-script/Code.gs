@@ -493,6 +493,11 @@ function queue_() {
   const history = id => visits.filter(v => v.patientId === id && v.status === 'completed')
     .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 4)
     .map(v => ({ dos: normDob_(v.dos), visitType: v.visitType, provider: parse_(v.providerJson, {}), noteUrl: v.noteUrl, packetUrl: v.packetUrl || '', signer: v.signerName }));
+  // Tanita body-composition readings from every signed visit (oldest first, last 24) for the trend in the waiting room.
+  const tanitaHist = id => visits.filter(v => v.patientId === id && v.status === 'completed')
+    .sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
+    .map(v => { const t = parse_(v.providerJson, {}).tanita; return t && t.wt ? Object.assign({ dos: normDob_(v.dos) }, t) : null; })
+    .filter(Boolean).slice(-24);
   // NeuroPath: the first signed NeuroPath Exam is the baseline for sensory re-tests (and means later visits default to NeuroPath Visit).
   const npBaseline = id => {
     const ex = visits.filter(v => v.patientId === id && v.status === 'completed' && v.visitType === 'NeuroPath Exam')
@@ -521,7 +526,8 @@ function queue_() {
         visitsLeft: visitsOf_(p).left, visitsPlan: visitsOf_(p).plan,
         npBaseline: npBaseline(v.patientId),
         source: v.source || 'kiosk', lateEntry: v.lateEntry === 'Yes', janeApptId: v.janeApptId || '',
-        history: history(v.patientId)
+        history: history(v.patientId),
+        tanita: tanitaHist(v.patientId)
       };
     }),
     pre: rows_('Patients').filter(p => p.preJson && !visits.some(v => v.patientId === p.patientId)).map(p => {

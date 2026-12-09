@@ -1,5 +1,11 @@
 # CVC Check-In: Setup
 
+## Update to v11 (Tanita body composition)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
+
+What's new: every note type except Massage has an optional **⚖️ Tanita body composition** box in the waiting room (weight, BMI, body fat, fat mass, fat-free mass, muscle mass, body water, visceral fat, bone mass, BMR, metabolic age, physique). Filled readings print on the signed note with the change since the last and first reading. The box shows trend cards (weight, body fat, muscle mass, visceral fat). Works right away using the last 4 visits; after deploying, the trend uses every signed visit.
+
 ## Update to v10 (front desk To-Do tab)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.

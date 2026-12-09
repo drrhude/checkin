@@ -184,7 +184,8 @@ function doPost(e) {
 
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
-    const frontActions = { ping: () => ({ role: 'front', version: 9 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+    const frontActions = { ping: () => ({ role: 'front', version: 10 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+      tasksDone: tasksDone_, taskToggle: taskToggle_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
     try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
@@ -869,6 +870,27 @@ function billingOf_(pr) {
   const dx = (pr.dxList || []).filter(x => x && x.code).map(x => ({ code: String(x.code), desc: clip_(x.desc, 120), primary: !!x.primary }));
   dx.sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
   return { visitType: clip_(pr.visitType, 40), cpt: clip_(pr.cpt, 200), dx: dx.slice(0, 12) };
+}
+
+// ── To-Do checkmarks (the list itself lives in tasks.json in the GitHub repo) ──
+function tasksSheet_() {
+  let sh = sheet_('Tasks');
+  if (!sh) { sh = ss_().insertSheet('Tasks'); sh.getRange(1, 1, 1, 3).setValues([['taskId', 'doneBy', 'doneAt']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function tasksDone_() {
+  tasksSheet_(); const done = {};
+  rows_('Tasks').forEach(r => { if (r.taskId) done[r.taskId] = { by: r.doneBy, at: r.doneAt }; });
+  return { done: done };
+}
+function taskToggle_(req) {
+  const id = clip_(req.taskId, 60); if (!id) throw new Error('Missing task.');
+  return withLock_(function () {
+    const sh = tasksSheet_(); const vals = sh.getDataRange().getValues();
+    for (let i = vals.length - 1; i >= 1; i--) if (String(vals[i][0]) === id) sh.deleteRow(i + 1);
+    if (req.done) sh.appendRow([id, 'Front desk', now_()]);
+    return tasksDone_();
+  });
 }
 
 function frontBoard_() {

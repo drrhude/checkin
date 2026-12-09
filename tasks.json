@@ -1,0 +1,9 @@
+{
+  "updated": "2026-12-09",
+  "note": "Front desk To-Do list. Claude edits this file when Dr. Rudy says what to add, change or remove. No patient names or health info here: this file is public.",
+  "sections": [
+    { "id": "office", "name": "In Office", "icon": "🏥", "items": [] },
+    { "id": "social", "name": "Social Media", "icon": "📱", "items": [] },
+    { "id": "high", "name": "High Level", "icon": "🎯", "items": [] }
+  ]
+}

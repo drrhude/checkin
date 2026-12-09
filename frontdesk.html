@@ -97,6 +97,27 @@ button,input{font-family:inherit;}
 .step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--mist);font-size:1.2rem;font-weight:700;cursor:pointer;}
 .step input{text-align:center;font-size:1.3rem;font-weight:700;max-width:90px;}
 #vmodal{z-index:35;}
+/* TABS + TO-DO */
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:3px;}
+.tab{background:none;border:0;color:#c9ccb9;font-weight:700;font-size:.85rem;padding:6px 14px;border-radius:7px;cursor:pointer;}
+.tab.on{background:#f4f1e9;color:var(--deep);}
+.tab .ct{margin-left:4px;}
+body.v-todo .board,body.v-board #todo{display:none;}
+#todo{padding:18px 20px 40px;}
+.td-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 2px 14px;}
+.td-head h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.6rem;}
+.td-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+@media (max-width:900px){.td-grid{grid-template-columns:1fr;}}
+.td-item{display:flex;gap:12px;align-items:flex-start;background:var(--white);border:1px solid var(--border-lt);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow);cursor:pointer;user-select:none;}
+.td-item:hover{border-color:var(--sage);}
+.td-box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--sage);display:grid;place-items:center;font-size:.85rem;font-weight:700;color:#fff;margin-top:1px;}
+.td-item.done .td-box{background:var(--olive);border-color:var(--olive);}
+.td-item.done .td-t{text-decoration:line-through;color:var(--ink-sm);}
+.td-t{font-weight:600;}
+.td-sub{font-size:.8rem;color:var(--ink-sm);margin-top:2px;}
+.td-sub b{color:var(--brass-dk);font-weight:700;}
+.td-sub .od{color:var(--red);}
+.td-local{font-size:.78rem;color:var(--brass-dk);background:var(--brass-lt);border-radius:8px;padding:6px 10px;margin-bottom:12px;display:none;}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:40;box-shadow:var(--shadow-md);max-width:90vw;}
 .toast.err{background:var(--red);}
 </style>
@@ -106,6 +127,10 @@ button,input{font-family:inherit;}
   <div class="top-l">
     <img class="top-logo" src="cvc-logo-cream.png" alt="">
     <div><div class="top-title">Front <em>Desk</em></div><div class="top-sub">Colleyville Chiropractic | CVC Spine</div></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab on" id="tab-board" onclick="setView('board')">Patients</button>
+    <button class="tab" id="tab-todo" onclick="setView('todo')">To-Do <span class="ct" id="ct-todo">0</span></button>
   </div>
   <div class="top-r">
     <span class="live err" id="live"><i></i><span id="live-txt">Connecting…</span></span>
@@ -132,6 +157,11 @@ button,input{font-family:inherit;}
   </section>
 </div>
 
+<div id="todo">
+  <div class="td-head"><h1>To-Do</h1><span class="hint" id="td-upd"></span></div>
+  <div class="td-local" id="td-local">Checkmarks are saved on this computer only until the check-in backend is updated.</div>
+  <div class="td-grid" id="td-grid"><div class="empty">Loading…</div></div>
+</div>
 <div class="lock" id="lock" onclick="unlock()"><b>Hidden</b><span class="hint">Tap anywhere to show the board.</span></div>
 
 <div class="modal" id="settings">
@@ -279,8 +309,44 @@ function bump(){clearTimeout(idleT);idleT=setTimeout(lockNow,10*60000);}
 ['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{if(!$('lock').classList.contains('on'))bump();},{passive:true}));
 
 document.addEventListener('click',()=>{if(sound){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}},{passive:true});
+// ── TO-DO ── The list lives in tasks.json (Claude edits it when Dr. Rudy says what to add).
+// Checkmarks are shared through the backend (tasksDone / taskToggle); if the backend is older, they fall back to this computer.
+const TD_LOCAL='cvc-todo-done';
+let TD=null,DONE={},tdShared=true;
+function setView(v){document.body.classList.toggle('v-todo',v==='todo');document.body.classList.toggle('v-board',v!=='todo');
+  $('tab-board').classList.toggle('on',v!=='todo');$('tab-todo').classList.toggle('on',v==='todo');
+  try{history.replaceState(null,'',v==='todo'?'#todo':location.pathname+location.search);}catch(e){}
+  if(v==='todo')loadTodo();}
+function localDone(){try{return JSON.parse(localStorage.getItem(TD_LOCAL))||{};}catch(e){return {};}}
+async function loadTodo(){
+  try{const r=await fetch('tasks.json?t='+Date.now(),{cache:'no-store'});TD=await r.json();}catch(e){if(!TD){$('td-grid').innerHTML='<div class="empty">Couldn\'t load the list. Check the internet.</div>';return;}}
+  try{const d=await api('tasksDone',{});DONE=d.done||{};tdShared=true;}catch(e){DONE=localDone();tdShared=false;}
+  paintTodo();
+}
+function fmtDue(d){const x=new Date(d+'T12:00:00');if(isNaN(x))return esc(d);const today=new Date();today.setHours(0,0,0,0);
+  const od=x<today;return `<span class="${od?'od':''}">${od?'Overdue · ':'Due '}${x.toLocaleDateString([],{month:'short',day:'numeric'})}</span>`;}
+function paintTodo(){
+  if(!TD)return;$('td-local').style.display=tdShared?'none':'block';
+  if(TD.updated)$('td-upd').textContent='List updated '+new Date(TD.updated+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
+  let open=0;
+  $('td-grid').innerHTML=(TD.sections||[]).map(sec=>{
+    const items=(sec.items||[]).slice().sort((a,b)=>(DONE[a.id]?1:0)-(DONE[b.id]?1:0));
+    const left=items.filter(i=>!DONE[i.id]).length;open+=left;
+    return `<section class="col"><h2>${esc(sec.icon||'')} ${esc(sec.name)} <span class="ct">${left}</span></h2>
+      ${items.map(i=>`<div class="td-item${DONE[i.id]?' done':''}" onclick="toggleTask('${esc(i.id)}')"><span class="td-box">${DONE[i.id]?'✓':''}</span>
+        <div><div class="td-t">${esc(i.text)}</div>${(i.note||i.owner||i.due||DONE[i.id])?`<div class="td-sub">${[i.owner?'<b>'+esc(i.owner)+'</b>':'',i.due?fmtDue(i.due):'',i.note?esc(i.note):'',DONE[i.id]&&DONE[i.id].by?'Done by '+esc(DONE[i.id].by):''].filter(Boolean).join(' · ')}</div>`:''}</div></div>`).join('')
+      ||'<div class="empty">Nothing here yet.</div>'}</section>`;}).join('');
+  $('ct-todo').textContent=open;
+}
+async function toggleTask(id){
+  const was=!!DONE[id];if(was)delete DONE[id];else DONE[id]={by:'Front desk',at:new Date().toISOString()};paintTodo();
+  if(tdShared){try{const d=await api('taskToggle',{taskId:id,done:!was});DONE=d.done||DONE;paintTodo();return;}catch(e){tdShared=false;}}
+  const l=localDone();if(was)delete l[id];else l[id]=DONE[id];try{localStorage.setItem(TD_LOCAL,JSON.stringify(l));}catch(e){}paintTodo();
+}
+setInterval(()=>{if(document.body.classList.contains('v-todo')&&!document.hidden)loadTodo();},60000);
 loadCfg();bump();
-if(!cfg.url||!cfg.key)openSettings();else refresh();
+setView(location.hash==='#todo'?'todo':'board');loadTodo();
+if(!cfg.url||!cfg.key){if(location.hash!=='#todo')openSettings();}else refresh();
 setInterval(refresh,8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 </script>

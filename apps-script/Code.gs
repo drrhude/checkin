@@ -185,7 +185,7 @@ function doPost(e) {
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
     const frontActions = { ping: () => ({ role: 'front', version: 10 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
-      tasksDone: tasksDone_, taskToggle: taskToggle_,
+      tasksDone: tasksDone_, taskToggle: taskToggle_, taskAdd: taskAdd_, taskDelete: taskDelete_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
     try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
@@ -878,10 +878,35 @@ function tasksSheet_() {
   if (!sh) { sh = ss_().insertSheet('Tasks'); sh.getRange(1, 1, 1, 3).setValues([['taskId', 'doneBy', 'doneAt']]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
+function taskItemsSheet_() {
+  let sh = sheet_('TaskItems');
+  if (!sh) { sh = ss_().insertSheet('TaskItems'); sh.getRange(1, 1, 1, 6).setValues([['id', 'section', 'text', 'due', 'addedBy', 'addedAt']]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('A:F').setNumberFormat('@'); }
+  return sh;
+}
 function tasksDone_() {
-  tasksSheet_(); const done = {};
+  tasksSheet_(); taskItemsSheet_(); const done = {};
   rows_('Tasks').forEach(r => { if (r.taskId) done[r.taskId] = { by: r.doneBy, at: r.doneAt }; });
-  return { done: done };
+  const items = rows_('TaskItems').filter(r => r.id && r.text).map(r => ({ id: String(r.id), section: String(r.section), text: String(r.text), due: String(r.due || ''), owner: '', added: true, addedBy: String(r.addedBy || '') }));
+  return { done: done, items: items };
+}
+function taskAdd_(req) {
+  const text = clip_(req.text, 200).trim(); if (!text) throw new Error('Type the task first.');
+  const section = ['office', 'social', 'high'].indexOf(req.section) > -1 ? req.section : 'office';
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(req.due || '')) ? req.due : '';
+  return withLock_(function () {
+    taskItemsSheet_().appendRow(['d' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), section, text, due, clip_(req.by || 'Front desk', 40), now_()]);
+    return tasksDone_();
+  });
+}
+function taskDelete_(req) {
+  const id = clip_(req.taskId, 60);
+  return withLock_(function () {
+    const sh = taskItemsSheet_(); const vals = sh.getDataRange().getValues();
+    for (let i = vals.length - 1; i >= 1; i--) if (String(vals[i][0]) === id) sh.deleteRow(i + 1);
+    const t = tasksSheet_(); const tv = t.getDataRange().getValues();
+    for (let i = tv.length - 1; i >= 1; i--) if (String(tv[i][0]) === id) t.deleteRow(i + 1);
+    return tasksDone_();
+  });
 }
 function taskToggle_(req) {
   const id = clip_(req.taskId, 60); if (!id) throw new Error('Missing task.');

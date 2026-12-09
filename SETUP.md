@@ -4,7 +4,7 @@
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
 
-What's new: the front desk page has a **To-Do** tab (also at colleyvillechiropractic.com/portal/todo) with In Office, Social Media and High Level sections. The list itself lives in `tasks.json` and Claude updates it when you say what to add. The tab works as soon as the page updates; until `Code.gs` is deployed, checkmarks only save on the computer that clicked them. After deploying, they're shared (a `Tasks` sheet is created automatically).
+What's new: the front desk page has a **To-Do** tab (also at colleyvillechiropractic.com/portal/todo) with In Office, Social Media and High Level sections. The list itself lives in `tasks.json` and Claude updates it when you say what to add. The tab works as soon as the page updates; until `Code.gs` is deployed, checkmarks only save on the computer that clicked them. After deploying, checkmarks are shared and anyone at the desk can add or delete their own tasks in each section (`Tasks` and `TaskItems` sheets are created automatically). To see the same list on your own computer, open /portal/todo and enter the Apps Script URL and front desk key under ⚙ once.
 
 ## Update to v9 (progress graph + missed-field jump)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.

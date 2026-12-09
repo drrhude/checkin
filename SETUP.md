@@ -1,5 +1,12 @@
 # CVC Check-In: Setup
 
+## Update to v9 (progress graph + missed-field jump)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
+
+What's new: after check-in, returning patients see an animated line of their pain score from visit 1 to today. If a patient misses a required answer, the app jumps to that question, highlights it and focuses it. The jump works as soon as the page updates; the graph needs the new `Code.gs`.
+
+
 ## Updating from v7 to v8: NeuroPath plan packet (5 minutes, do this BEFORE merging v8)
 
 v8 makes the patient's NeuroPath plan sheet and packet when you sign a **NeuroPath Exam** note.

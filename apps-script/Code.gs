@@ -163,7 +163,7 @@ function ensureSchema_(force) {
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 8 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 9 });
 }
 
 function doPost(e) {
@@ -184,7 +184,7 @@ function doPost(e) {
 
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
-    const frontActions = { ping: () => ({ role: 'front', version: 8 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+    const frontActions = { ping: () => ({ role: 'front', version: 9 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
     try { ensureSchema_(); return json_(Object.assign({ ok: true }, frontActions[req.action](req))); }
@@ -200,7 +200,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 8, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 9, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
   };
@@ -318,6 +318,10 @@ function patientSummary_(p) {
     firstName: p.firstName,
     hasPin: !!pinOf_(p.pin),
     carePrefs: p.carePrefs || '',
+    // Pain score at each past visit (oldest first, last 12) for the "your progress" graph after check-in.
+    history: all.slice(0, 12).reverse()
+      .map(v => ({ dos: normDob_(v.dos), pain: v.pain === '' || v.pain == null ? null : Number(v.pain) }))
+      .filter(h => h.pain != null && !isNaN(h.pain)),
     prefs: parse_(p.prefsJson, null),
     last: s ? {
       dos: lastDos, services: s.services || [], overall: s.overall || '', pain: s.pain || 0,

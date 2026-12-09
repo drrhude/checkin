@@ -127,6 +127,23 @@ textarea{min-height:84px;resize:vertical;}
 .link{background:none;border:none;color:var(--olive-dk);font-weight:700;font-size:1rem;text-decoration:underline;cursor:pointer;padding:12px;}
 .err{background:var(--red-lt);border:1px solid #e2b8b0;color:var(--red);border-radius:12px;padding:12px 16px;font-weight:600;margin:0 22px 8px;display:none;}
 .err.on{display:block;}
+.pg{margin:22px auto 4px;max-width:600px;background:var(--white);border:1px solid var(--border);border-radius:18px;padding:18px 18px 12px;box-shadow:var(--shadow);text-align:left;}
+.pg-head{font-size:1.05rem;color:var(--ink-md);margin-bottom:6px}.pg-head b{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.55rem;color:var(--olive-dk);margin-right:4px}
+.pg.hard .pg-head b{color:var(--brass-dk)}
+.pg svg{width:100%;height:auto;display:block;overflow:visible}
+.pg-grid{stroke:var(--border-lt);stroke-width:1}.pg-ax{fill:var(--ink-sm);font-size:12px}
+.pg-line{fill:none;stroke:var(--olive);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:pgDraw 1.6s cubic-bezier(.65,0,.35,1) .2s forwards}
+.pg.hard .pg-line{stroke:var(--brass)}
+.pg-area{fill:var(--sage-lt);opacity:0;animation:pgFade .8s ease 1.4s forwards}
+.pg-pt{fill:var(--white);stroke:var(--olive);stroke-width:3;opacity:0;animation:pgPop .35s ease forwards}.pg-pt.now{fill:var(--brass);stroke:var(--white)}
+.pg-foot{font-size:.78rem;color:var(--ink-sm);margin-top:4px}
+@keyframes pgDraw{to{stroke-dashoffset:0}}@keyframes pgFade{to{opacity:.55}}@keyframes pgPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.pg-pt{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.pg-line{animation:none;stroke-dashoffset:0}.pg-area{animation:none;opacity:.55}.pg-pt{animation:none;opacity:1}}
+.need{position:relative;border-radius:14px;outline:3px solid var(--red);outline-offset:4px;background:var(--red-lt);animation:needPulse .9s ease 2;}
+.needmsg{color:var(--red);font-weight:700;font-size:1.05rem;margin:10px 4px 14px;display:flex;align-items:center;gap:8px;}
+.needmsg::before{content:"↑";font-size:1.2rem;}
+@keyframes needPulse{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .onetap{width:100%;background:linear-gradient(135deg,var(--olive-dk),var(--deep));color:#fff;border:none;border-radius:16px;padding:22px;cursor:pointer;text-align:center;box-shadow:0 6px 20px rgba(62,64,50,.3);margin-bottom:10px;}
 .onetap b{display:block;font-family:'DM Serif Display',serif;font-weight:400;font-size:1.5rem;}
 .onetap span{font-size:.88rem;opacity:.85;}
@@ -672,7 +689,7 @@ async function next(){
   try{
     if(btn){btn.disabled=true;}
     const msg=v?await v():'';
-    if(msg){showErr(msg);return;}
+    if(msg){showErr(msg);focusNeed(msg);return;}
     const f=flow();const i=f.indexOf(S.cur);
     if(S._jump){const j=S._jump;S._jump=null;go(j);return;}
     go(f[i+1]);
@@ -681,7 +698,28 @@ async function next(){
 }
 function back(){const f=flow();const i=f.indexOf(S.cur);if(i<=0)return;let p=f[i-1];if(p==='createPin'&&S.cur==='services')p='identify';if(p==='pin'||p==='identify'){S.pinEntry='';S.pin1='';S.pin2='';S.pinStage=1;}go(p);}
 function showErr(m){const e=document.getElementById('err');e.textContent=t(m);e.classList.add('on');e.scrollIntoView({behavior:'smooth',block:'center'});}
-function hideErr(){document.getElementById('err').classList.remove('on');}
+function hideErr(){document.getElementById('err').classList.remove('on');document.querySelectorAll('.need').forEach(x=>x.classList.remove('need'));document.querySelectorAll('.needmsg').forEach(x=>x.remove());}
+// Validators call need(message, field) so a missed answer is put right in front of the patient, not left for them to hunt for.
+function need(msg,path){S._need=path;return msg;}
+function needEl(path){
+  if(!path)return null;
+  if(Array.isArray(path)){const els=path.map(needEl).filter(Boolean);els.sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);return els[0]||null;}
+  if(path.indexOf('sel:')===0){const el=document.querySelector(path.slice(4));return el?(el.closest('.chips,.svc,.sigwrap,.pain,.sides,.f')||el):null;}
+  const b=document.querySelector(`[data-bind="${CSS.escape(path)}"]`);if(b)return b.closest('.f,.check')||b;
+  const c=document.querySelector(`[data-chip="${CSS.escape(path)}"]`);if(c)return c.closest('.chips')||c;
+  return null;
+}
+function focusNeed(msg){
+  const path=S._need;S._need=null;
+  const el=needEl(path);if(!el)return;
+  document.getElementById('err').classList.remove('on');
+  el.classList.remove('need');void el.offsetWidth;el.classList.add('need');
+  const note=document.createElement('div');note.className='needmsg';note.setAttribute('role','alert');note.textContent=t(msg);
+  el.insertAdjacentElement('afterend',note);
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  const input=el.matches('input,select,textarea')?el:el.querySelector('input:not([type=checkbox]),select,textarea');
+  if(input)setTimeout(()=>input.focus({preventScroll:true}),350);
+}
 
 // ── RENDER ──
 function render(keepScroll){
@@ -949,10 +987,11 @@ done:{nav:false,html:()=>HOME?`
     <p class="lead">You're all checked in. Have a seat and we'll be right with you.</p>
     ${S.newPin?`<div class="pinshow"><span style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-dk);font-weight:700">Your check-in PIN</span><b>${esc(S.newPin)}</b></div><p style="color:var(--ink-sm);font-size:.9rem">Snap a photo! You'll use it to check in next time.</p>`:''}
     <div class="pill">${esc(S.services.map(k=>SERVICES.find(s=>s.k===k).n).join(' + '))}</div>
+    ${progressHtml()}
     ${S.sub.redFlags==='Yes'||Object.values(S.ix.redFlagScreen||{}).includes('Yes')?'<div class="rfdone">⚠ Please let the front desk know about your symptoms right away.</div>':''}
-    <p style="margin-top:22px;color:var(--ink-sm)">Ready for the next patient in <b id="cd">${S.newPin?30:15}</b>s</p>
+    <p style="margin-top:22px;color:var(--ink-sm)">Ready for the next patient in <b id="cd">${doneSecs()}</b>s</p>
     <button class="btn btn-go" style="margin-top:12px;max-width:340px" onclick="resetAll()">Start Next Patient →</button>
-  </div>`,after:()=>{if(HOME)return;let n=S.newPin?30:15;clearInterval(window._cd);window._cd=setInterval(()=>{n--;const el=document.getElementById('cd');if(el)el.textContent=n;if(n<=0)resetAll();},1000);}}
+  </div>`,after:()=>{if(HOME)return;let n=doneSecs();clearInterval(window._cd);window._cd=setInterval(()=>{n--;const el=document.getElementById('cd');if(el)el.textContent=n;if(n<=0)resetAll();},1000);}}
 };
 // Outcome-measure screens
 Object.keys(OM).forEach(k=>{SCREENS['om_'+k]={html:()=>omHtml(k)};});
@@ -993,8 +1032,8 @@ function scoreOM(k){
 const VALIDATE={
   identify:async()=>{
     const f=S.patient.firstName.trim(),l=S.patient.lastName.trim(),dob=readDob();
-    if(!f||!l)return 'Please enter your first and last name.';
-    if(!dob)return 'Please choose your full date of birth.';
+    if(!f||!l)return need('Please enter your first and last name.',!f?'patient.firstName':'patient.lastName');
+    if(!dob)return need('Please choose your full date of birth.',!S.dob.m?'dob.m':!S.dob.d?'dob.d':'dob.y');
     S.patient.dob=dob;
     if(HOME){S.found=null;S.patient.patientId='';}
     else{const r=await api('lookup',{firstName:f,lastName:l,dob});
@@ -1002,32 +1041,65 @@ const VALIDATE={
     S.pin1='';S.pin2='';S.pinStage=1;
     return '';
   },
-  services:()=>S.services.length?'':'Please choose at least one service.',
-  prefs:()=>{const p=S.prefs;return (p.neck&&p.back)?'':'Please answer the neck and back questions.';},
+  services:()=>S.services.length?'':need('Please choose at least one service.','sel:.svc'),
+  prefs:()=>{const p=S.prefs;return (p.neck&&p.back)?'':need('Please answer the neck and back questions.',!p.neck?'prefs.neck':'prefs.back');},
   complaint:()=>{
-    if(S.mode==='est'&&S.last&&!S.sub.overall)return 'Please tap how you feel compared to last visit.';
-    if(!S.sub.regions.length&&!S.noPain)return 'Please tap the areas that bother you (or "No Pain Today").';
-    const miss=S.sub.regions.find(r=>r.pain===''||r.pain==null);if(miss)return `Please rate your pain for ${miss.name}.`;
-    const ns=S.sub.regions.find(r=>SIDED.includes(r.name)&&!r.side);if(ns)return `Which side — ${ns.name}?`;
+    if(S.mode==='est'&&S.last&&!S.sub.overall)return need('Please tap how you feel compared to last visit.','sub.overall');
+    if(!S.sub.regions.length&&!S.noPain)return need('Please tap the areas that bother you (or "No Pain Today").','sel:[data-region]');
+    const mi=S.sub.regions.findIndex(r=>r.pain===''||r.pain==null);if(mi>-1)return need(`Please rate your pain for ${S.sub.regions[mi].name}.`,`sel:[data-rpain][data-idx="${mi}"]`);
+    const si=S.sub.regions.findIndex(r=>SIDED.includes(r.name)&&!r.side);if(si>-1)return need(`Which side — ${S.sub.regions[si].name}?`,`sel:[data-rside][data-idx="${si}"]`);
     return '';
   },
-  massage:()=>S.sub.massage.pressure?'':'Please choose a pressure.',
-  safety:()=>{const s=S.sub;if(!s.newInjury||!s.medChg||!s.newCond||(clinical()&&!s.redFlags))return 'Please answer each safety question.';return '';},
-  npInfo:()=>{const x=S.ix;if(!x.phone||!x.sex)return 'Please fill in at least your mobile phone and sex.';if(!x.emName||!x.emPhone)return 'Please add an emergency contact.';return '';},
+  massage:()=>S.sub.massage.pressure?'':need('Please choose a pressure.','sub.massage.pressure'),
+  safety:()=>{const s=S.sub;const m=['newInjury','medChg','newCond'].concat(clinical()?['redFlags']:[]).filter(k=>!s[k]);return m.length?need('Please answer each safety question.',m.map(k=>'sub.'+k)):'';},
+  npInfo:()=>{const x=S.ix;if(!x.phone||!x.sex)return need('Please fill in at least your mobile phone and sex.',!x.phone?'ix.phone':'ix.sex');if(!x.emName||!x.emPhone)return need('Please add an emergency contact.',!x.emName?'ix.emName':'ix.emPhone');return '';},
   npHistory:()=>{
-    const miss=RF_Q.find(([q])=>!S.ix.redFlagScreen[rfKey(q)]);if(miss)return 'Please answer every red flag question.';
-    if(clinical()&&!S.ix.cc.describe.trim())return 'Please describe your main concern.';
-    if(!S.forms.history)return 'Please check the box certifying your answers.';return '';},
-  hipaa:()=>S.forms.hipaa?'':'Please check the acknowledgment to continue.',
-  policies:()=>S.forms.policies.every(Boolean)&&S.forms.policiesAck?'':'Please check each section and the final acknowledgment.',
-  consent:()=>S.forms.consentAcks.every(Boolean)&&S.forms.consent?'':'Please check each statement and the consent to treatment.',
-  insurance:()=>{const I=S.ix.insurance;if(!I.use)return 'Please tell us whether you\'ll use insurance.';
-    if(I.use==='Yes'&&(!I.carrier||!I.memberId))return 'Please enter your carrier and member ID.';
-    if(I.use==='Yes'&&!S.forms.insuranceAcks.every(Boolean))return 'Please check each insurance acknowledgment.';return '';},
-  sign:async()=>{if(!S.attest)return 'Please check the box above your signature.';if(sigEmpty())return 'Please sign in the box.';await submit();return '';}
+    const miss=RF_Q.find(([q])=>!S.ix.redFlagScreen[rfKey(q)]);if(miss)return need('Please answer every red flag question.','ix.redFlagScreen.'+rfKey(miss[0]));
+    if(clinical()&&!S.ix.cc.describe.trim())return need('Please describe your main concern.','ix.cc.describe');
+    if(!S.forms.history)return need('Please check the box certifying your answers.','forms.history');return '';},
+  hipaa:()=>S.forms.hipaa?'':need('Please check the acknowledgment to continue.','forms.hipaa'),
+  policies:()=>{const i=S.forms.policies.findIndex(x=>!x);return i<0&&S.forms.policiesAck?'':need('Please check each section and the final acknowledgment.',i>-1?'forms.policies.'+i:'forms.policiesAck');},
+  consent:()=>{const i=S.forms.consentAcks.findIndex(x=>!x);return i<0&&S.forms.consent?'':need('Please check each statement and the consent to treatment.',i>-1?'forms.consentAcks.'+i:'forms.consent');},
+  insurance:()=>{const I=S.ix.insurance;if(!I.use)return need('Please tell us whether you\'ll use insurance.','ix.insurance.use');
+    if(I.use==='Yes'&&(!I.carrier||!I.memberId))return need('Please enter your carrier and member ID.',!I.carrier?'ix.insurance.carrier':'ix.insurance.memberId');
+    const ai=S.forms.insuranceAcks.findIndex(x=>!x);if(I.use==='Yes'&&ai>-1)return need('Please check each insurance acknowledgment.','forms.insuranceAcks.'+ai);return '';},
+  sign:async()=>{if(!S.attest)return need('Please check the box above your signature.','attest');if(sigEmpty())return need('Please sign in the box.','sel:.sigwrap');await submit();return '';}
 };
-Object.keys(OM).forEach(k=>{VALIDATE['om_'+k]=()=>{const D=OM[k];const n=S.om[k].filter(x=>x!=null&&x!=='').length;return n>=D.items.length?'':`Please answer all ${D.items.length} questions (${n} done).`;};});
+Object.keys(OM).forEach(k=>{VALIDATE['om_'+k]=()=>{const D=OM[k];const n=S.om[k].filter(x=>x!=null&&x!=='').length;if(n>=D.items.length)return '';let i=0;while(i<D.items.length&&S.om[k][i]!=null&&S.om[k][i]!=='')i++;return need(`Please answer all ${D.items.length} questions (${n} done).`,'om.'+k+'.'+i);};});
 
+// ── PROGRESS GRAPH (after check-in) ──
+// Pain score from each past visit plus today's, drawn as an animated line. Only shown with at least one earlier visit.
+function progressPoints(){
+  if(HOME||!S.found||!clinical())return null;
+  const h=(S.found.history||[]).filter(x=>x.pain!=null);if(!h.length)return null;
+  const today=S.noPain?0:S.sub.regions.reduce((m,r)=>Math.max(m,Number(r.pain)||0),0);
+  return h.map(x=>x.pain).concat([today]).slice(-12);
+}
+function doneSecs(){return S.newPin?30:(progressPoints()?25:15);}
+function progressHtml(){
+  const P=progressPoints();if(!P)return '';
+  const es=LANG==='es',first=P[0],now=P[P.length-1],n=P.length;
+  let head,sub,tone='good';
+  if(first===0&&now===0){head=es?'¡Sin dolor!':'Pain-free!';sub=es?'Siga así.':'Keep it up.';}
+  else if(first>0&&now<=first*0.9){const pct=Math.round((first-now)/first*100);
+    head=es?`Su dolor bajó ${pct}%`:`Your pain is down ${pct}%`;sub=es?'desde su primera visita. ¡Excelente trabajo!':'since your first visit. Great work!';}
+  else if(now>=first+1){tone='hard';head=es?'Hoy es un día más difícil':'Today\'s a tougher day';sub=es?'Lo revisaremos juntos en su visita.':'We\'ll go over it together in your visit.';}
+  else{head=es?'Se mantiene estable':'Holding steady';sub=es?'Sigamos construyendo.':'Let\'s keep building.';}
+  const W=560,H=200,px=34,py=24,step=n>1?(W-px*2)/(n-1):0;
+  const xy=P.map((v,i)=>[px+i*step,py+(10-v)/10*(H-py*2)]);
+  const d=xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=d+` L${xy[n-1][0].toFixed(1)} ${H-py} L${px} ${H-py} Z`;
+  const grid=[0,5,10].map(v=>{const y=py+(10-v)/10*(H-py*2);return `<line x1="${px}" x2="${W-px}" y1="${y}" y2="${y}" class="pg-grid"/><text x="${px-10}" y="${y+4}" class="pg-ax" text-anchor="end">${v}</text>`;}).join('');
+  const pts=xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===n-1?7:4.5}" class="pg-pt${i===n-1?' now':''}" style="animation-delay:${(0.25+i/(n-1||1)*1.3).toFixed(2)}s"/>`).join('');
+  const lbl=(i,txt,anchor)=>`<text x="${xy[i][0]}" y="${H-4}" class="pg-ax" text-anchor="${anchor}">${txt}</text>`;
+  return `<div class="pg ${tone}">
+    <div class="pg-head"><b>${esc(head)}</b> <span>${esc(sub)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(head+' '+sub)}">${grid}
+      <path d="${area}" class="pg-area"/><path d="${d}" class="pg-line" pathLength="1"/>${pts}
+      ${lbl(0,es?'Visita 1':'Visit 1','start')}${lbl(n-1,es?'Hoy':'Today','end')}</svg>
+    <div class="pg-foot">${es?'Dolor de 0 a 10, según lo que usted reportó en cada visita':'Pain 0 to 10, from what you told us at each visit'}</div>
+  </div>`;
+}
 function startMode(m){S=blank();S.mode=m;S.cur='welcome';bumpIdle();go(m==='new'?'identify':'pin');}
 function toIdentify(){S.idMode=true;S.pinEntry='';go('identify');}
 function resetAll(){clearInterval(window._cd);location.reload();}

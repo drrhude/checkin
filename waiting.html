@@ -364,6 +364,7 @@ const DX={
   'M54.59':'Other low back pain','M54.17':'Radiculopathy, lumbosacral','S33.5XXA':'Sprain of lumbar ligaments, initial','S39.012A':'Strain of low back muscle/tendon, initial','M47.816':'Spondylosis, lumbar (no myelopathy/radic.)',
   'E11.42':'Type 2 diabetes w/ diabetic polyneuropathy','G62.0':'Drug-induced polyneuropathy','G62.1':'Alcoholic polyneuropathy','M79.2':'Neuralgia and neuritis, unspecified',
   'R20.0':'Anesthesia of skin','R20.1':'Hypoesthesia of skin','R20.3':'Hyperesthesia','R26.81':'Unsteadiness on feet','R26.2':'Difficulty in walking','Z91.81':'History of falling',
+  'Z00.00':'Encounter for general adult medical exam without abnormal findings','Z00.01':'Encounter for general adult medical exam with abnormal findings',
   'M53.3':'Sacrococcygeal disorder','M75.41':'Impingement syndrome, right shoulder','M75.42':'Impingement syndrome, left shoulder','M79.10':'Myalgia, unspecified site'
 };
 /** "Add a diagnosis" dropdown: the common chiro codes, grouped by region. */
@@ -377,7 +378,8 @@ const DX_GROUPS=[
   ['Shoulder / Arm',['M25.511','M25.512','M75.41','M75.42','M25.521','M25.522','M77.11','M77.12','M25.531','M25.532','M79.641','M79.642','M99.07']],
   ['Hip / Leg',['M25.551','M25.552','M25.561','M25.562','M25.571','M25.572','M79.671','M79.672','M99.06']],
   ['Nerve / NeuroPath',['G62.9','E11.42','G62.0','G62.1','M79.2','R20.2','R20.1','R20.0','R20.3']],
-  ['Balance / Gait',['R26.81','R26.2','Z91.81']]
+  ['Balance / Gait',['R26.81','R26.2','Z91.81']],
+  ['Wellness',['Z00.00','Z00.01']]
 ];
 const sideCodes=(side,r,l)=>side==='Left'?[l]:side==='Right'?[r]:[r,l];
 function suggestDx(v,D){
@@ -584,6 +586,7 @@ function cptFor(D){
   if(n>=5)c.push('98942');else if(n>=3)c.push('98941');else if(n>=1)c.push('98940');
   if(Object.values(D.ext||{}).some(o=>o&&(o.L||o.R)))c.push('98943');
   const m=D.mods||{};const MC={traction:'97012',us:'97035',tex:'97110',hc:'97010',estim:'97014',mfr:'97140'};
+  if(m.roller&&m.roller.on&&m.roller.code!=='none')c.push(m.roller.code||'97039');
   Object.keys(MC).forEach(k=>{if(m[k]&&m[k].on)c.push(MC[k]+(k==='tex'&&m.tex.units?' ×'+m.tex.units:'')+(k==='mfr'&&m.mfr.min?' ×'+Math.max(1,Math.round(m.mfr.min/15)):''));});
   if(D.visitType==='Massage'&&D.ms.duration)c.push('97124 ×'+Math.max(1,Math.round(D.ms.duration/15)));
   return c.join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');
@@ -689,8 +692,8 @@ async function pkGo(save){if(!PK)return;const plan=pkPlan();if(!plan.tier){$('pk
 function npLossTxt(sc){const r=npLoss(sc);return r?`${r.total}/70 · ${r.loss}% loss (${r.sev})`:'';}
 const okey=n=>n.replace(/[.']/g,'');
 // ── TANITA body composition (optional on any note; trend from every signed visit) ──
-const TAN=[['wt','Weight','lb'],['bmi','BMI',''],['bf','Body fat','%'],['fm','Fat mass','lb'],['ffm','Fat-free mass','lb'],['mm','Muscle mass','lb'],
-  ['tbw','Body water','%'],['vf','Visceral fat','rating'],['bone','Bone mass','lb'],['bmr','BMR','kcal'],['ma','Metabolic age','yrs'],['phy','Physique','rating']];
+const TAN=[['wt','Weight','lb'],['bmi','BMI',''],['bf','Body fat','%'],['fm','Fat mass','lb'],['ffm','Fat-free mass','lb'],['mm','Muscle mass','lb'],['msc','Muscle score','rating'],
+  ['tbw','Body water','%'],['tbwm','Body water mass','lb'],['vf','Visceral fat','rating'],['bone','Bone mass','lb'],['bmr','BMR','kcal'],['ma','Metabolic age','yrs'],['phy','Physique','rating'],['pa','Phase angle','°']];
 const TAN_TREND=[['wt','Weight','lb',-1],['bf','Body fat','%',-1],['mm','Muscle mass','lb',1],['vf','Visceral fat','',-1]];
 function tanHist(v){if(v.tanita&&v.tanita.length)return v.tanita;
   return (v.history||[]).slice().reverse().map(h=>h.provider&&h.provider.tanita&&h.provider.tanita.wt?Object.assign({dos:h.dos},h.provider.tanita):null).filter(Boolean);}
@@ -806,6 +809,8 @@ outcomes:()=>{const v=curV();const om=v.outcomes||{},bl=v.baseline&&v.baseline.d
     :`<div class="hint">No outcome measures completed on the iPad for this visit.${bl?` Baseline (${esc(bl.dos)}): `+Object.values(bl.outcomes).map(o=>esc(o.short+' '+o.display)).join(' · '):''}</div>`,'<span class="hint">From the patient\'s iPad answers</span>');},
 dx:()=>{const v=curV(),D=D_();const sug=suggestDx(v,D).filter(c=>!D.dxList.some(x=>x.code===c));
   return card('Assessment — Diagnoses',`
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-lt" style="padding:7px 14px${D.wellness?';background:var(--olive-dk);color:#fff':''}" onclick="toggleWellness()">🌿 ${D.wellness?'Wellness visit: on':'Wellness visit (no complaints)'}</button>
+    ${D.wellness?'<span class="hint">Z00.00 primary. Maintenance/wellness care isn\'t medically necessary, so bill cash or membership, not insurance.</span>':''}</div>
   ${D.dxList.length?`<table class="tbl"><tr><th>ICD-10</th><th>Description</th><th>Primary</th><th></th></tr>${D.dxList.map((x,i)=>`<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.desc)}</td>
     <td><input type="radio" name="pdx" ${x.primary?'checked':''} onclick="setPrimary(${i})"></td><td><button class="mini" onclick="D_().dxList.splice(${i},1);rerender()">✕</button></td></tr>`).join('')}</table>`:'<div class="hint">No diagnoses yet. Tap the suggestions to confirm.</div>'}
   ${sug.length?`<label class="fl">Suggested from complaints &amp; today's findings (tap to confirm)</label><div class="chips">${sug.map(c=>`<span class="chip sug" onclick="addDx('${c}')">+ ${c} ${esc(DX[c]||'')}</span>`).join('')}</div>`:''}
@@ -833,6 +838,7 @@ mods:()=>{const m=D_().mods;const row=(k,label,opts)=>{const on=m[k]&&m[k].on;re
   row('us','97035 Ultrasound',`${S2('us.duty',['100%','50%','20%'],'duty')} ${S2('us.mhz',['1 MHz','3 MHz'],'MHz')} ${S2('us.int',range(0.5,2,0.1,x=>x.toFixed(1)+' W/cm²'),'intensity')} ${S2('us.min',[5,6,8,10],'min')} ${S2('us.area',O.areas,'area')} ${S2('us.side',O.sides,'side')}`)+
   row('tex','97110 Therapeutic exercise',`${S2('tex.units',[1,2,3,4],'units')} ${chips('mods.tex.reg',['C','T','L','UE','LE'],true,'sm')}`)+
   row('hc','97010 Heat / Cold',`${S2('hc.type',['Moist heat','Ice / cold pack','Contrast'],'type')} ${chips('mods.hc.reg',['C','T','L'],true,'sm')}`)+
+  row('roller','Roller table (IST)',`${S2('roller.code',[['97039','97039 Unlisted modality (AMA)'],['97012','97012 Mech. traction'],['none','Not billed / included']],'bill as')} ${S2('roller.min',[5,8,10,12,15],'min')} ${chips('mods.roller.reg',['C','T','L'],true,'sm')}`)+
   row('ir','IR / Thera',`${S2('ir.min',[5,8,10,12,15],'min')} ${chips('mods.ir.reg',['C','T','L'],true,'sm')}`)+
   row('estim','97014 E-stim',`${S2('estim.type',['Premod (MC)','IFC','TENS','Russian'],'type')} ${S2('estim.int',['Sensory','Tolerance','Motor'],'intensity')} ${S2('estim.min',[8,10,12,15],'min')} ${S2('estim.area',O.areas,'area')}`)+
   row('mfr','97140 Manual therapy / MFR',`${S2('mfr.min',[8,15,23,30],'min')} ${chips('mods.mfr.reg',['C','T','L','UE','LE'],true,'sm')}`)+
@@ -886,6 +892,9 @@ function carryDx(on){const D=D_(),lp=lastProvider(curV()),ld=(lp&&lp.dxList)||[]
   if(on){ld.forEach(x=>{if(!D.dxList.some(d=>d.code===x.code))D.dxList.push(Object.assign({},x,{primary:x.primary&&!D.dxList.some(d=>d.primary),carried:true}));});
     if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;}
   else{D.dxList=D.dxList.filter(d=>!d.carried);if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;}}
+function toggleWellness(){const D=D_();D.wellness=!D.wellness;D.dxList=D.dxList.filter(x=>x.code!=='Z00.00');
+  if(D.wellness){D.dxList.forEach(x=>x.primary=false);D.dxList.unshift({code:'Z00.00',desc:DX['Z00.00'],primary:true});}
+  else if(D.dxList.length&&!D.dxList.some(x=>x.primary))D.dxList[0].primary=true;rerender();}
 function addDx(c){D_().dxList.push({code:c,desc:DX[c]||'',primary:!D_().dxList.length});rerender();}
 function addCustomDx(){const c=$('dx-code').value.trim().toUpperCase(),d=$('dx-desc').value.trim();if(!c)return;D_().dxList.push({code:c,desc:d||DX[c]||'',primary:!D_().dxList.length});rerender();}
 function setPrimary(i){D_().dxList.forEach((x,j)=>x.primary=j===i);updateCPT();}
@@ -1032,6 +1041,7 @@ function summarize(v,D){
     if(used('npBal'))add('NeuroPath — Balance & Gait',NP.bal.map(([k,lab])=>[lab,n.bal[k]]).concat([['Notes',n.balNotes]]));
     if(used('npThermal'))add('NeuroPath — Thermal Imaging',NP.limbs.map(([k,lab])=>[lab,n.therm[k]]).concat([['Notes',n.thermNotes]]));
     if(used('npOrtho'))add('NeuroPath — Orthopedic Differential',NP.ortho.map(([k,lab])=>[lab,n.ortho[k]]).concat([['Impression',n.orthoNotes]]));}
+  if(D.wellness)add('Visit Purpose',[],'Wellness / maintenance visit. Patient reports no current complaints. Care is preventive and not medically necessary; not billed to insurance.');
   if(used('dx')||D.dxList.length)add('Assessment — Diagnoses',D.dxList.map(x=>[x.code+(x.primary?' (primary)':''),x.desc]));
   if(used('examPlan'))add('Prognosis & Plan',[['Prognosis',D.prognosis],['Chronicity',D.chronicity],['Complicating factors',D.complicating.join(', ')],['Frequency / duration',[D.frequency,D.duration].filter(Boolean).join(' for ')],['Re-exam at visit #',D.reexamAt],['Home care / education',D.homeCare.join(', ')]]);
   if(used('adjust')){const rows=Object.keys(O.spine).map(rg=>{const segs=O.spine[rg].filter(s=>D.adj.segs[s]).map(s=>s+' '+({L:'L',R:'R',B:'Bilat'})[D.adj.segs[s]]);return segs.length?[rg,segs.join(', ')+((D.adj.tech||{})[rg]?' · '+D.adj.tech[rg]:'')]:null;}).filter(Boolean);
@@ -1042,6 +1052,7 @@ function summarize(v,D){
     if(m.us&&m.us.on)rows.push(['97035 Ultrasound',j([m.us.duty,m.us.mhz,m.us.int,m.us.min&&m.us.min+' min',m.us.area,m.us.side])]);
     if(m.tex&&m.tex.on)rows.push(['97110 Therapeutic exercise',j([m.tex.units&&m.tex.units+' unit(s)',reg(m.tex.reg)])]);
     if(m.hc&&m.hc.on)rows.push(['97010 Heat / Cold',j([m.hc.type,reg(m.hc.reg)])]);
+    if(m.roller&&m.roller.on)rows.push([(m.roller.code==='none'?'':(m.roller.code||'97039')+' ')+'Roller table (intersegmental traction)',j([m.roller.min&&m.roller.min+' min',reg(m.roller.reg)])||'Yes']);
     if(m.ir&&m.ir.on)rows.push(['IR / Thera',j([m.ir.min&&m.ir.min+' min',reg(m.ir.reg)])]);
     if(m.estim&&m.estim.on)rows.push(['97014 E-stim',j([m.estim.type,m.estim.int,m.estim.min&&m.estim.min+' min',m.estim.area])]);
     if(m.mfr&&m.mfr.on)rows.push(['97140 Manual therapy / MFR',j([m.mfr.min&&m.mfr.min+' min',reg(m.mfr.reg)])]);

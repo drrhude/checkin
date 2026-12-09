@@ -192,6 +192,14 @@ textarea{min-height:84px;resize:vertical;}
 <body>
 <img class="watermark" src="cvc-logo-olive.png" alt="">
 
+<div class="ov" id="idlewarn" style="z-index:200" onclick="keepGoing(event)">
+  <div class="modal" style="text-align:center;width:440px">
+    <h2>Still there?</h2>
+    <p style="color:var(--ink-sm);margin:4px 0 14px">For your privacy, this check-in will start over in <strong><span id="iw-n">30</span> seconds</strong>.</p>
+    <button class="btn btn-go" style="width:100%" onclick="keepGoing(event)">I'm still here — keep going</button>
+  </div>
+</div>
+
 <div class="ov" id="settings">
   <div class="modal">
     <button class="x" onclick="closeSettings()">✕</button>
@@ -223,7 +231,7 @@ textarea{min-height:84px;resize:vertical;}
 const ES={
 // ── Chrome / nav ──
 'Check-In':'Registro','Patient':'Paciente','Colleyville Chiropractic | CVC Spine':'Colleyville Chiropractic | CVC Spine',
-'Next →':'Siguiente →','← Back':'← Atrás','← Start over':'← Empezar de nuevo','Submit Check-In →':'Enviar registro →','Start Next Patient →':'Siguiente paciente →',
+'Next →':'Siguiente →','Still there?':'¿Sigue ahí?','I\'m still here — keep going':'Sigo aquí — continuar','For your privacy, this check-in will start over in':'Por su privacidad, este registro empezará de nuevo en','seconds':'segundos','← Back':'← Atrás','← Start over':'← Empezar de nuevo','Submit Check-In →':'Enviar registro →','Start Next Patient →':'Siguiente paciente →',
 'Optional':'Opcional','(optional)':'(opcional)','(all that apply)':'(todas las que apliquen)','(select all that apply)':'(seleccione todas las que apliquen)','Select all that apply.':'Seleccione todas las que apliquen.',
 'Select…':'Seleccione…','Yes':'Sí','No':'No','N/A':'No aplica','Other':'Otro','None':'Ninguno','Nothing':'Nada','Clear':'Borrar','Loading forms…':'Cargando formularios…',
 // ── Welcome / PIN ──
@@ -479,7 +487,10 @@ function tr1(k){
 // practice's Google Apps Script (covered by the Google Workspace BAA).
 // ════════════════════════════════════════════════════════════════
 const CFG_KEY='cvc_checkin_cfg_v3';
-const IDLE_MS=4*60*1000;
+const IDLE_MS=5*60*1000;          // quick steps (PIN, services, complaint…)
+const IDLE_LONG_MS=10*60*1000;    // reading/paperwork steps — people read slowly, that's fine
+const IDLE_WARN_S=30;             // "Still there?" countdown before anything is wiped
+const LONG_STEPS=['safety','npInfo','npHistory','hipaa','policies','consent','insurance','wl','massage'];
 let cfg={}, FORMS=null, idleT=null, LANG='en';
 // Pre-visit paperwork link (patient's own phone): checkin.html#home&u=<script url>&k=<remote key>
 const HOME=/^#home/.test(location.hash);
@@ -737,7 +748,7 @@ function flow(){
   }
   return f;
 }
-function go(id){S.cur=id;hideErr();render();window.scrollTo({top:0,behavior:'smooth'});}
+function go(id){S.cur=id;hideErr();bumpIdle();render();window.scrollTo({top:0,behavior:'smooth'});}
 async function next(){
   hideErr();
   const v=VALIDATE[S.cur];
@@ -1255,7 +1266,33 @@ let _formsP=null;
 function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{lang:LANG}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
 
 // ════════════════════ IDLE RESET (privacy) ════════════════════
-function bumpIdle(){clearTimeout(idleT);if(HOME)return;if(S.cur&&S.cur!=='welcome')idleT=setTimeout(resetAll,IDLE_MS);}
+// Any touch, scroll, tap or keystroke counts as "still here". Before wiping, the
+// patient gets a big "Still there?" box with a 30-second countdown.
+let _warnT=null,_lastBump=0;
+function idleWarnOpen(){const o=document.getElementById('idlewarn');return !!(o&&o.classList.contains('open'));}
+function bumpIdle(){
+  clearTimeout(idleT);if(HOME||typeof S==='undefined'||!S)return;
+  if(idleWarnOpen())hideIdleWarn();
+  if(S.cur&&S.cur!=='welcome'&&S.cur!=='done')idleT=setTimeout(idleFire,LONG_STEPS.includes(S.cur)?IDLE_LONG_MS:IDLE_MS);
+}
+function idleFire(){
+  // never wipe while a submit/lookup is still talking to the server
+  const b=document.getElementById('nextbtn');if(b&&b.disabled){idleT=setTimeout(idleFire,15000);return;}
+  showIdleWarn();
+}
+function showIdleWarn(){
+  const o=document.getElementById('idlewarn');let n=IDLE_WARN_S;
+  o.querySelector('.modal').innerHTML=`<h2>${t('Still there?')}</h2>
+    <p style="color:var(--ink-sm);margin:4px 0 14px">${t('For your privacy, this check-in will start over in')} <strong><span id="iw-n">${n}</span> ${t('seconds')}</strong>.</p>
+    <button class="btn btn-go" style="width:100%" onclick="keepGoing(event)">${t("I'm still here — keep going")}</button>`;
+  o.classList.add('open');
+  clearInterval(_warnT);_warnT=setInterval(()=>{n--;const el=document.getElementById('iw-n');if(el)el.textContent=n;if(n<=0){clearInterval(_warnT);resetAll();}},1000);
+}
+function hideIdleWarn(){clearInterval(_warnT);document.getElementById('idlewarn').classList.remove('open');}
+function keepGoing(e){if(e)e.stopPropagation();hideIdleWarn();bumpIdle();}
+function bumpSoft(){const n=Date.now();if(n-_lastBump<1500)return;_lastBump=n;bumpIdle();}
+['touchstart','pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true,capture:true}));
+['scroll','touchmove','wheel'].forEach(ev=>window.addEventListener(ev,bumpSoft,{passive:true,capture:true}));
 
 // ════════════════════ BOOT ════════════════════
 window.addEventListener('load',()=>{

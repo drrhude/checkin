@@ -101,6 +101,25 @@ textarea{min-height:84px;resize:vertical;}
 .msg{text-align:center;min-height:1.5em;color:var(--red);font-weight:600;margin-top:12px;}
 .msg.ok{color:var(--olive-dk);}
 
+/* BODY MAP (same scan images as the website body map) */
+.bmk{background:#1F251D;border-color:#1F251D;color:#ECE6D9;padding:14px 14px 16px;}
+.bmk .cl{color:#A9AE98;}
+.bmk-hint{font-size:.92rem;color:rgba(236,230,217,.8);margin:-2px 0 8px;}
+.bmk-stage{position:relative;max-width:400px;margin:0 auto;}
+.bmk-fig{position:relative;aspect-ratio:880/1168;background:radial-gradient(ellipse 60% 55% at 50% 45%,#2b3328 0%,#1F251D 75%);}
+.bmk-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 70%,transparent 100%);pointer-events:none;}
+.bmk-side{position:absolute;top:2%;font:700 .8rem/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(169,174,152,.85);}
+.bmk-side.l{left:2%}.bmk-side.r{right:2%}
+.bmk-view{position:absolute;bottom:2%;left:2%;font:700 .72rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:rgba(169,174,152,.75);}
+.bmk-dot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:transparent;border-radius:50%;cursor:pointer;z-index:2;}
+.bmk-dot::before{content:"";position:absolute;inset:14px;border-radius:50%;background:#ECE6D9;box-shadow:0 0 0 2px rgba(180,147,90,.9),0 0 14px 4px rgba(180,147,90,.5);}
+.bmk-dot::after{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid rgba(236,230,217,.7);animation:bmkPulse 2.4s ease-out infinite;}
+.bmk-dot.on::before{inset:10px;background:#b08d57;box-shadow:0 0 0 3px #ECE6D9,0 0 22px 8px rgba(180,147,90,.75);}
+.bmk-dot.on::after{animation:none;border-color:transparent;}
+.bmk-dot .tip{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);white-space:nowrap;font:700 .7rem/1 'DM Sans',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#1F251D;background:#ECE6D9;padding:5px 8px;border-radius:6px;display:none;pointer-events:none;}
+.bmk-dot.on .tip{display:block;}
+@keyframes bmkPulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.bmk-turn{display:block;margin:10px auto 0;font:600 .95rem/1 'DM Sans',sans-serif;color:#ECE6D9;background:rgba(236,230,217,.08);border:1.5px solid rgba(180,147,90,.6);border-radius:100px;padding:12px 22px;cursor:pointer;}
 /* REGION PAIN */
 .reg{border:1px solid var(--border-lt);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--bg);}
 .reg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-weight:700;}
@@ -242,7 +261,7 @@ const ES={
 'Anything we should avoid?':'¿Algo que debamos evitar?','Lying face down':'Acostado boca abajo','Lying on my side':'Acostado de lado','Neck twisting':'Girar el cuello','Pressure on my chest':'Presión en el pecho',
 'Anything else to avoid?':'¿Algo más que evitar?','Anything else we should know?':'¿Algo más que debamos saber?','e.g., recent surgery, pregnancy, past bad experience…':'ej., cirugía reciente, embarazo, mala experiencia anterior…',
 // ── Complaint ──
-'How are you feeling?':'¿Cómo se siente?','Where are you hurting?':'¿Dónde le duele?','Tap every area that bothers you, then rate each one.':'Toque cada área que le moleste y califique cada una.',
+'How are you feeling?':'¿Cómo se siente?','Where are you hurting?':'¿Dónde le duele?','Tap the body where it hurts':'Toque el cuerpo donde le duele','Or pick from the list':'O elija de la lista','Show my back':'Ver mi espalda','Show my front':'Ver mi frente','FRONT':'FRENTE','BACK':'ESPALDA','Tap every area that bothers you, then rate each one.':'Toque cada área que le moleste y califique cada una.',
 'Compared to your last visit':'Comparado con su última visita','😊 Better':'😊 Mejor','😐 Same':'😐 Igual','😟 Worse':'😟 Peor','Areas':'Áreas',
 'Neck':'Cuello','Mid-Back':'Espalda media','Low Back':'Espalda baja','SI / Pelvis':'Sacroilíaca / Pelvis','Shoulder':'Hombro','Elbow':'Codo','Wrist / Hand':'Muñeca / Mano','Hip':'Cadera','Knee':'Rodilla',
 'Ankle / Foot':'Tobillo / Pie','Feet / Hands (Neuropathy)':'Pies / Manos (Neuropatía)','Headache / TMJ':'Dolor de cabeza / Mandíbula (ATM)','No Pain Today':'Sin dolor hoy','Where else?':'¿Dónde más?',
@@ -607,6 +626,43 @@ document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset
 document.addEventListener('change',e=>{const b=e.target.dataset&&e.target.dataset.bind;if(!b)return;setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);onChange(b);if(e.target.tagName==='SELECT'||e.target.type==='checkbox')render(true);});
 
 function onChange(path){if(path.indexOf('prefs.')===0)S.prefsDirty=true;}
+// ── BODY MAP ── tap the body instead of reading a list. Same region names, so notes/outcome measures are unchanged.
+// [region, side, x%, y%]. Front view: patient's Right is on the viewer's left. Back view: patient's Left is on the viewer's left.
+let BMV='f';
+const BM={
+ f:[['Headache / TMJ','',50,5],['Neck','',50,13.5],
+    ['Shoulder','Right',38.5,19.5],['Shoulder','Left',61.5,19.5],['Elbow','Right',32,34.5],['Elbow','Left',68,34.5],
+    ['Wrist / Hand','Right',24.5,46],['Wrist / Hand','Left',75.5,46],['Hip','Right',42.5,44],['Hip','Left',57.5,44],
+    ['Knee','Right',42,65.5],['Knee','Left',58,65.5],['Ankle / Foot','Right',41,90],['Ankle / Foot','Left',59,90]],
+ b:[['Headache / TMJ','',50,5],['Neck','',50,12],['Mid-Back','',50,26],['Low Back','',50,35.5],['SI / Pelvis','',50,42.5],
+    ['Shoulder','Left',38.5,19.5],['Shoulder','Right',61.5,19.5],['Elbow','Left',31,33.5],['Elbow','Right',69,33.5],
+    ['Wrist / Hand','Left',24,46],['Wrist / Hand','Right',76,46],['Hip','Left',40,47.5],['Hip','Right',60,47.5],
+    ['Knee','Left',42,66.5],['Knee','Right',58,66.5],['Ankle / Foot','Left',42,92],['Ankle / Foot','Right',58,92]]
+};
+function bmOn(name,side){const r=S.sub.regions.find(x=>x.name===name);if(!r)return false;if(!side)return true;return !r.side||r.side==='Both'||r.side===side;}
+function bodyMap(){
+  const front=BMV==='f';
+  return `<div class="card bmk"><div class="cl">Tap the body where it hurts</div>
+  <div class="bmk-stage"><div class="bmk-fig">
+    <img src="img/bodymap-${front?'front':'back'}.webp" alt="" width="880" height="1168">
+    ${(()=>{const R=LANG==='es'?'D':'R',L=LANG==='es'?'I':'L';return `<span class="bmk-side l">${front?R:L}</span><span class="bmk-side r">${front?L:R}</span>`})()}
+    <span class="bmk-view">${front?'FRONT':'BACK'}</span>
+    ${BM[BMV].map(([n,sd,x,y])=>`<button type="button" class="bmk-dot${bmOn(n,sd)?' on':''}" data-bm="${esc(n)}" data-bmside="${sd}" style="left:${x}%;top:${y}%" aria-label="${esc((sd?sd+' ':'')+n)}"><span class="tip">${esc(n)}</span></button>`).join('')}
+  </div></div>
+  <button type="button" class="bmk-turn" data-bmturn><span aria-hidden="true">↻</span> <span>${front?'Show my back':'Show my front'}</span></button></div>`;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-bmturn]')){BMV=BMV==='f'?'b':'f';bumpIdle();render(true);return;}
+  const d=e.target.closest('[data-bm]');if(!d)return;
+  const n=d.dataset.bm,sd=d.dataset.bmside;let regs=S.sub.regions.slice();S.noPain=false;
+  const i=regs.findIndex(x=>x.name===n);
+  if(!sd){if(i>-1)regs.splice(i,1);else regs.push({name:n,side:'',pain:''});}
+  else if(i<0)regs.push({name:n,side:sd,pain:''});
+  else{const r=Object.assign({},regs[i]);const set=new Set(r.side==='Both'?['Left','Right']:r.side?[r.side]:[]);
+    if(!r.side){set.add(sd);}else if(set.has(sd))set.delete(sd);else set.add(sd);
+    if(!set.size)regs.splice(i,1);else{r.side=set.size===2?'Both':[...set][0];regs[i]=r;}}
+  S.sub.regions=regs;bumpIdle();render(true);
+});
 // regions use objects; chips() needs names
 function regionChips(){
   const names=S.sub.regions.map(r=>r.name);
@@ -821,7 +877,8 @@ complaint:{html:()=>{
   <h1>${est?'How are you feeling?':'Where are you hurting?'}</h1>
   <p class="lead">Tap every area that bothers you, then rate each one.</p>
   ${est&&L?`<div class="card"><div class="cl">Compared to your last visit</div>${chips('sub.overall',['😊 Better','😐 Same','😟 Worse'].map(x=>[x.slice(3),x]))}</div>`:''}
-  <div class="card"><div class="cl">Areas</div>${regionChips()}
+  ${bodyMap()}
+  <div class="card"><div class="cl">Or pick from the list</div>${regionChips()}
     ${S.sub.regions.some(r=>r.name==='Other')?inp('sub.otherReg','','Where else?'):''}</div>
   ${S.sub.regions.length?`<div class="card"><div class="cl">Pain right now — each area (0 = none, 10 = worst)</div>
     ${S.sub.regions.map((r,i)=>`<div class="reg"><div class="reg-h"><span>${esc(r.name)}</span>

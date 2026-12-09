@@ -406,8 +406,8 @@ const ES={
 "Snap a photo! You'll use it to check in next time.":'¡Tómele una foto! Lo usará para registrarse la próxima vez.','⚠ Please let the front desk know about your symptoms right away.':'⚠ Por favor avise a la recepción sobre sus síntomas de inmediato.',
 'Ready for the next patient in':'Siguiente paciente en',
 'Welcome to Colleyville Chiropractic':'Bienvenido a Colleyville Chiropractic',
-"Let's get your new-patient paperwork done before your visit. It takes about 10 minutes, and you'll create a PIN so check-in at the office takes seconds.":'Vamos a completar sus formularios de paciente nuevo antes de su visita. Toma unos 10 minutos y creará un PIN para que registrarse en la oficina tome solo segundos.',
-'Start my paperwork':'Empezar mis formularios','New patients':'Pacientes nuevos',
+"Let's get your paperwork done before your visit, so all you do at the office is check in. It takes about 10 minutes, and you'll create a PIN so check-in takes seconds.":'Vamos a completar sus formularios antes de su visita, para que en la oficina solo tenga que registrarse. Toma unos 10 minutos y creará un PIN para que registrarse tome solo segundos.',
+'Start my paperwork':'Empezar mis formularios','New patients':'Pacientes nuevos','New patients, and current patients updating their info':'Pacientes nuevos, y pacientes actuales que actualizan su información',
 'Your answers go straight to our secure, HIPAA-protected system. Nothing is saved on your phone.':'Sus respuestas van directo a nuestro sistema seguro y protegido por HIPAA. Nada se guarda en su teléfono.',
 '📱 I did my paperwork online':'📱 Ya llené mis formularios en línea','Just enter the PIN you created':'Solo ingrese el PIN que creó',
 "Here's what you told us when you filled it out.":'Esto nos dijo cuando llenó sus formularios.',
@@ -743,9 +743,9 @@ const SCREENS={
 welcome:{nav:false,html:()=>HOME?`
   <div style="padding-top:24px"></div>
   <h1 class="center" style="font-size:2.4rem">Welcome to Colleyville Chiropractic</h1>
-  <p class="lead center">Let's get your new-patient paperwork done before your visit. It takes about 10 minutes, and you'll create a PIN so check-in at the office takes seconds.</p>
+  <p class="lead center">Let's get your paperwork done before your visit, so all you do at the office is check in. It takes about 10 minutes, and you'll create a PIN so check-in takes seconds.</p>
   <div class="center" style="margin:-4px 0 18px"><button class="langbtn${LANG==='es'?' es':''}" onclick="toggleLang()">${LANG==='es'?'🌐 English':'🌐 ¿Prefiere español? Toque aquí'}</button></div>
-  <div class="bigbtn primary" style="max-width:420px;margin:0 auto" onclick="startMode('new')"><div class="ic">📝</div><div class="t">Start my paperwork</div><div class="s">New patients</div></div>
+  <div class="bigbtn primary" style="max-width:420px;margin:0 auto" onclick="startMode('new')"><div class="ic">📝</div><div class="t">Start my paperwork</div><div class="s">New patients, and current patients updating their info</div></div>
   <p class="center" style="margin-top:22px;color:var(--ink-sm);font-size:.9rem">Your answers go straight to our secure, HIPAA-protected system. Nothing is saved on your phone.</p>`:`
   <div style="padding-top:30px"></div>
   <h1 class="center" style="font-size:3rem">Welcome</h1>

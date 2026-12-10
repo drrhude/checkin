@@ -273,7 +273,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <label class="fl">Start date (fills in the visit dates)</label><input type="date" id="ag-start">
     <div id="ag-care-w" style="display:flex;gap:8px;flex-wrap:wrap">
       <div id="ag-an-w"><label class="fl">Anodyne sessions a day</label><input type="text" id="ag-an" placeholder="blank = write in" style="width:150px"></div>
-      <div id="ag-th-w"><label class="fl">TheraRay min / times a day</label><input type="text" id="ag-thm" placeholder="min" style="width:70px"> <input type="text" id="ag-tht" placeholder="times" style="width:70px"></div>
+      <div id="ag-th-w"><label class="fl">TheraRay sessions a day</label><input type="text" id="ag-tht" placeholder="blank = write in" style="width:150px"></div>
     </div>
     <label class="fl">Language</label><select id="ag-lang"><option value="en">English</option><option value="es">Español</option></select>
     <div class="ag-warn" id="ag-check"></div>
@@ -763,7 +763,7 @@ function agPaint(first){if(!AG)return;const t=$('ag-tier').value,devs=NPPlan.DEV
   $('ag-status').innerHTML=`Fee on the agreement <b>${NPPlan.money(d.fee)}</b>`+(d.plan.visits==='program'?` · unused visits refund at <b>$${d.refundVisit.toFixed(2)}</b> each`:'');}
 function agData(){if(!npPrices)throw new Error(npPricesErr||'Prices not loaded.');
   return NPPaper.data(npPrices,{lang:$('ag-lang').value,first:AG.first,last:AG.last,date:new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),
-    start:$('ag-start').value,plan:agPlan(),pay:$('ag-pay').value,care:{anodyneTimes:$('ag-an').value.trim(),theraMin:$('ag-thm').value.trim(),theraTimes:$('ag-tht').value.trim()}});}
+    start:$('ag-start').value,plan:agPlan(),pay:$('ag-pay').value,care:{anodyneTimes:$('ag-an').value.trim(),theraTimes:$('ag-tht').value.trim()}});}
 const agNow=()=>new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
 function agOpenPdf(bytes,w){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));if(w)w.location.href=url;else toast(`PDF ready: <a href="${url}" target="_blank" rel="noopener">open it</a> (pop-up was blocked).`,false,15000);}
 async function agPreview(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-status').textContent=e.message;return;}

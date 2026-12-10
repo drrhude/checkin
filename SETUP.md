@@ -10,7 +10,7 @@ What's new: in **Signed today**, a signed **NeuroPath Exam** has a **✍️ Agre
 - **Sign here:** the patient reads the agreement and signs on this screen. The signed agreement and the care packet are saved in Signed Notes.
 - **Send to iPad:** the check-in iPad shows a button on its welcome screen. The patient reads and signs there, and the signed agreement is saved with the exam. The care packet is saved when you send. **Take it back** removes it from the iPad (it also clears itself after 30 minutes).
 
-The yellow box lists device steps that still need your check (Anodyne sessions a day, TheraRay, nutrition kit dosing). Fill in the Anodyne and TheraRay boxes to print them; left blank, the packet prints a line to write on. To make a value the default, set it in `CARE_DEFAULTS` at the top of `neuropath/paperwork.js`.
+The yellow box lists device steps that still need your check (Anodyne and TheraRay sessions a day, with what each manual says; ReBuilder stays at the manual's twice a day). The nutrition kit section points patients to the instructions that come with the kit. Fill in the Anodyne and TheraRay sessions-a-day boxes to print them; left blank, the packet prints a line to write on. To make a value the default, set it in `CARE_DEFAULTS` at the top of `neuropath/paperwork.js`.
 
 Have a Texas attorney review the agreement wording (`neuropath/paperwork.js`, the `AG` section) before using it with patients.
 

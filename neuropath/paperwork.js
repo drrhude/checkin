@@ -12,10 +12,15 @@
  * To add another program (chiro, shockwave, weight loss): copy this file's shape. Words live in
  * the AG / CARE tables, the builders only arrange blocks, and core.js handles pages, PDF and signing.
  *
- * Device steps come from the manufacturers' manuals (ReBuilder 2407 user manual; Anodyne Freedom 300
- * and Anodyne home unit manuals). Where no public guide was found (TheraRay, nutrition kit dosing,
- * how many Anodyne sessions a day), the packet prints a blank for Dr. Rudy to fill in, or uses the
- * value set in CARE_DEFAULTS below. UNCONFIRMED lists what still needs his check.
+ * Device steps come from the manufacturers' manuals:
+ *  - ReBuilder 2407 user manual: 30 min twice a day, 6 to 8 h apart; a third daily session only
+ *    with care, starting at 15 min.
+ *  - Anodyne Model 300 home systems manual (Rev O, p.14): one 30-min session daily or every other day;
+ *    up to four 30-min sessions per leg/foot a day by symptom severity, 3 to 4 h apart.
+ *  - TheraRay (theraray.org): 30 to 60 seconds per treatment area; no times-a-day guidance found.
+ * Nutrition kits come with their own instructions, so the packet points patients to those.
+ * Where a guide leaves the choice to the clinician (sessions a day), the packet prints a blank for
+ * Dr. Rudy to fill in, or uses the value set in CARE_DEFAULTS below. UNCONFIRMED lists what needs his check.
  *
  * Prices are not in this file (the site is public): the waiting room passes them in from NP_PRICES.
  */
@@ -26,15 +31,14 @@
   /** Device numbers the manuals don't give publicly. Fill these in once confirmed (null prints a blank line to write in). */
   const CARE_DEFAULTS = {
     anodyneMin: 30,          // Anodyne manuals: auto-off at 30 min; never more than 30 min on one area
-    anodyneTimes: null,      // sessions a day: not in the public manual
-    theraMin: null,          // TheraRay: no public manual found
-    theraTimes: null
+    anodyneTimes: null,      // sessions a day: Model 300 manual allows 1 (daily) up to 4, 3-4 h apart; clinician picks
+    theraTimes: null         // TheraRay sessions a day: no public guidance; clinician picks
   };
   /** What Dr. Rudy should confirm before relying on the care packet. Shown in the waiting room. */
   const UNCONFIRMED = [
-    'Anodyne: how many sessions a day (the public manual gives 30 minutes per area, not how often).',
-    'TheraRay: minutes and sessions a day, and its own safety notes (no public manual found; steps use the Anodyne light-pad cautions).',
-    'Nutrition kit: which products and doses (Blueprint\'s kit directions sit behind the BPA sign-in, so the packet has a write-in table).'
+    'Anodyne: sessions a day. The Model 300 home manual says once a day or every other day, and up to 4 sessions of 30 minutes a day by symptom severity, 3 to 4 hours apart. Three a day fits.',
+    'ReBuilder: the packet says twice a day. Its manual does not generally suggest more than two; a third session starts at 15 minutes.',
+    'TheraRay: sessions a day and its own safety notes. Its site gives 30 to 60 seconds per area and nothing on how often; the steps borrow the Anodyne light-pad cautions.'
   ];
 
   const esc = s => P().esc(s);
@@ -163,7 +167,8 @@
       rbDo: 'ReBuilder 2407 on your feet', rbHow: '30 min, twice a day, 6 to 8 hours apart',
       anDo: n => (n > 1 ? 'Anodyne light pads' : 'Anodyne light pads') + ' on your feet and calves', thDo: 'TheraRay light',
       lightHow: (min, times) => blank(min) + ' min per area, ' + blank(times) + ' time(s) a day',
-      kitDo: 'Nutrition kit', kitHow: 'As marked in the kit table below',
+      thHow: times => '30 to 60 sec per area, ' + blank(times) + ' time(s) a day',
+      kitDo: 'Nutrition kit', kitHow: 'Follow the instructions that come with your kit',
       feetDo: 'Check your feet', feetHow: '2 minutes, every day',
       visH: 'Your visit schedule',
       visCols: ['Week', 'Date', 'What happens'],
@@ -184,6 +189,7 @@
       an: [
         'Sit down with bare feet (no socks). Slide your forefoot into the sandal and rest your heel on the foot pad. Strap the calf pad to the back of your calf, snug but not tight.',
         'Turn the unit on. A session runs 30 minutes and the unit turns itself off. Never treat one area for more than 30 minutes.',
+        'If you use it more than once a day, wait 3 to 4 hours between sessions on the same leg.',
         'Lift the pads every 10 minutes to look at your skin. A light pink color that fades is normal.',
         'Do not stand on the pads or press hard on them, and do not fall asleep during a session.',
         'Do not use the pads over pain patches or heat rubs (like Bengay or Icy Hot), over an active cancer, near the womb during pregnancy, or over skin that is broken or very sensitive.',
@@ -191,15 +197,14 @@
       ],
       th: [
         'Use your TheraRay exactly as we show you at your first appointment.',
-        'Sessions: ____ minutes per area, ____ times a day (Dr. Rudy fills these in).',
+        'Sessions: 30 to 60 seconds per area, ____ times a day (Dr. Rudy fills this in).',
         'Check your skin during and after each session. A light pink color that fades is normal.',
         'Do not use it over pain patches or heat rubs, over an active cancer, near the womb during pregnancy, or over broken skin, and do not fall asleep during a session.'
       ],
       lightStop: 'Stop and call us if the pads feel too hot, or if your skin stays red like a sunburn for more than 8 hours.',
       thStop: 'Stop and call us if the light feels too hot, or if your skin stays red like a sunburn for more than 8 hours.',
       kitH: 'Your nutrition kit',
-      kitP: k => 'Your ' + k + ' kit is a 3-month supply of targeted nutritional support. Take each product exactly as its label says. We mark your schedule here at your first appointment.',
-      kitCols: ['Product', 'Morning', 'Midday', 'Evening', 'Notes'],
+      kitP: k => 'Your ' + k + ' kit is a 3-month supply of targeted nutritional support. It comes with its own instructions. Follow them, and take each product exactly as its label says.',
       kitTip: 'Bring every bottle to your week 12 visit so we can plan your refill.',
       feetH: 'Daily foot care',
       feet: [
@@ -240,7 +245,8 @@
       rbDo: 'ReBuilder 2407 en sus pies', rbHow: '30 min, dos veces al día, con 6 a 8 horas entre sesiones',
       anDo: () => 'Almohadillas de luz Anodyne en pies y pantorrillas', thDo: 'Luz TheraRay',
       lightHow: (min, times) => blank(min) + ' min por área, ' + blank(times) + ' vez/veces al día',
-      kitDo: 'Kit de nutrición', kitHow: 'Como se marca en la tabla del kit',
+      thHow: times => '30 a 60 seg por área, ' + blank(times) + ' vez/veces al día',
+      kitDo: 'Kit de nutrición', kitHow: 'Siga las instrucciones que vienen con su kit',
       feetDo: 'Revisar sus pies', feetHow: '2 minutos, todos los días',
       visH: 'Su calendario de visitas',
       visCols: ['Semana', 'Fecha', 'Qué pasa'],
@@ -261,6 +267,7 @@
       an: [
         'Siéntese con los pies descalzos (sin calcetines). Meta la parte de adelante del pie en la sandalia y apoye el talón en la almohadilla del pie. Sujete la almohadilla de la pantorrilla atrás de la pantorrilla, firme pero no apretada.',
         'Encienda el equipo. Cada sesión dura 30 minutos y el equipo se apaga solo. Nunca trate una misma área por más de 30 minutos.',
+        'Si la usa más de una vez al día, espere de 3 a 4 horas entre sesiones en la misma pierna.',
         'Levante las almohadillas cada 10 minutos para revisar su piel. Un color rosado leve que desaparece es normal.',
         'No se pare sobre las almohadillas ni las presione fuerte, y no se duerma durante la sesión.',
         'No use las almohadillas sobre parches para el dolor o pomadas de calor (como Bengay o Icy Hot), sobre un cáncer activo, cerca del vientre durante el embarazo, ni sobre piel abierta o muy sensible.',
@@ -268,15 +275,14 @@
       ],
       th: [
         'Use su TheraRay exactamente como le enseñamos en su primera cita.',
-        'Sesiones: ____ minutos por área, ____ veces al día (el Dr. Rudy los llena).',
+        'Sesiones: 30 a 60 segundos por área, ____ veces al día (el Dr. Rudy lo llena).',
         'Revise su piel durante y después de cada sesión. Un color rosado leve que desaparece es normal.',
         'No la use sobre parches para el dolor o pomadas de calor, sobre un cáncer activo, cerca del vientre durante el embarazo ni sobre piel abierta, y no se duerma durante la sesión.'
       ],
       lightStop: 'Pare y llámenos si las almohadillas se sienten demasiado calientes, o si su piel sigue roja como quemada por el sol por más de 8 horas.',
       thStop: 'Pare y llámenos si la luz se siente demasiado caliente, o si su piel sigue roja como quemada por el sol por más de 8 horas.',
       kitH: 'Su kit de nutrición',
-      kitP: k => 'Su kit ' + k + ' es un suministro de 3 meses de apoyo nutricional específico. Tome cada producto exactamente como dice su etiqueta. Marcamos su horario aquí en su primera cita.',
-      kitCols: ['Producto', 'Mañana', 'Mediodía', 'Noche', 'Notas'],
+      kitP: k => 'Su kit ' + k + ' es un suministro de 3 meses de apoyo nutricional específico. Viene con sus propias instrucciones. Sígalas y tome cada producto exactamente como dice su etiqueta.',
       kitTip: 'Traiga todos los frascos a su visita de la semana 12 para planear su resurtido.',
       feetH: 'Cuidado diario de los pies',
       feet: [
@@ -324,7 +330,7 @@
 
   /**
    * Everything the agreement and care packet need, from the plan, the prices and the waiting-room picks.
-   * o = { lang, first, last, date, start, plan, pay, clinician, care:{anodyneTimes,theraMin,theraTimes} }
+   * o = { lang, first, last, date, start, plan, pay, clinician, care:{anodyneTimes,theraTimes} }
    */
   function data(prices, o) {
     const n = N().norm(o.plan), pr = N().price(prices, o.plan);
@@ -413,7 +419,7 @@
     const day = [];
     if (dv.rb) day.push([t.am + ' + ' + t.pm, esc(t.rbDo), esc(t.rbHow)]);
     if (dv.anodyne) day.push([t.daily, esc(t.anDo(dv.anodyne)), t.lightHow(c.anodyneMin, c.anodyneTimes)]);
-    if (dv.thera) day.push([t.daily, esc(t.thDo), t.lightHow(c.theraMin, c.theraTimes)]);
+    if (dv.thera) day.push([t.daily, esc(t.thDo), t.thHow(c.theraTimes)]);
     if (dv.either || dv.best) day.push([t.daily, esc(lang === 'es' ? 'Su equipo en casa (se elige al empezar)' : 'Your home device (we pick it at your start)'), esc(lang === 'es' ? 'Como le enseñamos al empezar' : 'As shown at your start')]);
     day.push([t.daily, esc(t.kitDo), esc(t.kitHow)]);
     day.push([t.daily, esc(t.feetDo), esc(t.feetHow)]);
@@ -432,13 +438,11 @@
     if (dv.rb) blocks.push('<h2>' + esc(t.rbH) + '</h2><p class="small" style="margin:0 0 4px">' + esc(t.rbK) + '</p>' + list(escList(t.rb), 'ol') + '<div class="box gold small"><b>' + esc(t.rbSafe) + '</b></div>');
     if (dv.anodyne) blocks.push('<h2>' + esc(t.anH) + '</h2><p class="small" style="margin:0 0 4px">' + esc(t.lightK) + '</p>' + list(escList(t.an), 'ol') + '<div class="box gold small"><b>' + esc(t.lightStop) + '</b></div>');
     if (dv.thera) blocks.push('<h2>' + esc(t.thH) + '</h2><p class="small" style="margin:0 0 4px">' + esc(t.lightK) + '</p>' +
-      list(escList(t.th).map(x => x.replace(/____/g, '<span class="blank">&nbsp;</span>')), 'ol').replace('<span class="blank">&nbsp;</span>', blank(c.theraMin)).replace('<span class="blank">&nbsp;</span>', blank(c.theraTimes)) +
+      list(escList(t.th).map(x => x.includes('____') ? (c.theraTimes ? x.replace(/ \([^)]*\)\.$/, '.') : x).replace('____', blank(c.theraTimes)) : x), 'ol') +
       '<div class="box gold small"><b>' + esc(t.thStop) + '</b></div>');
     // kit
-    blocks.push('<h2>' + esc(t.kitH) + '</h2><p style="font-size:12.5px;color:var(--ink-md)">' + esc(t.kitP(n.kit)) + '</p><table class="grid"><thead><tr>' +
-      t.kitCols.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
-      [0, 1, 2, 3, 4].map(() => '<tr><td class="w" style="width:32%"></td><td></td><td></td><td></td><td style="width:22%"></td></tr>').join('') +
-      '</tbody></table><p class="small" style="margin-top:4px">' + esc(t.kitTip) + '</p>');
+    blocks.push('<h2>' + esc(t.kitH) + '</h2><p style="font-size:12.5px;color:var(--ink-md)">' + esc(t.kitP(n.kit)) + '</p>' +
+      '<p class="small" style="margin-top:4px">' + esc(t.kitTip) + '</p>');
     // feet + watch
     blocks.push('<h2>' + esc(t.feetH) + '</h2>' + list(escList(t.feet)));
     // watch lists: leave out the lines about a device they don't have (ReBuilder line is ok[0]; light lines are call[2] and ok[1])

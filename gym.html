@@ -282,7 +282,7 @@ a{color:var(--brass)!important;}
     <div><div class="top-title">Gym <em>Log</em></div><div class="top-sub">REBUILT 52 · Dr. Rudy</div></div>
   </div>
   <div class="top-r">
-    <span class="live" id="live"><i></i><span id="live-txt">…</span></span>
+    <span class="live" id="live" onclick="if(lastErr)toast(lastErr)"><i></i><span id="live-txt">…</span></span>
     <button class="tbtn" onclick="openSettings()" aria-label="Settings">⚙</button>
   </div>
 </div>
@@ -558,7 +558,7 @@ async function api(action,payload,over){
 }
 function live(state,txt){const l=$('live');l.className='live'+(state?' '+state:'');$('live-txt').textContent=txt;}
 function pendingCount(){return dirty.sessions.length+dirty.sets.length+dirty.checkins.length+(dirty.settings?1:0);}
-let syncTimer=null,syncing=false;
+let syncTimer=null,syncing=false,lastErr='';
 function scheduleSync(){clearTimeout(syncTimer);live('busy',pendingCount()+' to save');syncTimer=setTimeout(()=>sync(false),1500);}
 async function sync(pull){
   if(syncing)return;const c=cfg();if(!c.url||!c.key){live('err','Not set up');return;}
@@ -584,7 +584,8 @@ async function sync(pull){
       db=fresh;saveLocal();render();
     }
     live('',pendingCount()?pendingCount()+' to save':'Saved');
-  }catch(e){live('err',/fetch|network|load/i.test(e.message)?'Offline · '+pendingCount()+' waiting':e.message.slice(0,40));}
+  }catch(e){lastErr=e.message;const net=/fetch|network|load failed|pattern|JSON/i.test(e.message);
+    live('err',net?(navigator.onLine?'Script not answering':'Offline')+(pendingCount()?' · '+pendingCount()+' waiting':''):e.message.slice(0,40));}
   finally{syncing=false;if(pendingCount()&&!syncTimer)scheduleSync();}
 }
 window.addEventListener('online',()=>sync(true));

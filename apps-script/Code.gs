@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v8: NeuroPath plan sheet + results + packet saved with the exam note)
+ * CVC Check-In — Google Apps Script backend (v12: + private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -209,7 +209,8 @@ function doPost(e) {
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
-    npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_ };
+    npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
+    gymLoad: gymLoad_, gymSave: gymSave_ };
 
   try {
     ensureSchema_();
@@ -1479,3 +1480,83 @@ const FORMS_ES = {
     ]
   }
 };
+
+
+// ───────────────────────────── GYM TRACKER (doctor only, gym.html) ─────────────────────────────
+/**
+ * Dr. Rudy's personal training log. Lives in its OWN spreadsheet ("CVC Gym Log"), created by this
+ * script on first use and never shared, so it is separate from the clinic's patient sheet.
+ * Its ID is kept in the GYM_SHEET_ID script property. Every row is upserted by its id.
+ */
+const GYM_TABS = {
+  Sessions: ['id','date','phase','week','day','dayName','startedAt','finishedAt','notes','deleted','updatedAt'],
+  Sets: ['id','sessionId','date','phase','day','slot','planned','exercise','setNo','weight','reps','rir','note','deleted','updatedAt'],
+  Checkins: ['id','date','weight','bodyFat','muscleMass','visceralFat','water','waist','notes','deleted','updatedAt'],
+  Settings: ['id','json','updatedAt']
+};
+
+function gymSs_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('GYM_SHEET_ID');
+  let ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('CVC Gym Log (Dr. Rudy, private)');
+    props.setProperty('GYM_SHEET_ID', ss.getId());
+  }
+  Object.keys(GYM_TABS).forEach(function (name) {
+    let sh = ss.getSheetByName(name);
+    if (!sh) {
+      sh = ss.insertSheet(name);
+      sh.getRange(1, 1, 1, GYM_TABS[name].length).setValues([GYM_TABS[name]]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+      sh.getRange('A:Z').setNumberFormat('@');
+    }
+  });
+  const stray = ss.getSheetByName('Sheet1');
+  if (stray && ss.getSheets().length > 1) ss.deleteSheet(stray);
+  return ss;
+}
+
+function gymRows_(ss, name) {
+  const vals = ss.getSheetByName(name).getDataRange().getValues();
+  const head = vals.shift().map(String);
+  return vals.filter(r => r[0] !== '').map(r => { const o = {}; head.forEach((h, j) => o[h] = r[j] === '' ? '' : String(r[j])); return o; });
+}
+
+function gymLoad_() {
+  const ss = gymSs_();
+  const out = { sheetUrl: ss.getUrl() };
+  ['Sessions', 'Sets', 'Checkins'].forEach(n => out[n.toLowerCase()] = gymRows_(ss, n).filter(r => r.deleted !== '1'));
+  const st = gymRows_(ss, 'Settings').find(r => r.id === 'main');
+  out.settings = st ? parse_(st.json, {}) : {};
+  return out;
+}
+
+/** req: { sessions:[], sets:[], checkins:[], settings:{} } — each row has an id; deleted:'1' hides it. */
+function gymSave_(req) {
+  return withLock_(function () {
+    const ss = gymSs_();
+    const stamp = now_();
+    const write = function (name, list) {
+      if (!Array.isArray(list) || !list.length) return 0;
+      const sh = ss.getSheetByName(name);
+      const head = GYM_TABS[name];
+      const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+      const fresh = [];
+      list.slice(0, 2000).forEach(function (o) {
+        if (!o || !o.id) return;
+        o = Object.assign({}, o, { updatedAt: stamp });
+        const row = head.map(h => o[h] === undefined || o[h] === null ? '' : clip_(o[h], 2000));
+        const i = ids.indexOf(String(o.id));
+        if (i > -1) sh.getRange(i + 2, 1, 1, head.length).setNumberFormat('@').setValues([row]);
+        else { fresh.push(row); ids.push(String(o.id)); }
+      });
+      if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, head.length).setNumberFormat('@').setValues(fresh);
+      return list.length;
+    };
+    const n = write('Sessions', req.sessions) + write('Sets', req.sets) + write('Checkins', req.checkins);
+    if (req.settings && typeof req.settings === 'object') write('Settings', [{ id: 'main', json: JSON.stringify(req.settings) }]);
+    return { saved: n, at: stamp };
+  });
+}

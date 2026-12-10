@@ -1,6 +1,6 @@
 # CVC Check-In: Setup
 
-## Update to v12 (NeuroPath program agreement + take-home care packet)
+## Update to v13 (NeuroPath program agreement + take-home care packet)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. Two sheet columns (`agreementUrl`, `careUrl`) are added automatically.
 3. Merge the pull request after the script is deployed, then reload the waiting room and the check-in iPad.
@@ -13,6 +13,12 @@ What's new: in **Signed today**, a signed **NeuroPath Exam** has a **✍️ Agre
 The yellow box lists device steps that still need your check (Anodyne sessions a day, TheraRay, nutrition kit dosing). Fill in the Anodyne and TheraRay boxes to print them; left blank, the packet prints a line to write on. To make a value the default, set it in `CARE_DEFAULTS` at the top of `neuropath/paperwork.js`.
 
 Have a Texas attorney review the agreement wording (`neuropath/paperwork.js`, the `AG` section) before using it with patients.
+
+## Update to v12 (private gym tracker)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
+
+What's new: `gym.html` (also at colleyvillechiropractic.com/portal/gym, and the 🏋️ Gym button in the Waiting Room) is Dr. Rudy's personal REBUILT 52 training log. It uses the **doctor key**, so only the doctor side can open it; on a device where the Waiting Room is already set up it signs in by itself. The first time it loads, the script creates a separate Google Sheet called **CVC Gym Log (Dr. Rudy, private)** in the script owner's Drive. That sheet is never shared and holds no patient data. Its ID is saved in the `GYM_SHEET_ID` script property.
 
 ## Update to v11 (Tanita body composition)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.

@@ -194,6 +194,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
     <button class="tbtn" onclick="openWalkin()" title="Patient didn't check in on the iPad">＋ Didn't sign in</button>
     <button class="tbtn" onclick="openBacklog()" title="Unfinished notes from Jane">📋 Backlog <span id="bk-ct"></span></button>
+    <a class="tbtn" href="gym.html" title="Your training log" style="text-decoration:none">🏋️ Mark 52</a>
     <button class="tbtn" onclick="refresh(true)">↻ Refresh</button>
     <button class="tbtn" onclick="lockNow()" title="Hide patient info">🔒 Lock</button>
     <button class="tbtn" onclick="openSettings()">⚙</button>
@@ -751,7 +752,7 @@ async function openAg(id){AG=null;$('ag-status').textContent='Loading exam…';$
     $('ag-vis').value=AG.plan.visits==='insurance'?'insurance':'program';$('ag-lang').value=AG.plan.lang||AG.lang;
     if(!$('ag-start').value)$('ag-start').value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
     agPaint(true);}
-  catch(e){$('ag-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v12 first (see SETUP.md).':e.message;}}
+  catch(e){$('ag-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v13 first (see SETUP.md).':e.message;}}
 function agClose(){$('ag').classList.remove('open');}
 function agPlan(){return {tier:$('ag-tier').value,kit:$('ag-kit').value,device:$('ag-dev').value,visits:$('ag-tier').value==='Essentials'?'none':$('ag-vis').value};}
 function agPaint(first){if(!AG)return;const t=$('ag-tier').value,devs=NPPlan.DEVICES[t]||[];
@@ -795,7 +796,7 @@ async function agSend(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-statu
   try{d.clinic=cfg.signerName||'Colleyville Chiropractic';await api('npAgreeSend',{visitId:AG.visitId,data:d});
     $('ag-status').textContent='Sent. Saving the care packet to the chart…';await agSave(null,await NPPaper.carePdf(d));
     $('ag-status').innerHTML='Sent. The iPad shows a button on its welcome screen. <a href="#" onclick="agCancelSend();return false">Take it back</a>';agWatch(AG.visitId);}
-  catch(e){$('ag-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v12 first (see SETUP.md).':'Not sent: '+e.message;}}
+  catch(e){$('ag-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v13 first (see SETUP.md).':'Not sent: '+e.message;}}
 async function agCancelSend(){try{await api('npAgreeCancel',{});$('ag-status').textContent='Taken back from the iPad.';clearInterval(agPoll);}catch(e){toast(esc(e.message),true);}}
 function agWatch(id){clearInterval(agPoll);let n=0;agPoll=setInterval(async()=>{if(++n>120){clearInterval(agPoll);return;}
   try{const r=await api('npAgreeStatus',{});if(r.signed&&r.signed.visitId===id){clearInterval(agPoll);

@@ -1,5 +1,19 @@
 # CVC Check-In: Setup
 
+## Update to v13 (NeuroPath program agreement + take-home care packet)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. Two sheet columns (`agreementUrl`, `careUrl`) are added automatically.
+3. Merge the pull request after the script is deployed, then reload the waiting room and the check-in iPad.
+
+What's new: in **Signed today**, a signed **NeuroPath Exam** has a **✍️ Agreement** link. It opens the program agreement and care packet. Confirm the program, kit, device, visits, payment (paid in full, CareCredit or Cherry), start date and language, then pick one way to sign:
+- **Print to sign on paper:** opens one PDF with a blank agreement and the care packet. The care packet is saved to the chart. Scan the signed paper into Jane.
+- **Sign here:** the patient reads the agreement and signs on this screen. The signed agreement and the care packet are saved in Signed Notes.
+- **Send to iPad:** the check-in iPad shows a button on its welcome screen. The patient reads and signs there, and the signed agreement is saved with the exam. The care packet is saved when you send. **Take it back** removes it from the iPad (it also clears itself after 30 minutes).
+
+The yellow box lists device steps that still need your check (Anodyne and TheraRay sessions a day, with what each manual says; ReBuilder stays at the manual's twice a day). The nutrition kit section points patients to the instructions that come with the kit. Fill in the Anodyne and TheraRay sessions-a-day boxes to print them; left blank, the packet prints a line to write on. To make a value the default, set it in `CARE_DEFAULTS` at the top of `neuropath/paperwork.js`.
+
+Have a Texas attorney review the agreement wording (`neuropath/paperwork.js`, the `AG` section) before using it with patients.
+
 ## Update to v12 (private gym tracker)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.

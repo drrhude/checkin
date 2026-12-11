@@ -187,6 +187,16 @@ textarea{min-height:84px;resize:vertical;}
 .cfgmsg{font-size:.88rem;min-height:1.3em;margin:6px 0 12px;font-weight:600;}
 .cfgmsg.ok{color:var(--olive-dk);} .cfgmsg.err{color:var(--red);}
 @media (max-width:600px){.grid3{grid-template-columns:1fr 1fr;}.big2,.svc{grid-template-columns:1fr;}.keypad{grid-template-columns:repeat(3,80px);}.pain{grid-template-columns:repeat(6,1fr);}}
+
+/* NeuroPath program agreement sent from the waiting room */
+#agbanner{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:none;background:var(--olive-dk);color:#fff;border:none;border-radius:16px;padding:18px 26px;font-size:1.15rem;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:92vw;cursor:pointer;}
+#agree{position:fixed;inset:0;z-index:70;background:#f4f1ea;display:none;flex-direction:column;}
+#agree.open{display:flex;}
+#agree .ag-doc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;}
+#agree iframe{width:100%;max-width:830px;display:block;margin:0 auto;border:0;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.12);}
+#agree .ag-bar{background:#fff;border-top:1px solid #ddd;padding:12px 16px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;}
+#agree canvas{flex:1;min-width:300px;height:160px;border:2px dashed #b8c4b0;border-radius:12px;background:#fffdf7;}
+#agree .ag-msg{width:100%;min-height:1.3em;font-size:.95rem;color:#7a3b2e;margin:0;}
 </style>
 </head>
 <body>
@@ -480,6 +490,22 @@ function tr1(k){
 }
 
 </script>
+<button id="agbanner" onclick="agOpen()"></button>
+<div id="agree">
+  <div class="ag-doc"><iframe id="ag-frame" title="Program agreement"></iframe></div>
+  <div class="ag-bar">
+    <div style="flex:1;min-width:300px"><div id="ag-lbl" style="font-weight:600;margin-bottom:6px"></div><canvas id="ag-pad"></canvas></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-ghost" id="ag-clear" onclick="agPadClear()"></button>
+      <button class="btn btn-ghost" id="ag-later" onclick="agLater()"></button>
+      <button class="btn btn-go" id="ag-go" onclick="agSignIt()"></button>
+    </div>
+    <p class="ag-msg" id="ag-msg"></p>
+  </div>
+</div>
+<script src="neuropath/plan.js"></script>
+<script src="paperwork/core.js"></script>
+<script src="neuropath/paperwork.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════
 // CVC CHECK-IN v4 — iPad kiosk
@@ -748,7 +774,7 @@ function flow(){
   }
   return f;
 }
-function go(id){S.cur=id;hideErr();bumpIdle();render();window.scrollTo({top:0,behavior:'smooth'});}
+function go(id){S.cur=id;hideErr();bumpIdle();if(id!=='welcome'){const b=document.getElementById('agbanner');if(b)b.style.display='none';}render();window.scrollTo({top:0,behavior:'smooth'});}
 async function next(){
   hideErr();
   const v=VALIDATE[S.cur];
@@ -1265,6 +1291,44 @@ async function api(action,payload,override){
 let _formsP=null;
 function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('forms',{lang:LANG}).then(r=>{FORMS=r.forms;}).catch(()=>{_formsP=null;});return _formsP;}
 
+// ════════════════════ NEUROPATH PROGRAM AGREEMENT (sent from the waiting room) ════════════════════
+// The waiting room "sends" an agreement; this iPad shows a button on the welcome screen, the patient reads and
+// signs, and the signed PDF goes back to the exam's chart. Nothing stays on the iPad.
+let AGP=null,agPadO=null,agBusy=false,agIdle=null;
+const AGW={en:{banner:'✍️ Your NeuroPath program agreement is ready. Tap to read and sign.',lbl:'Sign here with your finger',clear:'Clear',later:'Not now',go:'I agree and sign',need:'Please sign in the box.',saving:'Saving your signed agreement…',thanks:'Thank you! Your agreement is signed. Please hand the iPad back to the front desk.',gone:'This agreement was taken back. Please ask the front desk.'},
+  es:{banner:'✍️ Su acuerdo del programa NeuroPath está listo. Toque para leer y firmar.',lbl:'Firme aquí con su dedo',clear:'Borrar',later:'Ahora no',go:'Acepto y firmo',need:'Por favor firme en el recuadro.',saving:'Guardando su acuerdo firmado…',thanks:'¡Gracias! Su acuerdo está firmado. Por favor devuelva el iPad a recepción.',gone:'Este acuerdo ya no está disponible. Por favor pregunte en recepción.'}};
+const agW=k=>AGW[(AGP&&AGP.data&&AGP.data.lang)==='es'?'es':'en'][k];
+async function agCheck(){
+  if(HOME||!cfg.url||!cfg.key||document.hidden||document.getElementById('agree').classList.contains('open'))return;
+  const b=document.getElementById('agbanner');
+  if(S.cur!=='welcome'){b.style.display='none';return;}
+  try{const r=await api('agreePending',{});AGP=r.pending||null;
+    if(AGP&&window.NPPaper){b.textContent=agW('banner');b.style.display='block';}else b.style.display='none';}
+  catch(e){b.style.display='none';}
+}
+function agIdleBump(){clearTimeout(agIdle);agIdle=setTimeout(agLater,IDLE_LONG_MS);} // reading a long agreement: same patience as other paperwork steps
+async function agOpen(){
+  if(!AGP)return;document.getElementById('agbanner').style.display='none';
+  const el=document.getElementById('agree');el.classList.add('open');
+  ['lbl','clear','later','go'].forEach(k=>document.getElementById('ag-'+k).textContent=agW(k));
+  document.getElementById('ag-msg').textContent='';agIdleBump();
+  const sc=document.querySelector('#agree .ag-doc');if(sc&&!sc._bump){sc._bump=1;sc.addEventListener('scroll',agIdleBump,{passive:true});}
+  try{await CVCPaper.show(document.getElementById('ag-frame'),NPPaper.agreementHtml(AGP.data,{}));agPadO=CVCPaper.sigPad(document.getElementById('ag-pad'),agIdleBump);}
+  catch(e){document.getElementById('ag-msg').textContent=e.message;}
+}
+function agPadClear(){if(agPadO)agPadO.clear();agIdleBump();}
+function agLater(){clearTimeout(agIdle);document.getElementById('agree').classList.remove('open');agPadO=null;agCheck();}
+async function agSignIt(){
+  if(!AGP||!agPadO||agBusy)return;const m=document.getElementById('ag-msg');agIdleBump();
+  if(agPadO.empty()){m.textContent=agW('need');return;}
+  agBusy=true;document.getElementById('ag-go').disabled=true;m.textContent=agW('saving');
+  try{const d=AGP.data,now=new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+    const pdf=await NPPaper.agreementPdf(d,{sig:agPadO.png(),printed:[d.first,d.last].join(' '),signedAt:now,clinic:d.clinic||'Colleyville Chiropractic',clinicAt:now});
+    await api('agreeSign',{id:AGP.id,pdf:CVCPaper.b64(pdf)});
+    clearTimeout(agIdle);document.getElementById('agree').innerHTML='<div class="screen" style="margin:auto;text-align:center;max-width:620px"><h1>✓</h1><p class="lead">'+agW('thanks')+'</p></div>';
+    setTimeout(resetAll,8000);}
+  catch(e){m.textContent=/taken back|already signed/i.test(e.message)?agW('gone'):e.message;document.getElementById('ag-go').disabled=false;agBusy=false;}
+}
 // ════════════════════ IDLE RESET (privacy) ════════════════════
 // Any touch, scroll, tap or keystroke counts as "still here". Before wiping, the
 // patient gets a big "Still there?" box with a 30-second countdown.
@@ -1303,6 +1367,7 @@ window.addEventListener('load',()=>{
   render();
   if(HOME){if(!cfg.url||!cfg.key){document.getElementById('screen').innerHTML='<div class="screen"><h1>Link problem</h1><p class="lead">This paperwork link is incomplete. Please call us at (817) 420-7696.</p></div>';return;}loadForms();}
   else if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
+  if(!HOME){setInterval(agCheck,15000);setTimeout(agCheck,2000);}
 });
 </script>
 </body>

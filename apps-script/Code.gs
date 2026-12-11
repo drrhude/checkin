@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v12: + private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -54,7 +54,7 @@ const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','c
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson',
-  'planUrl','packetUrl'];
+  'planUrl','packetUrl','agreementUrl','careUrl'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -136,7 +136,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v12')) return;
+  if (!force && cache.get('schema_v13')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -158,12 +158,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v12', '1', 3600);
+  cache.put('schema_v13', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 9 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 13 });
 }
 
 function doPost(e) {
@@ -184,7 +184,7 @@ function doPost(e) {
 
   // Front desk (frontdesk.html): who's checked in, billing codes for signed visits, checked out. Never notes or the backlog.
   if (isFront) {
-    const frontActions = { ping: () => ({ role: 'front', version: 10 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
+    const frontActions = { ping: () => ({ role: 'front', version: 13 }), frontBoard: frontBoard_, frontCheckout: frontCheckout_,
       tasksDone: tasksDone_, taskToggle: taskToggle_, taskAdd: taskAdd_, taskDelete: taskDelete_,
       frontSearch: frontSearch_, setVisits: (r) => setVisits_(r, 'Front desk') };
     if (!frontActions[req.action]) return json_({ ok: false, error: 'Not allowed from the front desk.' });
@@ -201,15 +201,17 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 9, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 13, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
-    lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_
+    lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_,
+    agreePending: agreePending_, agreeSign: agreeSign_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
     searchPatients: searchPatients_, startVisit: startVisit_,
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
     npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
+    npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
     gymLoad: gymLoad_, gymSave: gymSave_ };
 
   try {
@@ -537,7 +539,8 @@ function queue_() {
     }).filter(x => String(x.completedAt).slice(0, 10) >= Utilities.formatDate(new Date(Date.now() - 21 * 86400000), CLINIC.tz, 'yyyy-MM-dd'))
       .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))),
     done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl,
-      planUrl: v.planUrl || '', packetUrl: v.packetUrl || '', janeUploaded: v.janeUploaded === 'Yes' }))
+      planUrl: v.planUrl || '', packetUrl: v.packetUrl || '', agreementUrl: v.agreementUrl || '', careUrl: v.careUrl || '',
+      janeUploaded: v.janeUploaded === 'Yes' }))
   };
 }
 
@@ -835,7 +838,7 @@ function packetData_(req) {
   if (!pr.np) throw new Error('This exam has no NeuroPath data.');
   const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
   return { packet: { visitId: v.visitId, lang: parse_(v.subjectiveJson, {}).lang === 'es' ? 'es' : 'en', first: p.firstName || String(v.patientName).split(' ')[0],
-    last: p.lastName || '', date: normDob_(v.dos), np: pr.np, packetUrl: v.packetUrl || '' } };
+    last: p.lastName || '', date: normDob_(v.dos), np: pr.np, packetUrl: v.packetUrl || '', agreementUrl: v.agreementUrl || '', careUrl: v.careUrl || '' } };
 }
 
 /** Saves (or replaces the link to) a packet built after the exam was signed. */
@@ -868,6 +871,83 @@ function saveNpPacket_(pk, p, v, folder) {
     console.error(err);
     return { error: String(err.message || err) };
   }
+}
+
+// ───────────────────── NeuroPath program agreement + care packet (v13) ─────────────────────
+// The PDFs are built in the browser (neuropath/paperwork.js). This script only checks they are PDFs and saves them in
+// Signed Notes, next to the exam note. Signing on the iPad: the waiting room "sends" the agreement (kept 30 minutes in
+// the script cache, never in a sheet), the iPad shows it, the patient signs, and the iPad sends back the signed PDF.
+const NP_AGREE_KEY = 'np_agree', NP_AGREE_DONE = 'np_agree_signed', NP_AGREE_TTL = 1800;
+
+function npExam_(visitId) {
+  const v = visitRow_(visitId);
+  if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a program agreement.');
+  return v;
+}
+
+/** Checks a base64 PDF and saves it in Signed Notes as Last_First_date_NeuroPath_<kind>.pdf. Returns its URL. */
+function npSavePdf_(v, b64, kind, lang) {
+  const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+  const stem = [p.lastName, p.firstName, normDob_(v.dos)].filter(Boolean).join('_').replace(/[^\w\-]/g, '') +
+    '_NeuroPath' + (lang === 'es' ? '_ES' : '');
+  const bytes = Utilities.base64Decode(String(b64 || ''));
+  if (bytes.length < 1000 || bytes.length > 15 * 1024 * 1024) throw new Error(kind + ' PDF is empty or too big');
+  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error(kind + ' is not a PDF');
+  const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('NOTES_FOLDER_ID'));
+  return folder.createFile(Utilities.newBlob(bytes, 'application/pdf', stem + '_' + kind + '.pdf')).getUrl();
+}
+
+/** Saves a signed agreement and/or the care packet (doctor key). Saving again replaces the link. */
+function npSaveAgreement_(req) {
+  return withLock_(() => {
+    const v = npExam_(req.visitId), out = {};
+    if (!req.agreement && !req.care) throw new Error('Nothing to save.');
+    if (req.agreement) out.agreementUrl = npSavePdf_(v, req.agreement, 'Agreement_signed', req.lang);
+    if (req.care) out.careUrl = npSavePdf_(v, req.care, 'CarePacket', req.lang);
+    setCells_('Visits', v._row, out);
+    return { agreementUrl: out.agreementUrl || v.agreementUrl || '', careUrl: out.careUrl || v.careUrl || '' };
+  });
+}
+
+/** Puts an agreement on the iPad (doctor key). One at a time: sending another replaces it. */
+function npAgreeSend_(req) {
+  const v = npExam_(req.visitId), d = req.data || {};
+  if (!d.plan || !d.plan.tier) throw new Error('Pick a program first.');
+  const item = { id: Utilities.getUuid(), visitId: v.visitId, name: v.patientName, data: d, sentAt: new Date().toISOString() };
+  const s = JSON.stringify(item);
+  if (s.length > 90000) throw new Error('Agreement data is too big to send.');
+  const c = CacheService.getScriptCache();
+  c.put(NP_AGREE_KEY, s, NP_AGREE_TTL);
+  c.remove(NP_AGREE_DONE);
+  return { sent: true, id: item.id };
+}
+
+/** What's on the iPad now, and the last agreement signed there (doctor key). */
+function npAgreeStatus_() {
+  const c = CacheService.getScriptCache(), p = parse_(c.get(NP_AGREE_KEY), null), done = parse_(c.get(NP_AGREE_DONE), null);
+  return { pending: p ? { visitId: p.visitId, name: p.name, sentAt: p.sentAt } : null, signed: done };
+}
+
+function npAgreeCancel_() { CacheService.getScriptCache().remove(NP_AGREE_KEY); return { cancelled: true }; }
+
+/** iPad: is there an agreement waiting to be signed? (kiosk key; not the patients' home link) */
+function agreePending_() {
+  const p = parse_(CacheService.getScriptCache().get(NP_AGREE_KEY), null);
+  return { pending: p ? { id: p.id, data: p.data } : null };
+}
+
+/** iPad: the patient signed. Saves the signed PDF with the exam and clears the iPad. */
+function agreeSign_(req) {
+  return withLock_(() => {
+    const c = CacheService.getScriptCache(), p = parse_(c.get(NP_AGREE_KEY), null);
+    if (!p || p.id !== req.id) throw new Error('This agreement was taken back or already signed. Please ask the front desk.');
+    const v = npExam_(p.visitId);
+    const url = npSavePdf_(v, req.pdf, 'Agreement_signed', (p.data || {}).lang);
+    setCells_('Visits', v._row, { agreementUrl: url });
+    c.remove(NP_AGREE_KEY);
+    c.put(NP_AGREE_DONE, JSON.stringify({ visitId: v.visitId, agreementUrl: url, careUrl: v.careUrl || '', at: new Date().toISOString() }), NP_AGREE_TTL);
+    return { saved: true };
+  });
 }
 
 // ───────────────────────────── FRONT DESK ─────────────────────────────

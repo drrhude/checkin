@@ -208,6 +208,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <details class="unf" id="unf-box"><summary class="sec-h" style="cursor:pointer">Unfinished notes <span class="ct" id="ct-unf">0</span></summary><div id="q-unf"></div></details>
     <div class="sec-h">Signed Today <span class="ct" id="ct-done">0</span></div><div id="q-done"></div>
     <div class="sec-h">Paperwork Done Online <span class="ct" id="ct-pre">0</span></div><div id="q-pre"></div>
+    <div class="sec-h" style="cursor:pointer" onclick="loadPast()" title="Signed NeuroPath exams and shockwave visits from the last 45 days">Program Paperwork, Past Visits <span class="ct" id="ct-past">▸</span></div><div id="q-past"></div>
     <p class="hint" style="margin-top:8px;">Front desk: check "In Jane" once a PDF is uploaded to the patient's chart.</p>
   </aside>
   <main class="main" id="main">
@@ -287,6 +288,29 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     </div>
   </div>
 </div>
+<div class="ov" id="sw">
+  <div class="modal">
+    <h2>Shockwave plan, agreement &amp; care packet</h2>
+    <p class="hint" id="sw-who" style="margin-bottom:8px"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div><label class="fl">We recommend</label><select id="sw-rec" onchange="swPaint()"></select></div>
+      <div><label class="fl">They chose</label><select id="sw-n" onchange="swPaint()"></select></div>
+    </div>
+    <label class="fl">Areas treated (comma between areas)</label><input type="text" id="sw-areas" oninput="swPaint()" placeholder="e.g. Shoulder (Left), Neck">
+    <label class="fl">Payment</label><select id="sw-pay" onchange="swPaint()"></select>
+    <label class="fl">First session (fills in the dates, one every 5 days)</label><input type="date" id="sw-start">
+    <label class="fl">Language</label><select id="sw-lang"><option value="en">English</option><option value="es">Español</option></select>
+    <div class="ag-warn" id="sw-check"></div>
+    <p class="hint" id="sw-status" style="margin:10px 0;min-height:1.2em;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-lt" onclick="swClose()">Close</button>
+      <button class="btn btn-lt" onclick="swPreview()" title="Open the recommendation sheet as a PDF">Preview plan</button>
+      <button class="btn btn-lt" onclick="swPrint()" title="Recommendation, blank agreement and care packet in one PDF. The plan and care packet are also saved to the chart.">Print to sign on paper</button>
+      <button class="btn btn-lt" onclick="swSend()" title="Show it on the check-in iPad for the patient to read and sign">Send to iPad</button>
+      <button class="btn" onclick="swSignHere()" title="Patient reads and signs on this screen">Sign here</button>
+    </div>
+  </div>
+</div>
 <div class="ag-full" id="agsign">
   <div class="ag-doc"><iframe id="ags-frame" title="Program agreement"></iframe></div>
   <div class="ag-bar">
@@ -342,6 +366,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
 <script src="neuropath/plan.js"></script>
 <script src="paperwork/core.js"></script>
 <script src="neuropath/paperwork.js"></script>
+<script src="shockwave/paperwork.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════
 // CVC WAITING ROOM v4 — provider charting (DD-1 / DD-2 / EX-1 / massage)
@@ -535,7 +560,7 @@ function renderQueue(newIds){
   $('q-room').innerHTML=room.map(v=>qCard(v)).join('')||'<div class="empty">No one in a room.</div>';
   const pre=Q.pre||[];$('ct-pre').textContent=pre.length;
   $('q-pre').innerHTML=pre.map(p=>`<div class="done-row"><span>${esc(p.name)}</span><span class="hint">${esc(String(p.completedAt).slice(5,10))}</span>${p.intakeUrl?`<a href="${esc(p.intakeUrl)}" target="_blank" rel="noopener" style="margin-left:auto">Packet</a>`:''}</div>`).join('')||'<div class="empty">No one has pre-registered.</div>';
-  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>${d.packetUrl?` <a href="${esc(d.packetUrl)}" target="_blank" rel="noopener" title="NeuroPath plan packet">Plan</a>`:d.visitType==='NeuroPath Exam'?` <a href="#" title="Build the NeuroPath packet for this signed exam" onclick="openPk('${esc(d.visitId)}');return false">📄 Build packet</a>`:''}${d.visitType==='NeuroPath Exam'?(d.agreementUrl?` <a href="${esc(d.agreementUrl)}" target="_blank" rel="noopener" title="Signed program agreement">Agreement</a>`:'')+(d.careUrl?` <a href="${esc(d.careUrl)}" target="_blank" rel="noopener" title="Take-home care packet">Care</a>`:'')+` <a href="#" title="Program agreement and care packet: print, sign here or send to the iPad" onclick="openAg('${esc(d.visitId)}');return false">✍️${d.agreementUrl?'':' Agreement'}</a>`:''}
+  $('q-done').innerHTML=Q.done.map(d=>`<div class="done-row"><span>${esc(d.name)}</span><a href="${esc(d.noteUrl)}" target="_blank" rel="noopener">PDF</a>${d.packetUrl?` <a href="${esc(d.packetUrl)}" target="_blank" rel="noopener" title="NeuroPath plan packet">Plan</a>`:d.visitType==='NeuroPath Exam'?` <a href="#" title="Build the NeuroPath packet for this signed exam" onclick="openPk('${esc(d.visitId)}');return false">📄 Build packet</a>`:''}${d.visitType==='NeuroPath Exam'?(d.agreementUrl?` <a href="${esc(d.agreementUrl)}" target="_blank" rel="noopener" title="Signed program agreement">Agreement</a>`:'')+(d.careUrl?` <a href="${esc(d.careUrl)}" target="_blank" rel="noopener" title="Take-home care packet">Care</a>`:'')+` <a href="#" title="Program agreement and care packet: print, sign here or send to the iPad" onclick="openAg('${esc(d.visitId)}');return false">✍️${d.agreementUrl?'':' Agreement'}</a>`:''}${d.sw&&d.visitType!=='NeuroPath Exam'?swLinks(d):''}
     <label><input type="checkbox" ${d.janeUploaded?'checked':''} onchange="markJane('${d.visitId}',this.checked)"> In Jane</label></div>`).join('')||'<div class="empty">Nothing signed yet today.</div>';
 }
 async function markJane(id,val){try{await api('markJane',{visitId:id,value:val});}catch(e){toast(esc(e.message),true);}}
@@ -769,7 +794,8 @@ function agOpenPdf(bytes,w){const url=URL.createObjectURL(new Blob([bytes],{type
 async function agPreview(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-status').textContent=e.message;return;}
   const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:24px">Building the care packet…</p>');
   $('ag-status').textContent='Building…';try{agOpenPdf(await NPPaper.carePdf(d),w);$('ag-status').textContent='Preview opened.';}catch(e){if(w)w.close();$('ag-status').textContent='Not built: '+e.message;}}
-async function agSave(agreement,care){return api('npSaveAgreement',{visitId:AG.visitId,lang:$('ag-lang').value,agreement:agreement?NPPlan.b64(agreement):'',care:care?NPPlan.b64(care):''});}
+async function agSave(agreement,care,rec){const sw=AG.prog==='sw';return api('npSaveAgreement',{visitId:AG.visitId,program:sw?'sw':'np',lang:sw?$('sw-lang').value:$('ag-lang').value,agreement:agreement?CVCPaper.b64(agreement):'',care:care?CVCPaper.b64(care):'',rec:rec?CVCPaper.b64(rec):''});}
+const agLib=()=>AG&&AG.prog==='sw'?SWPaper:NPPaper;
 async function agPrint(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-status').textContent=e.message;return;}
   const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:24px">Building the agreement and care packet…</p>');
   $('ag-status').textContent='Building…';
@@ -788,8 +814,8 @@ function agsCancel(){$('agsign').classList.remove('open');agPad=null;}
 async function agsSign(){if(!AG||!agPad)return;const d=AG.d;if(agPad.empty()){$('ags-status').textContent=d.lang==='es'?'Por favor firme en el recuadro.':'Please sign in the box.';return;}
   $('ags-go').disabled=true;$('ags-status').textContent='Saving the signed agreement…';
   try{const s={sig:agPad.png(),printed:[d.first,d.last].join(' '),signedAt:agNow(),clinic:cfg.signerName||'Colleyville Chiropractic',clinicAt:agNow()};
-    const signed=await NPPaper.agreementPdf(d,s),care=await NPPaper.carePdf(d),r=await agSave(signed,care);
-    agsCancel();agClose();toast(`✓ Agreement signed and saved. <a href="${esc(r.agreementUrl)}" target="_blank" rel="noopener">Agreement</a> · <a href="${esc(r.careUrl)}" target="_blank" rel="noopener">Care packet</a> (print it for them)`,false,15000);refresh();}
+    const L=agLib(),signed=await L.agreementPdf(d,s),care=await L.carePdf(d),rec=AG.prog==='sw'?await L.recPdf(d):null,r=await agSave(signed,care,rec);
+    agsCancel();agClose();swClose();toast(`✓ Agreement signed and saved. <a href="${esc(r.agreementUrl)}" target="_blank" rel="noopener">Agreement</a> · <a href="${esc(r.careUrl)}" target="_blank" rel="noopener">Care packet</a> (print it for them)`,false,15000);refresh();}
   catch(e){$('ags-status').textContent='Not saved: '+e.message;}finally{$('ags-go').disabled=false;}}
 async function agSend(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-status').textContent=e.message;return;}
   $('ag-status').textContent='Sending to the iPad…';
@@ -798,10 +824,57 @@ async function agSend(){if(!AG)return;let d;try{d=agData();}catch(e){$('ag-statu
     $('ag-status').innerHTML='Sent. The iPad shows a button on its welcome screen. <a href="#" onclick="agCancelSend();return false">Take it back</a>';agWatch(AG.visitId);}
   catch(e){$('ag-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v13 first (see SETUP.md).':'Not sent: '+e.message;}}
 async function agCancelSend(){try{await api('npAgreeCancel',{});$('ag-status').textContent='Taken back from the iPad.';clearInterval(agPoll);}catch(e){toast(esc(e.message),true);}}
+// ── Shockwave plan, agreement + care packet (shockwave/paperwork.js; same signing flow as NeuroPath) ──
+function swLinks(d){return (d.packetUrl?` <a href="${esc(d.packetUrl)}" target="_blank" rel="noopener" title="Shockwave recommendation">SW plan</a>`:'')+(d.agreementUrl?` <a href="${esc(d.agreementUrl)}" target="_blank" rel="noopener" title="Signed shockwave agreement">Agreement</a>`:'')+(d.careUrl?` <a href="${esc(d.careUrl)}" target="_blank" rel="noopener" title="Shockwave care packet">Care</a>`:'')+` <a href="#" title="Shockwave plan, agreement and care packet: print, sign here or send to the iPad" onclick="openSw('${esc(d.visitId)}');return false">✍️${d.agreementUrl?'':' Shockwave'}</a>`;}
+async function openSw(id){AG=null;$('sw-status').textContent='Loading visit…';$('sw-who').textContent='';$('sw').classList.add('open');
+  $('sw-check').innerHTML='<b>Check before relying on it:</b><br>'+SWPaper.UNCONFIRMED.map(esc).join('<br>');
+  const opts=[1,2,3,4,5,6,7,8,9,10,11,12,15,20];$('sw-rec').innerHTML=opts.map(n=>`<option value="${n}">${n} sessions</option>`).join('');$('sw-n').innerHTML=$('sw-rec').innerHTML;
+  $('sw-rec').value='10';$('sw-n').value='10';$('sw-pay').innerHTML=SWPaper.PAYS.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');
+  try{const r=await api('swData',{visitId:id});AG=Object.assign({prog:'sw'},r.sw);
+    $('sw-who').textContent=`${AG.first} ${AG.last} · visit ${AG.date}`+(AG.agreementUrl?' · has a signed agreement (signing again replaces the link)':'');
+    $('sw-areas').value=(AG.areas||[]).join(', ');$('sw-lang').value=AG.lang||'en';
+    if(!$('sw-start').value)$('sw-start').value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});swPaint();}
+  catch(e){$('sw-status').textContent=/Unknown action/i.test(e.message)?'Update the Google script to v14 first (see SETUP.md).':e.message;}}
+function swClose(){$('sw').classList.remove('open');}
+function swData(){if(!AG||AG.prog!=='sw')throw new Error('Visit not loaded.');
+  return SWPaper.data({lang:$('sw-lang').value,first:AG.first,last:AG.last,date:new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),examDate:AG.date,
+    start:$('sw-start').value,sessions:$('sw-n').value,recommend:$('sw-rec').value,pay:$('sw-pay').value,areas:$('sw-areas').value.split(','),
+    complaints:AG.complaints,dx:AG.dx,scores:AG.scores,clinician:cfg.signerName||undefined});}
+function swPaint(){if(!AG||AG.prog!=='sw')return;let d;try{d=swData();}catch(e){$('sw-status').textContent=e.message;return;}
+  $('sw-status').innerHTML=`Fee on the agreement <b>${SWPaper.price(d.sessions).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})}</b> · ${esc(SWPaper.priceWords(d.sessions,'en'))} · unused sessions refund at <b>$${d.perSession.toFixed(2)}</b> each`;}
+async function swPreview(){let d;try{d=swData();}catch(e){$('sw-status').textContent=e.message;return;}
+  const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:24px">Building the plan…</p>');
+  $('sw-status').textContent='Building…';try{agOpenPdf(await SWPaper.recPdf(d),w);$('sw-status').textContent='Preview opened.';}catch(e){if(w)w.close();$('sw-status').textContent='Not built: '+e.message;}}
+async function swPrint(){let d;try{d=swData();}catch(e){$('sw-status').textContent=e.message;return;}
+  const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:24px">Building the plan, agreement and care packet…</p>');
+  $('sw-status').textContent='Building…';
+  try{const rec=await SWPaper.recPdf(d),blank=await SWPaper.agreementPdf(d),care=await SWPaper.carePdf(d);agOpenPdf(await CVCPaper.merge([rec,blank,care],'Shockwave plan, agreement + care packet'),w);
+    $('sw-status').textContent='Saving the plan and care packet to the chart…';const r=await agSave(null,care,rec);
+    $('sw-status').innerHTML='Printed. Plan and care packet saved. Scan the signed paper agreement into Jane.';toast(`✓ Saved. <a href="${esc(r.packetUrl)}" target="_blank" rel="noopener">Plan</a> · <a href="${esc(r.careUrl)}" target="_blank" rel="noopener">Care packet</a>`,false,10000);refresh();}
+  catch(e){if(w)w.close();$('sw-status').textContent='Not built: '+e.message;}}
+async function swSignHere(){let d;try{d=swData();}catch(e){$('sw-status').textContent=e.message;return;}
+  AG.d=d;$('agsign').classList.add('open');$('ags-status').textContent='Loading…';
+  $('ags-lbl').textContent=d.lang==='es'?'Paciente: firme con su dedo o el mouse':'Patient: sign with your finger or the mouse';
+  $('ags-go').textContent=d.lang==='es'?'Acepto y firmo':'I agree and sign';$('ags-clear').textContent=d.lang==='es'?'Borrar':'Clear';
+  try{await CVCPaper.show($('ags-frame'),SWPaper.agreementHtml(d,{}));agPad=CVCPaper.sigPad($('ags-pad'));$('ags-status').textContent='';}
+  catch(e){$('ags-status').textContent=e.message;}}
+async function swSend(){let d;try{d=swData();}catch(e){$('sw-status').textContent=e.message;return;}
+  $('sw-status').textContent='Sending to the iPad…';
+  try{d.clinic=cfg.signerName||'Colleyville Chiropractic';await api('npAgreeSend',{visitId:AG.visitId,data:d});
+    $('sw-status').textContent='Sent. Saving the plan and care packet to the chart…';await agSave(null,await SWPaper.carePdf(d),await SWPaper.recPdf(d));
+    $('sw-status').innerHTML='Sent. The iPad shows a button on its welcome screen. <a href="#" onclick="agCancelSend();return false">Take it back</a>';agWatch(AG.visitId);}
+  catch(e){$('sw-status').textContent=/Unknown action|program/i.test(e.message)?'Update the Google script to v14 first (see SETUP.md).':'Not sent: '+e.message;}}
+// ── Past visits that can still get program paperwork (last 45 days) ──
+let pastOpen=false;
+async function loadPast(){pastOpen=!pastOpen;$('ct-past').textContent=pastOpen?'▾':'▸';if(!pastOpen){$('q-past').innerHTML='';return;}
+  $('q-past').innerHTML='<div class="empty">Loading…</div>';
+  try{const r=await api('paperworkList',{});$('q-past').innerHTML=(r.list||[]).map(d=>`<div class="done-row"><span>${esc(d.name)}</span><span class="hint">${esc(String(d.dos).slice(5))} · ${d.program==='np'?'NeuroPath':'SW'}</span>`+
+      (d.program==='np'?(d.agreementUrl?` <a href="${esc(d.agreementUrl)}" target="_blank" rel="noopener">Agreement</a>`:'')+(d.careUrl?` <a href="${esc(d.careUrl)}" target="_blank" rel="noopener">Care</a>`:'')+` <a href="#" onclick="openAg('${esc(d.visitId)}');return false">✍️${d.agreementUrl?'':' Agreement'}</a>`:swLinks(d))+`</div>`).join('')||'<div class="empty">None in the last 45 days.</div>';}
+  catch(e){$('q-past').innerHTML=`<div class="empty">${/Unknown action/i.test(e.message)?'Update the Google script to v14 first.':esc(e.message)}</div>`;}}
 function agWatch(id){clearInterval(agPoll);let n=0;agPoll=setInterval(async()=>{if(++n>120){clearInterval(agPoll);return;}
   try{const r=await api('npAgreeStatus',{});if(r.signed&&r.signed.visitId===id){clearInterval(agPoll);
     toast(`✓ Signed on the iPad. <a href="${esc(r.signed.agreementUrl)}" target="_blank" rel="noopener">Agreement</a>${r.signed.careUrl?` · <a href="${esc(r.signed.careUrl)}" target="_blank" rel="noopener">Care packet</a> (print it for them)`:''}`,false,20000);
-    if(AG&&AG.visitId===id)$('ag-status').textContent='Signed on the iPad and saved.';refresh();}
+    if(AG&&AG.visitId===id)$(AG.prog==='sw'?'sw-status':'ag-status').textContent='Signed on the iPad and saved.';refresh();}
     else if(!r.pending){clearInterval(agPoll);}}catch(e){}},5000);}
 function npLossTxt(sc){const r=npLoss(sc);return r?`${r.total}/70 · ${r.loss}% loss (${r.sev})`:'';}
 const okey=n=>n.replace(/[.']/g,'');

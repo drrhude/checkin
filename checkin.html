@@ -506,6 +506,7 @@ function tr1(k){
 <script src="neuropath/plan.js"></script>
 <script src="paperwork/core.js"></script>
 <script src="neuropath/paperwork.js"></script>
+<script src="shockwave/paperwork.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════
 // CVC CHECK-IN v4 — iPad kiosk
@@ -1297,13 +1298,14 @@ function loadForms(){if(FORMS)return Promise.resolve();if(!_formsP)_formsP=api('
 let AGP=null,agPadO=null,agBusy=false,agIdle=null;
 const AGW={en:{banner:'✍️ Your NeuroPath program agreement is ready. Tap to read and sign.',lbl:'Sign here with your finger',clear:'Clear',later:'Not now',go:'I agree and sign',need:'Please sign in the box.',saving:'Saving your signed agreement…',thanks:'Thank you! Your agreement is signed. Please hand the iPad back to the front desk.',gone:'This agreement was taken back. Please ask the front desk.'},
   es:{banner:'✍️ Su acuerdo del programa NeuroPath está listo. Toque para leer y firmar.',lbl:'Firme aquí con su dedo',clear:'Borrar',later:'Ahora no',go:'Acepto y firmo',need:'Por favor firme en el recuadro.',saving:'Guardando su acuerdo firmado…',thanks:'¡Gracias! Su acuerdo está firmado. Por favor devuelva el iPad a recepción.',gone:'Este acuerdo ya no está disponible. Por favor pregunte en recepción.'}};
+const agLib=()=>(AGP&&AGP.data&&AGP.data.program==='sw')?window.SWPaper:window.NPPaper;
 const agW=k=>AGW[(AGP&&AGP.data&&AGP.data.lang)==='es'?'es':'en'][k];
 async function agCheck(){
   if(HOME||!cfg.url||!cfg.key||document.hidden||document.getElementById('agree').classList.contains('open'))return;
   const b=document.getElementById('agbanner');
   if(S.cur!=='welcome'){b.style.display='none';return;}
   try{const r=await api('agreePending',{});AGP=r.pending||null;
-    if(AGP&&window.NPPaper){b.textContent=agW('banner');b.style.display='block';}else b.style.display='none';}
+    if(AGP&&agLib()){b.textContent=agW('banner');b.style.display='block';}else b.style.display='none';}
   catch(e){b.style.display='none';}
 }
 function agIdleBump(){clearTimeout(agIdle);agIdle=setTimeout(agLater,IDLE_LONG_MS);} // reading a long agreement: same patience as other paperwork steps
@@ -1313,7 +1315,7 @@ async function agOpen(){
   ['lbl','clear','later','go'].forEach(k=>document.getElementById('ag-'+k).textContent=agW(k));
   document.getElementById('ag-msg').textContent='';agIdleBump();
   const sc=document.querySelector('#agree .ag-doc');if(sc&&!sc._bump){sc._bump=1;sc.addEventListener('scroll',agIdleBump,{passive:true});}
-  try{await CVCPaper.show(document.getElementById('ag-frame'),NPPaper.agreementHtml(AGP.data,{}));agPadO=CVCPaper.sigPad(document.getElementById('ag-pad'),agIdleBump);}
+  try{await CVCPaper.show(document.getElementById('ag-frame'),agLib().agreementHtml(AGP.data,{}));agPadO=CVCPaper.sigPad(document.getElementById('ag-pad'),agIdleBump);}
   catch(e){document.getElementById('ag-msg').textContent=e.message;}
 }
 function agPadClear(){if(agPadO)agPadO.clear();agIdleBump();}
@@ -1323,7 +1325,7 @@ async function agSignIt(){
   if(agPadO.empty()){m.textContent=agW('need');return;}
   agBusy=true;document.getElementById('ag-go').disabled=true;m.textContent=agW('saving');
   try{const d=AGP.data,now=new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-    const pdf=await NPPaper.agreementPdf(d,{sig:agPadO.png(),printed:[d.first,d.last].join(' '),signedAt:now,clinic:d.clinic||'Colleyville Chiropractic',clinicAt:now});
+    const pdf=await agLib().agreementPdf(d,{sig:agPadO.png(),printed:[d.first,d.last].join(' '),signedAt:now,clinic:d.clinic||'Colleyville Chiropractic',clinicAt:now});
     await api('agreeSign',{id:AGP.id,pdf:CVCPaper.b64(pdf)});
     clearTimeout(agIdle);document.getElementById('agree').innerHTML='<div class="screen" style="margin:auto;text-align:center;max-width:620px"><h1>✓</h1><p class="lead">'+agW('thanks')+'</p></div>';
     setTimeout(resetAll,8000);}

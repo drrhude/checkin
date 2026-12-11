@@ -1,5 +1,17 @@
 # CVC Check-In: Setup
 
+## Update to v14 (Shockwave plan + agreement + care packet, past-visit paperwork)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.
+3. Reload the waiting room and the check-in iPad.
+
+What's new:
+- In **Signed today**, any signed visit that included shockwave (a Shockwave visit, or an exam with shockwave checked) has a **✍️ Shockwave** link. Pick what you recommend and what they chose (5, 8, 10, 12 or any number), areas, payment, first session date and language. It builds a recommendation sheet (findings, scores, options with prices), the agreement and a care packet (a session every 5 days, no Tylenol/ibuprofen/naproxen/aspirin for soreness, PRP wait rule, custom exercise program sent separately). Sign on paper, here, or on the iPad, same as NeuroPath.
+- Pricing follows the website: 5-pack $550, 10-pack $990, extra sessions past a pack $79 each, single session $149. Change it in `PRICES` at the top of `shockwave/paperwork.js`.
+- **Program Paperwork, Past Visits** (left column, tap to open) lists signed NeuroPath exams and shockwave visits from the last 45 days, so you can do the agreement for someone signed on an earlier day.
+
+Have a Texas attorney review the shockwave agreement wording (`shockwave/paperwork.js`, the `AG` section) too.
+
 ## Update to v13 (NeuroPath program agreement + take-home care packet)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. Two sheet columns (`agreementUrl`, `careUrl`) are added automatically.

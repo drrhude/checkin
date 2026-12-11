@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -201,7 +201,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 13, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 14, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -211,7 +211,7 @@ function doPost(e) {
     backlogImport: backlogImport_, backlogList: backlogList_, backlogStart: backlogStart_, backlogSkip: backlogSkip_,
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
     npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
-    npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
+    npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, swData: swData_, paperworkList: paperworkList_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
     gymLoad: gymLoad_, gymSave: gymSave_ };
 
   try {
@@ -538,7 +538,7 @@ function queue_() {
       return { name: p.firstName + ' ' + p.lastName, completedAt: pr.completedAt, intakeUrl: p.intakeUrl || '' };
     }).filter(x => String(x.completedAt).slice(0, 10) >= Utilities.formatDate(new Date(Date.now() - 21 * 86400000), CLINIC.tz, 'yyyy-MM-dd'))
       .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))),
-    done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl,
+    done: done.map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, completedAt: v.completedAt, noteUrl: v.noteUrl, sw: swEligible_(v),
       planUrl: v.planUrl || '', packetUrl: v.packetUrl || '', agreementUrl: v.agreementUrl || '', careUrl: v.careUrl || '',
       janeUploaded: v.janeUploaded === 'Yes' }))
   };
@@ -879,17 +879,26 @@ function saveNpPacket_(pk, p, v, folder) {
 // the script cache, never in a sheet), the iPad shows it, the patient signs, and the iPad sends back the signed PDF.
 const NP_AGREE_KEY = 'np_agree', NP_AGREE_DONE = 'np_agree_signed', NP_AGREE_TTL = 1800;
 
-function npExam_(visitId) {
+// v14: the same flow also serves shockwave packages (program 'sw', built by shockwave/paperwork.js).
+/** A signed visit that can carry shockwave paperwork: a Shockwave visit, or any visit with the shockwave service. */
+function swEligible_(v) {
+  return v.status === 'completed' && (v.visitType === 'Shockwave' || /\bsw\b/.test(String(v.services || '')));
+}
+function npExam_(visitId, program) {
   const v = visitRow_(visitId);
+  if (program === 'sw') {
+    if (!swEligible_(v)) throw new Error('Only signed visits that include shockwave have a shockwave agreement.');
+    return v;
+  }
   if (v.status !== 'completed' || v.visitType !== 'NeuroPath Exam') throw new Error('Only signed NeuroPath Exams have a program agreement.');
   return v;
 }
 
-/** Checks a base64 PDF and saves it in Signed Notes as Last_First_date_NeuroPath_<kind>.pdf. Returns its URL. */
-function npSavePdf_(v, b64, kind, lang) {
+/** Checks a base64 PDF and saves it in Signed Notes as Last_First_date_<Program>_<kind>.pdf. Returns its URL. */
+function npSavePdf_(v, b64, kind, lang, program) {
   const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
   const stem = [p.lastName, p.firstName, normDob_(v.dos)].filter(Boolean).join('_').replace(/[^\w\-]/g, '') +
-    '_NeuroPath' + (lang === 'es' ? '_ES' : '');
+    (program === 'sw' ? '_Shockwave' : '_NeuroPath') + (lang === 'es' ? '_ES' : '');
   const bytes = Utilities.base64Decode(String(b64 || ''));
   if (bytes.length < 1000 || bytes.length > 15 * 1024 * 1024) throw new Error(kind + ' PDF is empty or too big');
   if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error(kind + ' is not a PDF');
@@ -900,19 +909,20 @@ function npSavePdf_(v, b64, kind, lang) {
 /** Saves a signed agreement and/or the care packet (doctor key). Saving again replaces the link. */
 function npSaveAgreement_(req) {
   return withLock_(() => {
-    const v = npExam_(req.visitId), out = {};
-    if (!req.agreement && !req.care) throw new Error('Nothing to save.');
-    if (req.agreement) out.agreementUrl = npSavePdf_(v, req.agreement, 'Agreement_signed', req.lang);
-    if (req.care) out.careUrl = npSavePdf_(v, req.care, 'CarePacket', req.lang);
+    const v = npExam_(req.visitId, req.program), out = {};
+    if (!req.agreement && !req.care && !req.rec) throw new Error('Nothing to save.');
+    if (req.agreement) out.agreementUrl = npSavePdf_(v, req.agreement, 'Agreement_signed', req.lang, req.program);
+    if (req.care) out.careUrl = npSavePdf_(v, req.care, 'CarePacket', req.lang, req.program);
+    if (req.rec && req.program === 'sw') out.packetUrl = npSavePdf_(v, req.rec, 'Recommendation', req.lang, req.program);
     setCells_('Visits', v._row, out);
-    return { agreementUrl: out.agreementUrl || v.agreementUrl || '', careUrl: out.careUrl || v.careUrl || '' };
+    return { agreementUrl: out.agreementUrl || v.agreementUrl || '', careUrl: out.careUrl || v.careUrl || '', packetUrl: out.packetUrl || v.packetUrl || '' };
   });
 }
 
 /** Puts an agreement on the iPad (doctor key). One at a time: sending another replaces it. */
 function npAgreeSend_(req) {
-  const v = npExam_(req.visitId), d = req.data || {};
-  if (!d.plan || !d.plan.tier) throw new Error('Pick a program first.');
+  const d = req.data || {}, v = npExam_(req.visitId, d.program);
+  if (d.program === 'sw' ? !(d.sessions > 0) : (!d.plan || !d.plan.tier)) throw new Error('Pick a program first.');
   const item = { id: Utilities.getUuid(), visitId: v.visitId, name: v.patientName, data: d, sentAt: new Date().toISOString() };
   const s = JSON.stringify(item);
   if (s.length > 90000) throw new Error('Agreement data is too big to send.');
@@ -941,13 +951,37 @@ function agreeSign_(req) {
   return withLock_(() => {
     const c = CacheService.getScriptCache(), p = parse_(c.get(NP_AGREE_KEY), null);
     if (!p || p.id !== req.id) throw new Error('This agreement was taken back or already signed. Please ask the front desk.');
-    const v = npExam_(p.visitId);
-    const url = npSavePdf_(v, req.pdf, 'Agreement_signed', (p.data || {}).lang);
+    const v = npExam_(p.visitId, (p.data || {}).program);
+    const url = npSavePdf_(v, req.pdf, 'Agreement_signed', (p.data || {}).lang, (p.data || {}).program);
     setCells_('Visits', v._row, { agreementUrl: url });
     c.remove(NP_AGREE_KEY);
     c.put(NP_AGREE_DONE, JSON.stringify({ visitId: v.visitId, agreementUrl: url, careUrl: v.careUrl || '', at: new Date().toISOString() }), NP_AGREE_TTL);
     return { saved: true };
   });
+}
+
+/** What a shockwave recommendation needs from a signed visit (doctor key only): names, complaints, treated areas, Dx, scores. No billing. */
+function swData_(req) {
+  const v = npExam_(req.visitId, 'sw');
+  const pr = parse_(v.providerJson, {}), sj = parse_(v.subjectiveJson, {});
+  const p = rows_('Patients').find(r => r.patientId === v.patientId) || {};
+  const areas = ((pr.sw || {}).find || []).filter(f => f && f.area).map(f => f.area + (f.side ? ' (' + f.side + ')' : ''));
+  const complaints = String(v.regions || '').split(/,\s*/).filter(Boolean);
+  const oc = parse_(v.outcomesJson, {});
+  const scores = Object.keys(oc).map(k => oc[k] && oc[k].display ? [oc[k].name || oc[k].short || k, oc[k].display] : null).filter(Boolean);
+  return { sw: { visitId: v.visitId, lang: sj.lang === 'es' ? 'es' : 'en', first: p.firstName || String(v.patientName).split(' ')[0], last: p.lastName || '',
+    date: normDob_(v.dos), areas: areas, complaints: complaints, dx: (pr.dxList || []).filter(x => x && x.code).map(x => ({ code: x.code, desc: x.desc || '' })),
+    scores: scores, packetUrl: v.packetUrl || '', agreementUrl: v.agreementUrl || '', careUrl: v.careUrl || '' } };
+}
+
+/** Signed visits from the last 45 days that can get program paperwork (NeuroPath Exams and visits with shockwave), newest first. */
+function paperworkList_() {
+  const cutoff = Utilities.formatDate(new Date(Date.now() - 45 * 86400000), CLINIC.tz, 'yyyy-MM-dd');
+  return { list: rows_('Visits').filter(v => v.status === 'completed' && String(v.completedAt).slice(0, 10) >= cutoff &&
+      (v.visitType === 'NeuroPath Exam' || swEligible_(v)))
+    .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 80)
+    .map(v => ({ visitId: v.visitId, name: v.patientName, visitType: v.visitType, dos: normDob_(v.dos), program: v.visitType === 'NeuroPath Exam' ? 'np' : 'sw',
+      packetUrl: v.packetUrl || '', agreementUrl: v.agreementUrl || '', careUrl: v.careUrl || '' })) };
 }
 
 // ───────────────────────────── FRONT DESK ─────────────────────────────

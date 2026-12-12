@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v15: iPad keeps and resends check-ins that didn't go through, no duplicates; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -54,7 +54,7 @@ const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','c
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson',
-  'planUrl','packetUrl','agreementUrl','careUrl'];
+  'planUrl','packetUrl','agreementUrl','careUrl','subId'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -136,7 +136,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v13')) return;
+  if (!force && cache.get('schema_v15')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -158,12 +158,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v13', '1', 3600);
+  cache.put('schema_v15', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 13 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 15 });
 }
 
 function doPost(e) {
@@ -201,7 +201,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 14, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 15, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -386,6 +386,12 @@ function preregister_(req) {
 function checkin_(req) {
   return withLock_(() => {
     const pt = req.patient || {};
+    // The iPad resends a check-in that timed out. If the first try actually landed, don't make a second visit.
+    const subId = req.preregister ? '' : clip_(req.subId, 40);
+    if (subId) {
+      const dup = rows_('Visits').find(v => v.subId === subId);
+      if (dup) return { visitId: dup.visitId, firstName: String(dup.patientName).split(' ')[0], preregistered: false, duplicate: true };
+    }
     let p = null;
     if (pt.patientId && !req.preregister) p = rows_('Patients').find(r => r.patientId === pt.patientId) || null;
     if (!p && pt.firstName) p = findPatient_(pt.firstName, pt.lastName, pt.dob);
@@ -456,9 +462,13 @@ function checkin_(req) {
       setCells_('Patients', p._row, { preJson: JSON.stringify({ completedAt: now_(), services: s.services, subjective: s, outcomes: req.outcomes || null, sigFileId: sigId }).slice(0, 45000) });
     } else {
     visitId = 'V' + Utilities.getUuid().slice(0, 10).toUpperCase();
+    // Resent later from the iPad: keep the time they actually checked in (if it's from the last 3 days).
+    const cAt = String(req.clientAt || ''), cDos = String(req.clientDos || '');
+    const okAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(cAt) && cAt.slice(0, 10) === cDos &&
+      Math.abs(new Date(cDos + 'T12:00:00').getTime() - new Date(today_() + 'T12:00:00').getTime()) <= 3 * 864e5;
     appendObj_('Visits', {
       visitId: visitId, patientId: p.patientId, patientName: p.firstName + ' ' + p.lastName,
-      checkedInAt: now_(), dos: today_(), status: 'waiting', room: '',
+      checkedInAt: okAt ? cAt : now_(), dos: okAt ? cDos : today_(), status: 'waiting', room: '', subId: subId,
       services: s.services.join(', '), pain: maxPain, overall: s.overall || '',
       regions: regs.map(r => r.name + (r.side ? ' (' + r.side + ')' : '') + (r.pain !== '' && r.pain != null ? ' ' + r.pain + '/10' : '')).join(', '),
       redFlags: s.redFlags || 'No', oneTap: s.isOneTap ? 'Yes' : '',

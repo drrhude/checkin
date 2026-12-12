@@ -1,5 +1,12 @@
 # CVC Check-In: Setup
 
+## Update to v15 (iPad keeps check-ins that didn't go through)
+1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. One sheet column (`subId`) is added to Visits automatically.
+3. Reload the check-in iPad.
+
+What's new: if the iPad loses Google when a patient taps **Submit**, the check-in is no longer lost. It's saved on the iPad, the patient sees "saved, please tell the front desk," and an amber bar at the top of the kiosk names who's waiting to send. The iPad resends every 20 seconds (or right away when someone taps the bar) and deletes its copy the moment Google confirms. The visit keeps the time the patient actually checked in. After this deploy, a resend never makes a second visit, even if the first try actually got through. The kiosk part works as soon as the page updates; until `Code.gs` is deployed, a resend after a timeout can occasionally create a duplicate visit (remove it in the waiting room).
+
 ## Update to v14 (Shockwave plan + agreement + care packet, past-visit paperwork)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same.

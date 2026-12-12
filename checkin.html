@@ -33,6 +33,9 @@ button,input,select,textarea{font-family:inherit;}
 .top-r{display:flex;align-items:center;gap:10px;}
 .dot{width:10px;height:10px;border-radius:50%;background:#cfd2c2;}
 .dot.ok{background:var(--olive);} .dot.err,.dot.off{background:var(--red);}
+#pendbar{display:none;margin:0 auto 10px;max-width:760px;background:var(--brass-lt);border:2px solid var(--brass);color:var(--brass-dk);border-radius:12px;padding:10px 14px;font-weight:700;font-size:.95rem;cursor:pointer;text-align:center}
+#pendbar.on{display:block} #pendbar small{display:block;font-weight:500;color:var(--ink-md);margin-top:2px}
+.queued{background:var(--brass-lt);border:2px solid var(--brass);border-radius:14px;padding:14px 16px;margin:16px auto 0;max-width:560px;color:var(--brass-dk);font-weight:600}
 .langbtn{border:1.5px solid var(--olive);background:var(--white);color:var(--olive-dk);border-radius:100px;padding:7px 16px;font-weight:700;font-size:.92rem;cursor:pointer;}
 .langbtn.es{background:var(--olive-dk);color:#fff;}
 .gear{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--white);color:var(--ink-sm);font-size:1rem;cursor:pointer;}
@@ -231,6 +234,7 @@ textarea{min-height:84px;resize:vertical;}
     <div class="top-r"><button class="langbtn" id="langbtn" onclick="toggleLang()">Español</button><span class="dot" id="dot"></span><button class="gear" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </div>
   <div class="prog"><i id="prog"></i></div>
+  <div id="pendbar" onclick="queueFlush(true)"></div>
   <div id="screen"></div>
   <div class="err" id="err"></div>
   <div class="nav" id="nav"></div>
@@ -442,6 +446,8 @@ const ES={
 "You're all checked in. Have a seat and we'll be right with you.":'Ya está registrado. Tome asiento y enseguida lo atendemos.','Your check-in PIN':'Su PIN de registro',
 "Snap a photo! You'll use it to check in next time.":'¡Tómele una foto! Lo usará para registrarse la próxima vez.','⚠ Please let the front desk know about your symptoms right away.':'⚠ Por favor avise a la recepción sobre sus síntomas de inmediato.',
 'Ready for the next patient in':'Siguiente paciente en',
+"Have a seat and we'll be right with you.":'Tome asiento y enseguida lo atendemos.',
+'The connection dropped, but your check-in is saved on this iPad and will send automatically. Please let the front desk know you checked in.':'Se perdió la conexión, pero su registro quedó guardado en este iPad y se enviará automáticamente. Por favor avise a la recepción que ya se registró.',
 'Welcome to Colleyville Chiropractic':'Bienvenido a Colleyville Chiropractic',
 "Let's get your paperwork done before your visit, so all you do at the office is check in. It takes about 10 minutes, and you'll create a PIN so check-in takes seconds.":'Vamos a completar sus formularios antes de su visita, para que en la oficina solo tenga que registrarse. Toma unos 10 minutos y creará un PIN para que registrarse tome solo segundos.',
 'Start my paperwork':'Empezar mis formularios','New patients':'Pacientes nuevos','New patients, and current patients updating their info':'Pacientes nuevos, y pacientes actuales que actualizan su información',
@@ -1079,7 +1085,7 @@ done:{nav:false,html:()=>HOME?`
   <div class="done">
     <div class="ok">✓</div>
     <h1>Thank you, ${esc(S.patient.firstName||S.found&&S.found.firstName||'')}!</h1>
-    <p class="lead">You're all checked in. Have a seat and we'll be right with you.</p>
+    ${S.queued?`<p class="lead">Have a seat and we'll be right with you.</p><div class="queued">${t('The connection dropped, but your check-in is saved on this iPad and will send automatically. Please let the front desk know you checked in.')}</div>`:`<p class="lead">You're all checked in. Have a seat and we'll be right with you.</p>`}
     ${S.newPin?`<div class="pinshow"><span style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-dk);font-weight:700">Your check-in PIN</span><b>${esc(S.newPin)}</b></div><p style="color:var(--ink-sm);font-size:.9rem">Snap a photo! You'll use it to check in next time.</p>`:''}
     <div class="pill">${esc(S.services.map(k=>SERVICES.find(s=>s.k===k).n).join(' + '))}</div>
     ${progressHtml()}
@@ -1246,7 +1252,52 @@ async function submit(){
     intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:Object.keys(outcomes).length?outcomes:null,forms:isNew?S.forms:null,
     signature:document.getElementById('sig').toDataURL('image/png')
   };
-  await api(HOME?'preregister':'checkin',payload);
+  // One id per check-in, so a resend after a timeout never makes a second visit (Code.gs v15).
+  const d=new Date(),pad=n=>String(n).padStart(2,'0');
+  payload.subId='S'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  payload.clientDos=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  payload.clientAt=payload.clientDos+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  S.queued=false;
+  if(HOME){await api('preregister',payload);return;}
+  try{await api('checkin',payload);}
+  catch(e){
+    if(!e.net)throw e;               // a real answer from the server (e.g. PIN taken): the patient fixes it
+    if(!queueAdd(payload))throw e;   // couldn't even save on the iPad: keep the old behavior, show the error
+    S.queued=true;                   // saved on the iPad; it sends itself as soon as Google answers
+  }
+}
+
+// ════════════════════ UNSENT CHECK-INS (iPad only) ════════════════════
+// If the iPad loses Google mid-submit, the check-in is kept here (this iPad only) and resent every 20s.
+// It is deleted from the iPad the moment the server confirms it.
+const PEND_KEY='cvc_pending_checkins_v1';let _flushing=false;
+function queueGet(){try{return JSON.parse(localStorage.getItem(PEND_KEY))||[];}catch(e){return [];}}
+function queuePut(a){try{if(a.length)localStorage.setItem(PEND_KEY,JSON.stringify(a));else localStorage.removeItem(PEND_KEY);return true;}catch(e){return false;}}
+function queueAdd(payload){const a=queueGet();a.push({p:payload,at:Date.now(),tries:0,err:''});const ok=queuePut(a);pendBar();return ok;}
+async function queueFlush(manual){
+  if(HOME||_flushing||!cfg.url||!cfg.key)return;
+  let a=queueGet();if(!a.length){pendBar();return;}
+  _flushing=true;if(manual)pendBar('Sending…');
+  try{
+    for(const it of a.slice()){
+      try{await api('checkin',it.p);a=queueGet().filter(x=>x.p.subId!==it.p.subId);queuePut(a);}
+      catch(e){
+        a=queueGet();const cur=a.find(x=>x.p.subId===it.p.subId);if(!cur)continue;
+        cur.tries++;cur.err=e.message||'';
+        // The PIN they picked got taken while waiting: send without it (they'll set one next visit).
+        if(!e.net&&/pin/i.test(cur.err)&&cur.p.newPin){cur.p.newPin=null;}
+        queuePut(a);if(e.net)break;   // still offline: try the rest next round
+      }
+    }
+  }finally{_flushing=false;pendBar();}
+}
+function pendBar(msg){
+  const b=document.getElementById('pendbar');if(!b||HOME)return;const a=queueGet();
+  if(!a.length){b.classList.remove('on');b.innerHTML='';return;}
+  const names=a.map(x=>esc((x.p.patient.firstName||'')+' '+((x.p.patient.lastName||'')[0]||'')+'.')).join(', ');
+  const last=a.find(x=>x.err);
+  b.innerHTML=`⚠ ${a.length} check-in${a.length>1?'s':''} not sent yet: ${names}<small>${msg||((last&&!/reach|timed out|Unexpected/.test(last.err)?'Problem: '+esc(last.err)+' · ':'Waiting for the connection · ')+'Front desk: tap to send now')}</small>`;
+  b.classList.add('on');
 }
 
 // ════════════════════ SIGNATURE ════════════════════
@@ -1283,9 +1334,9 @@ async function api(action,payload,override){
   if(!c.url||!c.key)throw new Error('Check-in is not set up yet. Please let the front desk know.');
   const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),45000);let res;
   try{res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:c.key},payload)),signal:ctrl.signal,redirect:'follow'});}
-  catch(e){setDot('err');throw new Error(e.name==='AbortError'?'The connection timed out. Please try again.':'Can\'t reach the server. Check the Wi-Fi and try again.');}
+  catch(e){setDot('err');const er=new Error(e.name==='AbortError'?'The connection timed out. Please try again.':'Can\'t reach the server. Check the Wi-Fi and try again.');er.net=true;throw er;}
   finally{clearTimeout(t);}
-  let d;try{d=await res.json();}catch(e){setDot('err');throw new Error('Unexpected response from server.');}
+  let d;try{d=await res.json();}catch(e){setDot('err');const er=new Error('Unexpected response from server.');er.net=true;throw er;}
   if(!d.ok)throw new Error(d.error||'Something went wrong.');
   setDot('ok');return d;
 }
@@ -1369,7 +1420,8 @@ window.addEventListener('load',()=>{
   render();
   if(HOME){if(!cfg.url||!cfg.key){document.getElementById('screen').innerHTML='<div class="screen"><h1>Link problem</h1><p class="lead">This paperwork link is incomplete. Please call us at (817) 420-7696.</p></div>';return;}loadForms();}
   else if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
-  if(!HOME){setInterval(agCheck,15000);setTimeout(agCheck,2000);}
+  if(!HOME){setInterval(agCheck,15000);setTimeout(agCheck,2000);
+    pendBar();setInterval(queueFlush,20000);setTimeout(queueFlush,3000);window.addEventListener('online',()=>queueFlush());}
 });
 </script>
 </body>

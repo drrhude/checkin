@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v15: iPad keeps and resends check-ins that didn't go through, no duplicates; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -203,7 +203,7 @@ function doPost(e) {
   const kioskActions = {
     ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 15, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
-    lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_,
+    lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_, kioskBeat: kioskBeat_,
     agreePending: agreePending_, agreeSign: agreeSign_
   };
   const docActions = { queue: queue_, setStatus: setStatus_, savePrefs: savePrefs_, complete: complete_, markJane: markJane_, remove: remove_,
@@ -1069,7 +1069,21 @@ function frontBoard_() {
   const out = signed.filter(v => v.checkedOutAt).sort((a, b) => String(b.checkedOutAt).localeCompare(String(a.checkedOutAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedOutAt: v.checkedOutAt, note: v.checkedOutNote || '' },
       billingOf_(parse_(v.providerJson, {})), vt(v)));
-  return { now: now_(), here: here, ready: ready, out: out };
+  return { now: now_(), here: here, ready: ready, out: out, kiosk: kioskState_() };
+}
+
+/** Check-in iPad heartbeat (every minute): lets the front desk page notice a stuck or silent iPad. First name + last initial only. */
+const KIOSK_BEAT_KEY = 'kiosk_beat_v1';
+function kioskBeat_(req) {
+  const names = (Array.isArray(req.names) ? req.names : []).slice(0, 10).map(n => clip_(n, 40));
+  CacheService.getScriptCache().put(KIOSK_BEAT_KEY, JSON.stringify({ at: Date.now(), pending: Math.min(99, Number(req.pending) || 0), names: names, err: clip_(req.err, 120) }), 21600);
+  return { beat: true };
+}
+function kioskState_() {
+  const b = parse_(CacheService.getScriptCache().get(KIOSK_BEAT_KEY), null);
+  if (!b) return null;
+  return { at: b.at, ageSec: Math.round((Date.now() - b.at) / 1000), sameDay: Utilities.formatDate(new Date(b.at), CLINIC.tz, 'yyyy-MM-dd') === today_(),
+    pending: b.pending || 0, names: b.names || [], err: b.err || '' };
 }
 
 /** Doctor's chart → live draft codes (CPT + dx) for the front desk "Checked in" card, before signing. Billing codes only. */

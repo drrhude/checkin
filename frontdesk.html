@@ -124,6 +124,9 @@ body.v-todo .board,body.v-board #todo{display:none;}
 .td-x{margin-left:auto;background:none;border:0;color:var(--ink-sm);font-size:1.1rem;cursor:pointer;padding:0 4px;}
 .td-x:hover{color:var(--red);}
 .td-local{font-size:.78rem;color:var(--brass-dk);background:var(--brass-lt);border-radius:8px;padding:6px 10px;margin-bottom:12px;display:none;}
+.ipadalert{display:none;margin:14px 20px 0;background:var(--red-lt);border:2px solid var(--red);color:var(--red);border-radius:var(--r);padding:12px 16px;font-weight:700;align-items:center;gap:12px;flex-wrap:wrap;}
+.ipadalert.on{display:flex;} .ipadalert .t{flex:1;min-width:220px;} .ipadalert small{display:block;font-weight:500;color:var(--ink-md);margin-top:2px;}
+.ipadalert button{border:1px solid var(--red);background:#fff;color:var(--red);border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:40;box-shadow:var(--shadow-md);max-width:90vw;}
 .toast.err{background:var(--red);}
 </style>
@@ -148,6 +151,7 @@ body.v-todo .board,body.v-board #todo{display:none;}
   </div>
 </div>
 
+<div class="ipadalert" id="ipadalert"></div>
 <div class="board">
   <section class="col">
     <h2>Checked in <span class="ct" id="ct-here">0</span></h2>
@@ -231,9 +235,33 @@ function toast(html,err,ms){const t=$('toast');t.innerHTML=html;t.className='toa
 function toggleSound(){sound=!sound;try{localStorage.setItem(SND_KEY,sound?'1':'0');}catch(e){}paintSound();if(sound)chime();}
 function paintSound(){const b=$('snd');b.textContent=sound?'🔔 Sound on':'🔕 Sound off';b.classList.toggle('on',sound);}
 let AC=null;
-function chime(){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+function chime(force){if(!sound&&!force)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
   [784,988,1175].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);
   const t=AC.currentTime+i*.16;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.start(t);o.stop(t+.45);});}catch(e){}}
+
+// ── Check-in iPad watch: the iPad beats every minute. Alert if it has stuck check-ins or goes quiet. ──
+const IPAD_QUIET_S=180,IPAD_DISMISS_KEY='cvc_fd_ipad_dismiss_v1';let _ipadKey='',_ipadChimeAt=0;
+function ipadCheck(k){
+  const el=$('ipadalert');let key='',title='',sub='';
+  if(k&&k.pending>0){
+    key='stuck:'+k.pending+':'+k.names.join(',');
+    const who=$('lock').classList.contains('on')?'':': '+esc(k.names.join(', '));
+    title=`📱 Look at the check-in iPad: ${k.pending} check-in${k.pending>1?'s':''} didn't go through${who}`;
+    sub='It keeps retrying on its own. Tap the amber bar on the iPad to send now, and check the iPad\'s Wi-Fi. If it won\'t send, check them in from the waiting room.';
+  }else if(k&&k.sameDay&&k.ageSec>IPAD_QUIET_S){
+    key='quiet:'+k.at;
+    title=`📱 The check-in iPad has gone quiet (${Math.round(k.ageSec/60)} min)`;
+    sub='It may be offline, asleep, or stuck on an error. Check its Wi-Fi and that the check-in page is open. Anyone who checks in meanwhile is saved on the iPad until it reconnects.';
+  }
+  let dismissed='';try{dismissed=localStorage.getItem(IPAD_DISMISS_KEY)||'';}catch(e){}
+  if(!key||key===dismissed){el.classList.remove('on');el.innerHTML='';_ipadKey='';return;}
+  el.innerHTML=`<div class="t">${title}<small>${sub}</small></div>${key.startsWith('quiet')?'<button onclick="ipadDismiss()">Got it (closed for the day)</button>':''}`;
+  el.classList.add('on');
+  const now=Date.now();
+  if(key!==_ipadKey||now-_ipadChimeAt>120000){chime(true);_ipadChimeAt=now;if(key!==_ipadKey)toast(title,true,10000);}
+  _ipadKey=key;
+}
+function ipadDismiss(){try{localStorage.setItem(IPAD_DISMISS_KEY,_ipadKey);}catch(e){}$('ipadalert').classList.remove('on');}
 
 async function refresh(manual){
   if(!cfg.url||!cfg.key){$('live-txt').textContent='Not set up';$('live').classList.add('err');return;}
@@ -243,7 +271,7 @@ async function refresh(manual){
     const fresh=d.ready.filter(v=>!seen.has(v.visitId));
     if(!firstLoad&&fresh.length){chime();toast($('lock').classList.contains('on')?`🧾 ${fresh.length} ready for checkout`:`🧾 Ready for checkout: <strong>${esc(fresh.map(v=>v.name).join(', '))}</strong>`,false,8000);}
     d.ready.forEach(v=>seen.add(v.visitId));d.out.forEach(v=>seen.add(v.visitId));
-    B=d;render(firstLoad?[]:fresh.map(v=>v.visitId));firstLoad=false;
+    B=d;render(firstLoad?[]:fresh.map(v=>v.visitId));firstLoad=false;ipadCheck(d.kiosk);
     $('live').classList.remove('err');$('live-txt').textContent='Live · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     document.title=(d.ready.length?`(${d.ready.length}) `:'')+'Front Desk — CVC';
   }catch(e){$('live').classList.add('err');$('live-txt').textContent='Offline, retrying';if(manual)toast(esc(e.message),true);}
@@ -314,7 +342,7 @@ function unlock(){$('lock').classList.remove('on');bump();}
 function bump(){clearTimeout(idleT);idleT=setTimeout(lockNow,10*60000);}
 ['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{if(!$('lock').classList.contains('on'))bump();},{passive:true}));
 
-document.addEventListener('click',()=>{if(sound){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}},{passive:true});
+document.addEventListener('click',()=>{{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}},{passive:true});
 // ── TO-DO ── The list lives in tasks.json (Claude edits it when Dr. Rudy says what to add).
 // Checkmarks are shared through the backend (tasksDone / taskToggle); if the backend is older, they fall back to this computer.
 const TD_LOCAL='cvc-todo-done';

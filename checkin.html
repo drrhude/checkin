@@ -1273,7 +1273,21 @@ async function submit(){
 const PEND_KEY='cvc_pending_checkins_v1';let _flushing=false;
 function queueGet(){try{return JSON.parse(localStorage.getItem(PEND_KEY))||[];}catch(e){return [];}}
 function queuePut(a){try{if(a.length)localStorage.setItem(PEND_KEY,JSON.stringify(a));else localStorage.removeItem(PEND_KEY);return true;}catch(e){return false;}}
-function queueAdd(payload){const a=queueGet();a.push({p:payload,at:Date.now(),tries:0,err:''});const ok=queuePut(a);pendBar();return ok;}
+function queueAdd(payload){const a=queueGet();a.push({p:payload,at:Date.now(),tries:0,err:''});const ok=queuePut(a);pendBar();if(ok){kioskTone();beat();}return ok;}
+// Heartbeat: every minute the iPad tells the backend it's alive and what's stuck, so the front desk page can alert Omi.
+let _beating=false;
+async function beat(){
+  if(HOME||_beating||!cfg.url||!cfg.key)return;_beating=true;
+  const a=queueGet();const last=a.find(x=>x.err);
+  try{await api('kioskBeat',{pending:a.length,names:a.map(x=>(x.p.patient.firstName||'')+' '+((x.p.patient.lastName||'')[0]||'')+'.'),err:last?last.err:''});}
+  catch(e){}finally{_beating=false;}
+}
+// Attention tone on the iPad itself when a check-in is stuck (repeats every 3 min until it sends).
+let KAC=null;
+function kioskTone(){try{KAC=KAC||new (window.AudioContext||window.webkitAudioContext)();if(KAC.state==='suspended')KAC.resume();
+  [880,660,880,660].forEach((f,i)=>{const o=KAC.createOscillator(),g=KAC.createGain();o.frequency.value=f;o.connect(g);g.connect(KAC.destination);
+  const t=KAC.currentTime+i*.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.22);});}catch(e){}}
+document.addEventListener('touchstart',()=>{try{KAC=KAC||new (window.AudioContext||window.webkitAudioContext)();if(KAC.state==='suspended')KAC.resume();}catch(e){}},{passive:true});
 async function queueFlush(manual){
   if(HOME||_flushing||!cfg.url||!cfg.key)return;
   let a=queueGet();if(!a.length){pendBar();return;}
@@ -1289,7 +1303,7 @@ async function queueFlush(manual){
         queuePut(a);if(e.net)break;   // still offline: try the rest next round
       }
     }
-  }finally{_flushing=false;pendBar();}
+  }finally{_flushing=false;pendBar();beat();}
 }
 function pendBar(msg){
   const b=document.getElementById('pendbar');if(!b||HOME)return;const a=queueGet();
@@ -1421,7 +1435,8 @@ window.addEventListener('load',()=>{
   if(HOME){if(!cfg.url||!cfg.key){document.getElementById('screen').innerHTML='<div class="screen"><h1>Link problem</h1><p class="lead">This paperwork link is incomplete. Please call us at (817) 420-7696.</p></div>';return;}loadForms();}
   else if(!cfg.url||!cfg.key)setTimeout(openSettings,400);else loadForms();
   if(!HOME){setInterval(agCheck,15000);setTimeout(agCheck,2000);
-    pendBar();setInterval(queueFlush,20000);setTimeout(queueFlush,3000);window.addEventListener('online',()=>queueFlush());}
+    pendBar();setInterval(queueFlush,20000);setTimeout(queueFlush,3000);window.addEventListener('online',()=>queueFlush());
+    setInterval(beat,60000);setTimeout(beat,4000);setInterval(()=>{if(queueGet().length)kioskTone();},180000);}
 });
 </script>
 </body>

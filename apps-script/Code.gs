@@ -212,7 +212,7 @@ function doPost(e) {
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
     npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
     npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, swData: swData_, paperworkList: paperworkList_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
-    gymLoad: gymLoad_, gymSave: gymSave_ };
+    gymLoad: gymLoad_, gymSave: gymSave_, mapLoad: mapLoad_, mapSave: mapSave_ };
 
   try {
     ensureSchema_();
@@ -1630,7 +1630,8 @@ const GYM_TABS = {
   Sessions: ['id','date','phase','week','day','dayName','startedAt','finishedAt','notes','deleted','updatedAt'],
   Sets: ['id','sessionId','date','phase','day','slot','planned','exercise','setNo','weight','reps','rir','note','deleted','updatedAt'],
   Checkins: ['id','date','weight','bodyFat','muscleMass','visceralFat','water','waist','notes','deleted','updatedAt'],
-  Settings: ['id','json','updatedAt']
+  Settings: ['id','json','updatedAt'],
+  Map: ['id','parent','title','status','next','note','order','collapsed','deleted','updatedAt']
 };
 
 function gymSs_() {
@@ -1696,5 +1697,36 @@ function gymSave_(req) {
     const n = write('Sessions', req.sessions) + write('Sets', req.sets) + write('Checkins', req.checkins);
     if (req.settings && typeof req.settings === 'object') write('Settings', [{ id: 'main', json: JSON.stringify(req.settings) }]);
     return { saved: n, at: stamp };
+  });
+}
+
+/* ───────────────────────────── THE MAP (MARK 52 → Map tab) ─────────────────────────────
+ * Dr. Rudy's life/business map. One row per node in the private gym sheet's "Map" tab.
+ * Doctor key only. Rows are upserted by id; deleted:'1' hides a node. */
+function mapLoad_() {
+  const ss = gymSs_();
+  return { nodes: gymRows_(ss, 'Map').filter(r => r.deleted !== '1') };
+}
+
+/** req: { nodes: [{id,parent,title,status,next,note,order,collapsed,deleted}] } */
+function mapSave_(req) {
+  return withLock_(function () {
+    const ss = gymSs_();
+    const sh = ss.getSheetByName('Map');
+    const head = GYM_TABS.Map;
+    const stamp = now_();
+    const list = Array.isArray(req.nodes) ? req.nodes.slice(0, 1000) : [];
+    const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+    const fresh = [];
+    list.forEach(function (o) {
+      if (!o || !o.id) return;
+      o = Object.assign({}, o, { updatedAt: stamp });
+      const row = head.map(h => o[h] === undefined || o[h] === null ? '' : clip_(o[h], 2000));
+      const i = ids.indexOf(String(o.id));
+      if (i > -1) sh.getRange(i + 2, 1, 1, head.length).setNumberFormat('@').setValues([row]);
+      else { fresh.push(row); ids.push(String(o.id)); }
+    });
+    if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, head.length).setNumberFormat('@').setValues(fresh);
+    return { saved: list.length, at: stamp };
   });
 }

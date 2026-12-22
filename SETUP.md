@@ -1,5 +1,30 @@
 # CVC Check-In: Setup
 
+## Update to v16: voice notes (and the MARK 52 Map tab)
+
+What's new: **🎙 Voice notes** in the Waiting Room (top bar, and a **🎙 Dictate** button on every chart). Works on your phone too (drrhude.github.io/checkin/waiting.html, same ⚙ settings). Tap a patient, tap the mic, talk. Gemini fills in the chart: subjective, segments and sides, technique, extremities, modalities, palpation, diagnoses, prognosis, return. Say **"sign it and send it"** at the end and it reads the note back and asks for yes or no; "yes" signs it (PDF to Drive, codes to Omi like always). Anything else lands in **Ready to sign** on every device. Only Daily Visits can be voice-signed; it won't voice-sign if there's no diagnosis, a claim to confirm, or anything it wasn't sure it heard.
+
+Where the audio goes: this script → Gemini in the clinic's Google Cloud project **cvc-voice-note** (Google Cloud HIPAA BAA accepted Dec 21, 2026). No API key. The audio isn't stored; the transcript and fields are saved on the visit (`voiceJson` column, added automatically).
+
+One-time setup (already done: Cloud project, BAA, billing, Agent Platform API, Apps Script linked to project 771485977012):
+
+1. **Give the script the Cloud permission.** In the Apps Script editor: ⚙ Project Settings → check **Show "appsscript.json" manifest file in editor**. Then open the ⓘ **Overview** page and note every scope under **Project OAuth Scopes**. Open `appsscript.json` and add an `"oauthScopes"` list with all of those **plus** `https://www.googleapis.com/auth/cloud-platform`. If Overview lists nothing extra, use:
+   ```json
+   "oauthScopes": [
+     "https://www.googleapis.com/auth/spreadsheets",
+     "https://www.googleapis.com/auth/drive",
+     "https://www.googleapis.com/auth/script.external_request",
+     "https://www.googleapis.com/auth/cloud-platform"
+   ],
+   ```
+   Keep everything else in the file as it is. Save.
+2. Open `Code.gs`, select everything, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+3. Pick any function in the toolbar (e.g. `showKeys`) and click **Run** once. Click **Allow** on the permission popup (it now asks for Google Cloud too).
+4. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. This also turns on the MARK 52 Map tab.
+5. Test on a fake patient first: "Didn't sign in" → make a test patient → 🎙 Dictate.
+
+Optional script properties: `VOICE_MODEL` (default `gemini-3.5-flash`), `VOICE_LOCATION` (default `global`), `VOICE_PROJECT` (default `cvc-voice-note`).
+
 ## Update to v15 (iPad keeps check-ins that didn't go through)
 1. Open the **CVC Check-In** Apps Script project, select everything in `Code.gs`, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. One sheet column (`subId`) is added to Visits automatically.

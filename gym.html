@@ -40,7 +40,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .live{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .live i{width:9px;height:9px;border-radius:50%;background:var(--sage);display:inline-block;}
 .live.err i{background:#d9776a;}.live.busy i{background:var(--brass);}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--white);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--white);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);}
 .tabs button{background:none;border:none;padding:10px 4px 12px;font-size:.78rem;font-weight:600;color:var(--ink-sm);display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:.02em;}
 .tabs button span{font-size:1.35rem;line-height:1;}
 .tabs button.on{color:var(--olive-dk);}
@@ -282,6 +282,37 @@ label.f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .set{gap:10px;padding:8px 4px;}
 .stepper{min-width:0;}
 .tb td,.tb th{white-space:nowrap;}
+
+/* ══════════════ THE MAP ══════════════ */
+.mchips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;}
+.mchip{background:rgba(255,255,255,.04);border:1px solid rgba(79,216,255,.2);color:#cfe9f2;border-radius:99px;padding:7px 12px;font-family:var(--hud);font-weight:700;letter-spacing:.08em;font-size:.82rem;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px;}
+.mchip i{width:8px;height:8px;border-radius:50%;background:var(--c,#4fd8ff);box-shadow:0 0 8px var(--c,#4fd8ff);}
+.mchip b{font-family:var(--num);font-size:.8rem;}
+.mchip.on{background:rgba(79,216,255,.16);border-color:#4fd8ff;color:#fff;}
+.msearch{margin:10px 0 14px;}
+.mtree{margin-top:6px;}
+.mn{position:relative;}
+.mn .mn-kids{margin-left:18px;padding-left:12px;border-left:1px dashed rgba(79,216,255,.22);}
+.mn.fold>.mn-kids{display:none;}
+.mn-row{display:flex;align-items:stretch;gap:8px;margin:7px 0;}
+.mn-tog{flex:none;width:34px;border-radius:10px;border:1px solid rgba(79,216,255,.18);background:rgba(255,255,255,.03);color:#86e6ff;font-size:.95rem;}
+.mn-tog.leaf{border-color:transparent;background:none;color:#3c5563;}
+.mn-main{flex:1;min-width:0;text-align:left;background:rgba(255,255,255,.035);border:1px solid rgba(79,216,255,.14);border-left:3px solid var(--c,#4fd8ff);border-radius:12px;padding:10px 12px;color:#e8f6fb;}
+.mn-main:active{background:rgba(79,216,255,.1);}
+.mn.l0>.mn-row .mn-main{background:linear-gradient(90deg,rgba(79,216,255,.16),rgba(46,230,166,.06));}
+.mn.l0>.mn-row .mn-t{font-size:1.3rem;}
+.mn.l1>.mn-row .mn-t{font-size:1.12rem;}
+.mn-t{font-family:var(--hud);font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mn-t .ct{font-family:var(--num);font-size:.62rem;color:#5d7380;letter-spacing:.06em;}
+.mtag{font-size:.62rem;font-weight:700;letter-spacing:.14em;padding:2px 7px;border-radius:99px;color:var(--c);border:1px solid var(--c);background:rgba(0,0,0,.25);}
+.mn-next{font-size:.92rem;color:#b9d3dc;margin-top:3px;line-height:1.3;}
+.mn-next::before{content:"NEXT ▸ ";font-family:var(--hud);font-weight:700;letter-spacing:.12em;font-size:.72rem;color:var(--c,#4fd8ff);}
+.mn-path{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#5d7380;margin-bottom:2px;}
+.mn-add{flex:none;width:40px;border-radius:10px;border:1px solid rgba(79,216,255,.18);background:rgba(255,255,255,.03);color:#4fd8ff;font-size:1.25rem;}
+.mstat{display:flex;gap:8px;flex-wrap:wrap;}
+.mstat button{border-radius:99px;padding:9px 14px;border:1px solid var(--c);background:transparent;color:var(--c);font-family:var(--hud);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.85rem;}
+.mstat button.on{background:var(--c);color:#03141c;box-shadow:0 0 14px var(--c);}
+.mnote{margin-top:10px;font-size:.86rem;color:#9fb8c2;border:1px solid rgba(255,200,87,.35);background:rgba(255,200,87,.08);border-radius:10px;padding:10px 12px;}
 </style>
 </head>
 <body>
@@ -303,6 +334,7 @@ label.f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   <section class="view" id="v-checkin"></section>
   <section class="view" id="v-progress"></section>
   <section class="view" id="v-history"></section>
+  <section class="view" id="v-map"></section>
 </main>
 
 <div class="rest" id="rest">
@@ -318,6 +350,7 @@ label.f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   <button data-v="checkin" onclick="go('checkin')"><span>⚖️</span>Check-in</button>
   <button data-v="progress" onclick="go('progress')"><span>📈</span>Progress</button>
   <button data-v="history" onclick="go('history')"><span>🗂️</span>History</button>
+  <button data-v="map" onclick="go('map')"><span>🧠</span>Map</button>
 </nav>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="pane" id="pane"></div></div>
@@ -649,7 +682,7 @@ let view='today';
 function go(v){view=v;$('rest').style.visibility=v==='today'?'':'hidden';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();anim();window.scrollTo(0,0);}
 function anim(){const v=$('v-'+view);v.classList.remove('anim');void v.offsetWidth;v.classList.add('anim');clearTimeout(anim._t);anim._t=setTimeout(()=>v.classList.remove('anim'),1200);}
-function render(){({today:renderToday,checkin:renderCheckin,progress:renderProgress,history:renderHistory})[view]();}
+function render(){({today:renderToday,checkin:renderCheckin,progress:renderProgress,history:renderHistory,map:renderMap})[view]();}
 
 /* ── Train ── */
 function renderToday(){
@@ -976,6 +1009,106 @@ async function saveSettings(){
   lsSet(GYM_CFG,{url,key});
   const st=S();st.startDate=$('st-start').value||DEFAULT_SETTINGS.startDate;st.phase=$('st-phase').value;db.settings=st;touchSettings();
   closeSheet();render();sync(true);toast('Saved');
+}
+
+
+/* ═══════════════════════════ THE MAP ═══════════════════════════
+   Life/business map. Nodes live in the private gym sheet's "Map" tab (mapLoad/mapSave, doctor key).
+   Nothing personal is in this file: the content only comes from the sheet. */
+const MAP_KEY='cvc_map_v1',MAP_DIRTY='cvc_map_dirty_v1',MAP_FOLD='cvc_map_fold_v1';
+const MST={go:['Moving','#2ee6a6'],decide:['Decide','#ffc857'],stuck:['Stuck','#ff6b6b'],idea:['Parked','#7fb3c4'],done:['Done','#4fd8ff']};
+let map=ls(MAP_KEY,{}),mapDirty=ls(MAP_DIRTY,[]),mapFold=ls(MAP_FOLD,{}),mapFilter='all',mapQ='',mapServer=null,mapLoaded=false;
+function mapSaveLocal(){lsSet(MAP_KEY,map);lsSet(MAP_DIRTY,mapDirty);}
+function mapLive(){return Object.values(map).filter(n=>n.deleted!=='1');}
+function mapTouch(n){map[n.id]=n;if(!mapDirty.includes(n.id))mapDirty.push(n.id);mapSaveLocal();clearTimeout(mapTouch._t);mapTouch._t=setTimeout(()=>mapSync(),1200);}
+async function mapSync(){
+  const c=cfg();if(!c.url||!c.key)return;
+  try{
+    if(mapDirty.length){const ids=mapDirty.slice();await api('mapSave',{nodes:ids.map(i=>map[i]).filter(Boolean)});mapDirty=mapDirty.filter(i=>!ids.includes(i));mapSaveLocal();}
+    const r=await api('mapLoad');mapServer=true;mapLoaded=true;
+    const fresh={};mapDirty.forEach(i=>{if(map[i])fresh[i]=map[i];});
+    (r.nodes||[]).forEach(o=>{if(!fresh[o.id])fresh[o.id]=o;});
+    map=fresh;mapSaveLocal();
+  }catch(e){if(/Unknown action/i.test(e.message))mapServer=false;lastErr=e.message;}
+  if(view==='map')renderMap();
+}
+setInterval(()=>{if(mapDirty.length)mapSync();},20000);
+function mkids(pid){return mapLive().filter(n=>(n.parent||'')===pid).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)||String(a.title).localeCompare(String(b.title)));}
+function mdesc(id){const out=[];(function walk(p){mkids(p).forEach(k=>{out.push(k.id);walk(k.id);});})(id);return out;}
+function mpath(n){const t=[];let p=map[n.parent];let g=0;while(p&&g++<20){t.unshift(p.title);p=map[p.parent];}return t;}
+function mcolor(n){return (MST[n.status]||MST.go)[1];}
+function isFold(n,lvl){return n.id in mapFold?mapFold[n.id]:lvl>=2;}
+function mapToggle(id,lvl){mapFold[id]=!isFold(map[id],lvl);lsSet(MAP_FOLD,mapFold);renderMap();}
+function mnode(n,lvl){
+  const kids=mkids(n.id),fold=kids.length&&isFold(n,lvl),c=mcolor(n),st=MST[n.status];
+  return `<div class="mn l${Math.min(lvl,2)} ${fold?'fold':''}" style="--c:${c}">
+   <div class="mn-row">
+    <button class="mn-tog ${kids.length?'':'leaf'}" ${kids.length?`onclick="mapToggle('${n.id}',${lvl})"`:''} aria-label="Open or close">${kids.length?(fold?'▸':'▾'):'•'}</button>
+    <button class="mn-main" onclick="mapEdit('${n.id}')">
+     <div class="mn-t">${esc(n.title||'Untitled')}${st&&n.status!=='go'?`<span class="mtag">${st[0]}</span>`:''}${kids.length&&fold?`<span class="ct">${mdesc(n.id).length}</span>`:''}</div>
+     ${n.next?`<div class="mn-next">${esc(n.next)}</div>`:''}
+    </button>
+    <button class="mn-add" onclick="mapAdd('${n.id}')" aria-label="Add a branch">＋</button>
+   </div>
+   ${kids.length?`<div class="mn-kids">${kids.map(k=>mnode(k,lvl+1)).join('')}</div>`:''}
+  </div>`;
+}
+function renderMap(){
+  if(!mapLoaded&&mapServer===null&&cfg().url){mapLoaded=true;mapSync();}
+  const all=mapLive(),cnt=k=>all.filter(n=>n.status===k).length;
+  const chip=(k,label,color,n)=>`<button class="mchip ${mapFilter===k?'on':''}" style="--c:${color}" onclick="mapFilter='${k}';renderMap()"><i></i>${label}${n==null?'':` <b>${n}</b>`}</button>`;
+  let body='';
+  if(!all.length){
+    body=mapServer===false?`<div class="mnote">The map lives in your private Google Sheet, and the Apps Script hasn't been updated for it yet. Paste the new Code.gs into Apps Script and deploy a new version, then reopen this tab.</div>`
+      :`<div class="card" style="margin-top:12px"><p class="muted">Nothing on the map yet.</p><button class="btn" style="margin-top:12px" onclick="mapAdd('')">Start the map</button></div>`;
+  }else if(mapFilter==='all'&&!mapQ){
+    body=`<div class="mtree">${mkids('').map(n=>mnode(n,0)).join('')}</div><button class="btn sm ghost" style="margin-top:10px" onclick="mapAdd('')">＋ New top-level branch</button>`;
+  }else{
+    const q=mapQ.toLowerCase();
+    const hits=all.filter(n=>(mapFilter==='all'||(mapFilter==='next'?!!n.next:n.status===mapFilter))&&(!q||[n.title,n.next,n.note].join(' ').toLowerCase().includes(q)));
+    body=hits.length?hits.sort((a,b)=>mpath(a).join('/').localeCompare(mpath(b).join('/'))).map(n=>`<div class="mn-row" style="--c:${mcolor(n)}"><button class="mn-main" onclick="mapEdit('${n.id}')">
+      <div class="mn-path">${esc(mpath(n).join(' › '))}</div><div class="mn-t">${esc(n.title||'Untitled')}${MST[n.status]&&n.status!=='go'?`<span class="mtag">${MST[n.status][0]}</span>`:''}</div>${n.next?`<div class="mn-next">${esc(n.next)}</div>`:''}</button></div>`).join('')
+      :'<p class="muted" style="margin-top:12px">Nothing matches.</p>';
+  }
+  $('v-map').innerHTML=`<div class="hero"><div class="ph">Command map</div><h1>Where <em>everything</em> stands</h1>
+    <p>Every branch gets a status and one next step. Tap a branch to edit it, ＋ to add under it.</p></div>
+    <div class="mchips">${chip('all','All',  '#4fd8ff',null)}${chip('decide','Decide',MST.decide[1],cnt('decide'))}${chip('stuck','Stuck',MST.stuck[1],cnt('stuck'))}${chip('go','Moving',MST.go[1],cnt('go'))}${chip('next','Next steps','#86e6ff',all.filter(n=>n.next).length)}${chip('idea','Parked',MST.idea[1],cnt('idea'))}</div>
+    <input class="inp msearch" placeholder="Search the map" value="${esc(mapQ)}" oninput="mapQ=this.value;clearTimeout(renderMap._t);renderMap._t=setTimeout(()=>{renderMap();const i=document.querySelector('.msearch');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
+    ${body}
+    ${mapServer===false&&all.length?`<div class="mnote">Saving on this device only until the Apps Script is updated.</div>`:''}`;
+}
+let mapDraft=null,mapDelArm=false;
+function mapAdd(pid){const sib=mkids(pid);mapDraft={id:uid('m'),parent:pid,title:'',status:'go',next:'',note:'',order:String(sib.length?Math.max(...sib.map(s=>Number(s.order)||0))+1:0),deleted:'',_new:true};mapDelArm=false;mapSheet();}
+function mapEdit(id){mapDraft=Object.assign({},map[id]);mapDelArm=false;mapSheet();}
+function mapSheet(){
+  const n=mapDraft,bad=new Set([n.id,...(n._new?[]:mdesc(n.id))]);
+  const opts=mapLive().filter(x=>!bad.has(x.id)).map(x=>({id:x.id,label:[...mpath(x),x.title].join(' › ')})).sort((a,b)=>a.label.localeCompare(b.label));
+  $('pane').innerHTML=`<div class="pane-h"><div><div class="eyebrow" style="margin:0">${n._new?'New branch':esc(mpath(n).join(' › ')||'Top level')}</div><h2>${n._new?'Add to the map':esc(n.title||'Untitled')}</h2></div><button class="btn sm ghost" onclick="closeSheet()">Close</button></div>
+   <label class="f">Name</label><input class="inp" id="mp-t" value="${esc(n.title)}" placeholder="e.g. Payroll">
+   <label class="f" style="margin-top:12px">Status</label>
+   <div class="mstat">${Object.entries(MST).map(([k,[l,c]])=>`<button style="--c:${c}" class="${n.status===k?'on':''}" onclick="mapDraft.status='${k}';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join('')}</div>
+   <label class="f" style="margin-top:12px">Next step</label><input class="inp" id="mp-n" value="${esc(n.next)}" placeholder="One thing that moves this forward">
+   <label class="f" style="margin-top:12px">Notes</label><textarea class="inp" id="mp-o" placeholder="Where it stands, numbers, open questions">${esc(n.note)}</textarea>
+   <label class="f" style="margin-top:12px">Lives under</label><select class="inp" id="mp-p"><option value="">Top level</option>${opts.map(o=>`<option value="${o.id}" ${o.id===n.parent?'selected':''}>${esc(o.label)}</option>`).join('')}</select>
+   <button class="btn wide" style="margin-top:16px" onclick="mapSaveDraft()">Save</button>
+   ${n._new?'':`<div class="row2" style="margin-top:10px;gap:10px"><button class="btn ghost" style="flex:1" onclick="mapSaveDraft(true)">＋ Add under this</button>
+   <button class="btn" style="flex:1;background:rgba(255,107,107,.12);color:#ff8a8a;border:1px solid #ff6b6b;box-shadow:none" id="mp-del" onclick="mapDelete()">${mapDelArm?'Tap again to delete'+(mdesc(n.id).length?' + '+mdesc(n.id).length+' under it':''):'Delete'}</button></div>`}`;
+  $('sheet').classList.add('on');
+  if(n._new)setTimeout(()=>$('mp-t').focus(),50);
+}
+function mapSaveDraft(thenAdd){
+  const n=mapDraft;n.title=$('mp-t').value.trim();n.next=$('mp-n').value.trim();n.note=$('mp-o').value.trim();
+  const np=$('mp-p').value;if(np!==(n.parent||'')){const sib=mkids(np);n.order=String(sib.length?Math.max(...sib.map(s=>Number(s.order)||0))+1:0);}n.parent=np;
+  if(!n.title){toast('Give it a name first');return;}
+  const wasNew=n._new;delete n._new;n.updatedAt=new Date().toISOString();mapTouch(n);
+  if(n.parent){mapFold[n.parent]=false;lsSet(MAP_FOLD,mapFold);}
+  if(thenAdd){mapAdd(n.id);}else{closeSheet();toast(wasNew?'Added':'Saved');}
+  renderMap();
+}
+function mapDelete(){
+  if(!mapDelArm){mapDelArm=true;mapSheet();return;}
+  const ids=[mapDraft.id,...mdesc(mapDraft.id)];ids.forEach(i=>{const x=Object.assign({},map[i],{deleted:'1'});mapTouch(x);});
+  closeSheet();renderMap();toast('Deleted');
 }
 
 /* ── boot ── */

@@ -179,6 +179,35 @@ select.set{border-color:var(--olive);background:var(--mist);font-weight:600;}
 .lock img{width:150px;opacity:.9;margin-bottom:18px;}
 .lock p{font-size:.9rem;color:#b9bca9;}
 .hide{display:none!important;}
+.vo{position:fixed;inset:0;z-index:150;background:var(--deep);color:#f4f1e9;display:none;flex-direction:column;}
+.vo.open{display:flex;}
+.vo-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1);flex:none;}
+.vo-h img{height:30px;}.vo-h b{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.15rem;margin-right:auto;}
+.vo-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 40px;width:100%;max-width:640px;margin:0 auto;}
+.vo-pt{font-family:'DM Serif Display',serif;font-size:1.8rem;line-height:1.1;}
+.vo-meta{color:#b9bca9;font-size:.92rem;margin-top:4px;}
+.vo-ctx{background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.92rem;line-height:1.55;color:#dcdfd0;}
+.vo-ctx b{color:#f4f1e9;}
+.mic{width:168px;height:168px;border-radius:50%;border:none;background:var(--brass);color:#fff;font-size:3.4rem;margin:24px auto 8px;display:block;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;}
+.mic.rec{background:var(--red);animation:vopulse 1.2s infinite;}
+.mic.busy{opacity:.45;cursor:wait;}
+@keyframes vopulse{0%{box-shadow:0 0 0 0 rgba(158,59,47,.7);}70%{box-shadow:0 0 0 28px rgba(158,59,47,0);}100%{box-shadow:0 0 0 0 rgba(158,59,47,0);}}
+.vo-st{text-align:center;font-size:1.05rem;min-height:1.6em;color:#e8e6dc;}
+.vo-hint{text-align:center;font-size:.85rem;color:#9fa293;margin-top:4px;}
+.vo-rb{background:#f4f1e9;color:var(--ink);border-radius:12px;padding:14px 16px;margin-top:18px;line-height:1.65;font-size:1rem;}
+.vo-rb .k{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);font-weight:700;margin-top:8px;}
+.vo-rb .k:first-child{margin-top:0;}
+.vo-warn{background:var(--red-lt);color:var(--red);border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:.92rem;}
+.vo-rb details{margin-top:10px;font-size:.86rem;color:var(--ink-md);}
+.vo-btns{display:grid;gap:10px;margin-top:16px;}
+.vo-btns .btn{width:100%;padding:16px;font-size:1.05rem;}
+.vo-btns .btn-sign{margin:0;}
+.btn-dk{background:rgba(255,255,255,.1);color:#f4f1e9;border:1px solid rgba(255,255,255,.18);}
+.vo-sec{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#9fa293;font-weight:700;margin:18px 0 8px;}
+.vrow{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:rgba(255,255,255,.07);margin-bottom:8px;cursor:pointer;font-size:1.05rem;}
+.vrow .d{margin-left:auto;color:#b9bca9;font-size:.85rem;white-space:nowrap;}
+.vrow .r{font-size:.72rem;font-weight:700;background:var(--brass);color:#fff;border-radius:100px;padding:2px 8px;white-space:nowrap;}
+.vo-tog{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;color:#b9bca9;font-size:.9rem;}
 details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-size:.84rem;}
 </style>
 </head>
@@ -192,6 +221,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   <div class="top-r">
     <span>Signing as <span class="signer" id="signer-name">—</span></span>
     <span class="live" id="live"><i></i><span id="live-txt">Connecting…</span></span>
+    <button class="tbtn" onclick="voList()" title="Dictate notes (phone-friendly)">🎙 Voice notes</button>
     <button class="tbtn" onclick="openWalkin()" title="Patient didn't check in on the iPad">＋ Didn't sign in</button>
     <button class="tbtn" onclick="openBacklog()" title="Unfinished notes from Jane">📋 Backlog <span id="bk-ct"></span></button>
     <a class="tbtn" href="gym.html" title="Your training log" style="text-decoration:none">🏋️ Mark 52</a>
@@ -359,6 +389,12 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
     <div id="bk-list"></div>
     <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button class="btn btn-lt" id="bk-prev" onclick="loadBacklog(bkOff-50)">‹ Newer 50</button><span class="hint" id="bk-page"></span><button class="btn btn-lt" id="bk-next" onclick="loadBacklog(bkOff+50)">Next 50 ›</button></div>
   </div>
+</div>
+
+<div class="vo" id="vo" role="dialog" aria-label="Voice notes">
+  <div class="vo-h"><img src="cvc-logo-cream.png" alt=""><b id="vo-title">Voice notes</b>
+    <button class="tbtn" id="vo-back" onclick="voList()">‹ All notes</button><button class="tbtn" onclick="voClose()">✕</button></div>
+  <div class="vo-b" id="vo-b"></div>
 </div>
 
 <div class="lock" id="lock" onclick="unlock()"><img src="cvc-logo-cream.png" alt=""><p>Locked to protect patient privacy. Click anywhere to resume.</p></div>
@@ -544,7 +580,7 @@ function qCard(v,isNew){
   return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
     <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
     <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">${v.lateEntry?`<span class="tag rf">LATE ENTRY ${esc(v.dos)}</span>`:''}${v.source==='provider'?'<span class="tag ot">No sign-in</span>':''}${v.room&&!v.lateEntry?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
+    <div class="qtags">${v.voice&&(v.voice.patches||[]).length?'<span class="tag ot">🎙 Ready to sign</span>':''}${v.lateEntry?`<span class="tag rf">LATE ENTRY ${esc(v.dos)}</span>`:''}${v.source==='provider'?'<span class="tag ot">No sign-in</span>':''}${v.room&&!v.lateEntry?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
       ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
@@ -618,7 +654,7 @@ function newDraft(v){
   if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
 }
-function openChart(id){selId=id;const v=curV();if(!v)return;if(!drafts[id])drafts[id]=newDraft(v);renderQueue();renderChart();
+function openChart(id){selId=id;const v=curV();if(!v)return;if(!drafts[id])voHydrate(v);renderQueue();renderChart();
   $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');$('main').scrollTop=0;}
 function closeChart(){selId=null;$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
 
@@ -1142,6 +1178,7 @@ function renderChart(){
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
     ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}
+    <button class="bbtn" onclick="voOpen(selId)" title="Dictate this note">🎙 Dictate</button>
     <button class="bbtn ghost" onclick="removeVisit()" style="margin-left:auto;">Remove check-in</button></div>
   ${prefsCard(v,D)}
   ${intakeCard(v)}
@@ -1281,20 +1318,20 @@ function glance(v,D){
     ['Plan',[D.frequency&&D.frequency+(D.duration?' for '+D.duration:''),D.reexamAt&&'re-exam at visit #'+D.reexamAt,D.returnIn&&'return '+D.returnIn,D.ms.next&&D.visitType==='Massage'&&'next session '+D.ms.next].filter(Boolean).join(' · ')]
   ];
 }
-async function signNote(){
-  if(signing)return;const v=curV(),D=D_();if(!v)return;
-  if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);openSettings();return;}
-  if(D.visitType!=='Massage'&&!D.dxList.length&&!confirm('No diagnosis on this note (tap Dx → Continue to carry last visit\'s over). Sign anyway?'))return;
+async function signNote(opt){opt=opt||{};
+  if(signing)return false;const v=curV(),D=D_();if(!v)return false;
+  if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);if(!opt.quiet)openSettings();return false;}
+  if(D.visitType!=='Massage'&&!D.dxList.length&&(opt.quiet||!confirm('No diagnosis on this note (tap Dx → Continue to carry last visit\'s over). Sign anyway?')))return false;
   const sc=(v.subjective||{}).claim;let correction='';
-  if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return;}
+  if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return false;}
     const billed=sc.items.map(i=>i.code).filter(c=>/^9(89|7|92)/.test(c)).sort(),charted=(cptFor(D).match(/\b9\d{4}\b/g)||[]).filter((c,i,a)=>a.indexOf(c)===i).sort();
     const miss=billed.filter(c=>!charted.includes(c)),extra=charted.filter(c=>!billed.includes(c));
     const dxOff=(sc.dx||[]).filter(x=>!D.dxList.some(d=>d.code===x));
     const auto=[miss.length&&'billed but not charted: '+miss.join(', '),extra.length&&'charted but not billed: '+extra.join(', '),dxOff.length&&'dx removed: '+dxOff.join(', ')].filter(Boolean).join('; ');
     correction=[String(D.claimFix||'').trim(),auto].filter(Boolean).join(' | ');
-    if(auto&&!confirm(`Your chart doesn't match the claim:\n${auto}\n\nSign anyway? The visit will be flagged "needs claim correction".`))return;}
-  if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!(v.subjective||{}).providerText){toast('Add the subjective before signing.',true);return;}
-  if(!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
+    if(auto&&(opt.quiet||!confirm(`Your chart doesn't match the claim:\n${auto}\n\nSign anyway? The visit will be flagged "needs claim correction".`)))return false;}
+  if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!(v.subjective||{}).providerText){toast('Add the subjective before signing.',true);return false;}
+  if(!opt.quiet&&!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return false;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
   const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
   try{
@@ -1305,8 +1342,8 @@ async function signNote(){
       $('sign-btn').textContent='Signing…';}
     const r=await api('complete',{visitId:v.visitId,signerId:cfg.signerId,provider,summary:summarize(v,D),visitPrefs:D.carePrefs!==(v.carePrefs||'')?D.carePrefs:null,correction,npPacket});
     toast(`✓ Signed.${correction?' Flagged for claim correction.':''}${r.visitsLeft!=null?` ${r.visitsLeft} visit${r.visitsLeft===1?'':'s'} left.`:''} <a href="${esc(r.noteUrl)}" target="_blank" rel="noopener">Open PDF</a>${r.packetUrl?` · <a href="${esc(r.packetUrl)}" target="_blank" rel="noopener">Plan packet</a>`:''}${npPacket&&!r.packetUrl?`<br>⚠ Plan packet not saved${r.packetError?': '+esc(r.packetError):'. Update the Google script to v8 (SETUP.md)'}.`:''}`,!!(npPacket&&!r.packetUrl),12000);
-    delete drafts[v.visitId];closeChart();await refresh();
-  }catch(e){toast('Not signed: '+esc(e.message),true,10000);}
+    delete drafts[v.visitId];closeChart();await refresh();return r;
+  }catch(e){toast('Not signed: '+esc(e.message),true,10000);if(opt.quiet)throw e;return false;}
   finally{signing=false;$('sign-btn').disabled=false;$('sign-btn').textContent='✍ Sign & Complete Note';}
 }
 
@@ -1395,7 +1432,7 @@ function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext
 function lockNow(){$('lock').classList.add('on');}
 function unlock(){$('lock').classList.remove('on');bumpIdle();}
 function bumpIdle(){clearTimeout(idleT);idleT=setTimeout(lockNow,LOCK_MS);}
-['mousemove','keydown','scroll'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+['mousemove','keydown','scroll','touchstart'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
 
 window.addEventListener('load',()=>{
   loadCfg();bumpIdle();
@@ -1404,6 +1441,233 @@ window.addEventListener('load',()=>{
   if(cfg.url&&cfg.key)api('backlogList',{offset:0}).then(r=>{$('bk-ct').textContent=r.totals.open?'('+r.totals.open+')':'';}).catch(()=>{});
 });
 window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.preventDefault();e.returnValue='';}});
+</script>
+<script>
+// ════════════════════ VOICE NOTES (v16) ════════════════════
+// Dictate a visit; the Google script sends the audio to Gemini in the clinic's own Google Cloud
+// project (covered by the Google Cloud BAA) and gets back chart fields. Those fields are applied
+// to the same draft the chart uses, so signing goes through the normal signNote() path.
+// Unsigned voice drafts are saved on the visit (voiceJson) and show as "Ready to sign" everywhere.
+const VO={stream:null,rec:null,id:null,busy:false,speak:true,timer:null,t0:0,msg:'',warns:{},signed:null};
+try{VO.speak=localStorage.getItem('cvc_vo_speak')!=='0';}catch(e){}
+const VO_SEGS=[].concat(...Object.values(O.spine));
+const VO_SIGNABLE=['Daily Visit'];
+
+function voSchema(){
+  const S=e=>e?{type:'STRING',enum:e}:{type:'STRING'},A=i=>({type:'ARRAY',items:i}),OB=(p,req)=>Object.assign({type:'OBJECT',properties:p},req?{required:req}:{}),B={type:'BOOLEAN'},I={type:'INTEGER'};
+  return OB({
+    transcript:S(),signCommand:B,copyLast:B,visitType:S(Object.keys(TYPES)),subjective:S(),
+    segments:A(OB({seg:S(VO_SEGS),side:S(['L','R','Both','?'])},['seg','side'])),
+    techniques:A(OB({region:S(Object.keys(O.spine)),tech:S(O.tech)},['region','tech'])),
+    extremities:A(OB({joint:S(O.extJoints),side:S(['L','R','Both']),tech:S(O.extTech)},['joint'])),
+    modalities:A(OB({type:S(['traction','us','tex','hc','roller','ir','estim','mfr','laser']),minutes:I,units:I,regions:A(S(['C','T','L','UE','LE'])),area:S(O.areas),side:S(O.sides)},['type'])),
+    palpation:A(OB({muscle:S(O.muscles),side:S(['L','R','Both']),findings:A(S(['H','T','S','E','TP']))},['muscle'])),
+    legLength:S(['Short Left','Short Right','Even','Restored after Tx','DNP']),
+    dxContinue:B,wellness:B,diagnoses:A(OB({code:S(),desc:S()},['code'])),
+    response:S(['Responding well','Slow','Poor','No change','Set-back']),txStatus:S(['Continue','Update']),
+    respCare:S(['Excellent','Good','Fair','Poor','Maint. / Wellness']),returnIn:S(['ASAP','3 days','1 wk','2 wk','4 wk','PRN','No Tx']),
+    prognosis:S(['Excellent','Good','Fair','Guarded','Poor']),
+    frequency:S(['3x / week','2x / week','1x / week','1x / 2 weeks','1x / month','PRN']),duration:S(['2 weeks','4 weeks','6 weeks','8 weeks','12 weeks']),
+    notable:S(),nextNotes:S(),providerNotes:S(),claimConfirmed:B,unclear:A(S())
+  },['transcript','signCommand']);
+}
+function voContext(v,D){
+  const s=Object.assign({},v.subjective||{});['sig','ptSig','signature','intake'].forEach(k=>delete s[k]);
+  const lp=lastProvider(v)||{};
+  return {patient:{firstName:v.firstName,visitNumber:(v.visitCount||0)+1,dateOfService:v.dos,lateEntry:!!v.lateEntry,didNotSignIn:v.source==='provider'},
+    checkIn:s,
+    lastVisit:lp.adj?{segments:lp.adj.segs,techniques:lp.adj.tech,diagnoses:(lp.dxList||[]).map(x=>x.code+' '+(x.desc||'')),returnIn:lp.returnIn||'',mods:Object.keys(lp.mods||{}).filter(k=>lp.mods[k]&&lp.mods[k].on)}:null,
+    draftSoFar:{visitType:D.visitType,segments:D.adj.segs,diagnoses:D.dxList.map(x=>x.code),subjective:D.subjectiveAddendum||''},
+    allowedDx:DX};
+}
+
+// Apply one AI result to a draft. Returns the things to ask the doctor about.
+function voApply(D,p,v){
+  const warn=[];if(!p)return warn;
+  const lp=lastProvider(v),ad=x=>String(x||'').trim();
+  const add=(k,t)=>{t=ad(t);if(t)D[k]=[ad(D[k]),t].filter(Boolean).join(' ');};
+  const snap=(list,n)=>{n=Number(n);if(!n)return '';return String(list.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a));};
+  if(p.copyLast){if(lp){['adj','ext','mods','palp','legLength','dxList','frequency','duration','homeCare'].forEach(k=>{if(lp[k]!=null)D[k]=JSON.parse(JSON.stringify(lp[k]));});}else warn.push('"Same as last time": no signed visit to copy from');}
+  if(p.visitType&&TYPES[p.visitType])D.visitType=p.visitType;
+  add('subjectiveAddendum',p.subjective);
+  D.adj=D.adj||{segs:{},tech:{}};
+  (p.segments||[]).forEach(x=>{if(!VO_SEGS.includes(x.seg))return;
+    if(['L','R','Both'].includes(x.side))D.adj.segs[x.seg]=x.side;else warn.push(`${x.seg}: which side?`);});
+  (p.techniques||[]).forEach(x=>{if(O.spine[x.region]&&O.tech.includes(x.tech))D.adj.tech[x.region]=x.tech;});
+  (p.extremities||[]).forEach(x=>{if(!O.extJoints.includes(x.joint))return;const e=D.ext[x.joint]=D.ext[x.joint]||{};
+    if(x.side==='L'||x.side==='Both')e.L=true;if(x.side==='R'||x.side==='Both')e.R=true;if(!x.side)warn.push(`${x.joint}: which side?`);
+    if(O.extTech.includes(x.tech))e.tech=x.tech;});
+  const MIN={traction:[5,8,10,12,15,20],us:[5,6,8,10],roller:[5,8,10,12,15],ir:[5,8,10,12,15],estim:[8,10,12,15],mfr:[8,15,23,30],laser:[3,5,8,10,12]};
+  (p.modalities||[]).forEach(x=>{const k=x.type;if(!k)return;const m=D.mods[k]=Object.assign(D.mods[k]||{},{on:true});
+    if(x.minutes&&MIN[k])m.min=snap(MIN[k],x.minutes);
+    if(k==='tex'&&x.units)m.units=String(Math.min(4,Math.max(1,x.units)));
+    if(x.regions&&x.regions.length&&['traction','tex','hc','roller','ir','mfr'].includes(k))m.reg=x.regions.slice();
+    if(x.area&&['us','estim','laser'].includes(k))m.area=x.area;
+    if(x.side&&['us','laser'].includes(k))m.side=x.side;
+    if(k==='tex'&&!m.units)warn.push('Therapeutic exercise: how many units?');});
+  (p.palpation||[]).forEach(x=>{if(!O.muscles.includes(x.muscle))return;const m=D.palp[x.muscle]=D.palp[x.muscle]||{};
+    if(x.side==='L'||x.side==='Both')m.L=true;if(x.side==='R'||x.side==='Both')m.R=true;
+    if(x.findings&&x.findings.length)m.f=Array.from(new Set([].concat(m.f||[],x.findings)));});
+  ['legLength','response','txStatus','respCare','returnIn','prognosis','frequency','duration'].forEach(k=>{if(p[k])D[k]=p[k];});
+  if(p.dxContinue){const ld=(lp&&lp.dxList)||[];if(!ld.length)warn.push('"Continue diagnoses": none on file from a past visit');
+    ld.forEach(x=>{if(!D.dxList.some(d=>d.code===x.code))D.dxList.push(Object.assign({},x,{primary:false,carried:true}));});D.dxStatus='Continue';}
+  if(p.wellness&&!D.wellness){D.wellness=true;D.dxList=D.dxList.filter(x=>x.code!=='Z00.00');D.dxList.forEach(x=>x.primary=false);D.dxList.unshift({code:'Z00.00',desc:DX['Z00.00']||'Wellness',primary:true});}
+  (p.diagnoses||[]).forEach(x=>{const c=ad(x.code).toUpperCase().replace(/\s/g,'');if(!/^[A-Z]\d{2}(\.[0-9A-Z]{1,4})?$/.test(c)){if(c)warn.push(`Diagnosis "${c}" isn't a valid ICD-10 code`);return;}
+    if(!D.dxList.some(d=>d.code===c))D.dxList.push({code:c,desc:DX[c]||ad(x.desc),primary:false});});
+  if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;
+  add('notable',p.notable);add('nextNotes',p.nextNotes);add('providerNotes',p.providerNotes);
+  if(p.claimConfirmed)D.claimOk=true;
+  (p.unclear||[]).forEach(u=>{if(ad(u))warn.push(ad(u));});
+  return warn;
+}
+// Build the draft for a visit, replaying any saved voice dictation (so it matches on every device).
+function voHydrate(v){const D=drafts[v.visitId]=newDraft(v);let w=[];
+  ((v.voice&&v.voice.patches)||[]).forEach(p=>{w=w.concat(voApply(D,p,v));});
+  VO.warns[v.visitId]=w;return D;}
+
+function voReadback(v,D){
+  const by={L:[],R:[],Both:[]};Object.entries(D.adj.segs||{}).forEach(([s,x])=>{if(by[x])by[x].push(s);});
+  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  const segTxt=[['R','right'],['L','left'],['Both','both sides']].filter(([k])=>by[k].length).map(([k,w])=>join(by[k])+' '+w).join('; ');
+  const regs=Object.keys(O.spine).filter(rg=>O.spine[rg].some(s=>D.adj.segs[s]));
+  const tech=regs.filter(rg=>D.adj.tech[rg]).map(rg=>D.adj.tech[rg]+' '+rg.toLowerCase());
+  const ext=Object.entries(D.ext||{}).filter(([,e])=>e&&(e.L||e.R)).map(([j,e])=>j+' '+(e.L&&e.R?'both':e.L?'left':'right'));
+  const modN={traction:'traction',us:'ultrasound',tex:'therapeutic exercise',hc:'heat or ice',roller:'roller table',ir:'IR',estim:'e-stim',mfr:'manual therapy',laser:'laser',recovery:'recovery',swm:'shockwave'};
+  const mods=Object.keys(D.mods||{}).filter(k=>D.mods[k]&&D.mods[k].on).map(k=>modN[k]||k);
+  const dx=D.dxList.map(x=>x.code);
+  const rows=[
+    ['Subjective',D.subjectiveAddendum],
+    ['Adjusted',segTxt],['Technique',tech.join(', ')],['Extremities',ext.join(', ')],['Modalities',mods.join(', ')],
+    ['Diagnoses',dx.join(', ')],['Codes',cptFor(D)],['Response',[D.response,D.respCare].filter(Boolean).join(', ')],
+    ['Prognosis',D.prognosis],['Return',D.returnIn],['Notes',[D.notable,D.nextNotes].filter(Boolean).join(' ')]
+  ].filter(r=>String(r[1]||'').trim());
+  const say=[`${D.visitType} for ${v.firstName||v.name}.`];
+  if(segTxt)say.push('Adjusted '+segTxt+'.');if(tech.length)say.push(tech.join(', ')+'.');
+  if(ext.length)say.push('Extremities: '+ext.join(', ')+'.');if(mods.length)say.push(mods.join(', ')+'.');
+  say.push(dx.length?'Diagnoses '+dx.map(c=>c.replace('.',' point ')).join(', ')+'.':'No diagnosis yet.');
+  if(D.returnIn){const RI={'ASAP':'as soon as possible','3 days':'in 3 days','1 wk':'in 1 week','2 wk':'in 2 weeks','4 wk':'in 4 weeks','PRN':'as needed','No Tx':'no further treatment'};say.push('Return '+(RI[D.returnIn]||D.returnIn)+'.');}
+  return {rows,text:say.join(' ')};
+}
+
+// ── speech + recording ──
+function voSay(text){return new Promise(res=>{if(!VO.speak||!window.speechSynthesis||!text)return res();
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.04;u.lang='en-US';let done=false;const fin=()=>{if(!done){done=true;res();}};
+    u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,Math.min(45000,2500+text.length*90));}catch(e){res();}});}
+function voUnlockSpeech(){try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e){}}
+function voBeep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.18,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.25);o.start();o.stop(a.currentTime+.26);}catch(e){}}
+async function voStream(){if(VO.stream&&VO.stream.getTracks().some(t=>t.readyState==='live'))return VO.stream;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('This browser can\'t record audio.');
+  VO.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});return VO.stream;}
+function voMime(){return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';}
+function voRecord(maxMs){return new Promise(async(res,rej)=>{try{
+  const st=await voStream(),mt=voMime(),r=new MediaRecorder(st,Object.assign({audioBitsPerSecond:32000},mt?{mimeType:mt}:{})),ch=[];
+  VO.rec=r;r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data);};
+  r.onstop=()=>{VO.rec=null;res(new Blob(ch,{type:r.mimeType||mt||'audio/webm'}));};r.onerror=e=>{VO.rec=null;rej(e.error||new Error('Recording failed'));};
+  r.start(1000);if(maxMs)setTimeout(()=>{if(r.state==='recording')r.stop();},maxMs);}catch(e){rej(e);}});}
+function voB64(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=()=>rej(new Error('Could not read the recording'));f.readAsDataURL(blob);});}
+function voStopMic(){try{if(VO.rec&&VO.rec.state==='recording')VO.rec.stop();}catch(e){}if(VO.stream){VO.stream.getTracks().forEach(t=>t.stop());VO.stream=null;}}
+
+// ── screens ──
+function voOpenUI(){$('vo').classList.add('open');bumpIdle();}
+function voClose(){voStopMic();try{speechSynthesis.cancel();}catch(e){}clearInterval(VO.timer);$('vo').classList.remove('open');VO.id=null;VO.busy=false;if(selId)rerender();}
+function voList(){VO.id=null;VO.signed=VO.signed||null;voOpenUI();$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');
+  const today=String(Q.now||'').slice(0,10),old=v=>v.lateEntry||(today&&String(v.dos)<today);
+  const ready=v=>v.voice&&(v.voice.patches||[]).length;
+  const row=v=>`<div class="vrow" onclick="voOpen('${esc(v.visitId)}')"><span>${esc(v.name)}</span>${ready(v)?'<span class="r">🎙 Ready to sign</span>':''}<span class="d">${esc(old(v)?v.dos:(v.room||'Waiting'))}</span></div>`;
+  const todayV=Q.open.filter(v=>!old(v)),unf=Q.open.filter(old).sort((a,b)=>String(b.dos).localeCompare(String(a.dos)));
+  const rd=Q.open.filter(ready);
+  $('vo-b').innerHTML=`${VO.signed?`<div class="vo-ctx" style="border:1px solid var(--sage)">✓ Signed and sent: <b>${esc(VO.signed)}</b></div>`:''}
+    ${rd.length?`<div class="vo-sec">Ready to sign (${rd.length})</div>${rd.map(row).join('')}`:''}
+    <div class="vo-sec">Today (${todayV.length})</div>${todayV.map(row).join('')||'<div class="vo-hint" style="text-align:left">No one checked in right now.</div>'}
+    <div class="vo-sec">Unfinished notes (${unf.length})</div>${unf.map(row).join('')||'<div class="vo-hint" style="text-align:left">All caught up. 🙌</div>'}
+    <p class="vo-hint" style="margin-top:18px">Tap a patient, tap the mic, talk. Say <b>"sign it and send it"</b> at the end to sign after a read-back; otherwise it waits here as Ready to sign. Only dictate when you're parked or hands-free.</p>`;
+  VO.signed=null;
+}
+function voOpen(id){const v=Q.open.find(x=>x.visitId===id);if(!v){toast('That visit is no longer open.',true);voList();return;}
+  VO.id=id;VO.msg='';if(!drafts[id])voHydrate(v);voOpenUI();voRender();}
+function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();return;}const D=drafts[v.visitId];
+  $('vo-title').textContent='Dictate';$('vo-back').classList.remove('hide');
+  const s=v.subjective||{},lp=lastProvider(v),regs=regsOf(s);
+  const ci=[s.pain?`Pain ${esc(s.pain)}/10`:'',regs.length?esc(regs.map(r=>(r.side?r.side+' ':'')+r.name).join(', ')):'',s.isOneTap?'No changes':'',s.newInjury==='Yes'?'<b style="color:#f0b4a8">New injury</b>':'',s.redFlags==='Yes'?'<b style="color:#f0b4a8">⚠ Red flag</b>':''].filter(Boolean).join(' · ');
+  const lastSegs=lp&&lp.adj?Object.entries(lp.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', '):'';
+  const has=(v.voice&&(v.voice.patches||[]).length)||VO.msg;const rb=voReadback(v,D);
+  const canSign=VO_SIGNABLE.includes(D.visitType);
+  $('vo-b').innerHTML=`<div class="vo-pt">${esc(v.name)}</div>
+    <div class="vo-meta">${esc(D.visitType)} · ${v.lateEntry?'Date of service '+esc(v.dos):'Today'}${v.visitCount?' · Visit #'+(v.visitCount+1):' · New patient'}</div>
+    <div class="vo-ctx">${ci?`<b>Check-in:</b> ${ci}<br>`:v.source==='provider'?'<b>Didn\'t sign in.</b> Say what they reported.<br>':''}${lastSegs?`<b>Last visit:</b> ${esc(lastSegs)}${lp.dxList&&lp.dxList.length?' · '+esc(lp.dxList.map(x=>x.code).join(', ')):''}`:'<b>No signed visit before this one.</b>'}</div>
+    <button class="mic${VO.busy?' busy':''}" id="vo-mic" onclick="voMic()" aria-label="Record">🎙</button>
+    <div class="vo-st" id="vo-st">${esc(VO.msg||(has?'Tap to add more':'Tap and talk'))}</div>
+    <div class="vo-hint">${has?'Anything you add is merged in.':'e.g. "4 out of 10, adjusted T1, T2, T7, T8 right, left sacrum, Activator. Continue diagnoses. Prognosis good, see him in a week. Sign it and send it."'}</div>
+    ${has?`<div class="vo-rb">${rb.rows.map(([k,x])=>`<div class="k">${esc(k)}</div><div>${esc(x)}</div>`).join('')||'Nothing filled in yet.'}
+      ${(VO.warns[v.visitId]||[]).length?`<div class="vo-warn">Check: ${VO.warns[v.visitId].map(esc).join(' · ')}</div>`:''}
+      ${v.voice&&v.voice.transcript?`<details><summary>What I heard</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(v.voice.transcript)}</div></details>`:''}</div>
+    <div class="vo-btns">${canSign?`<button class="btn btn-sign" onclick="voSignTap()">✍ Sign &amp; send</button>`:`<div class="vo-hint">${esc(D.visitType)} notes get signed from the full chart.</div>`}
+      <button class="btn btn-dk" onclick="voReadAloud()">🔊 Read it back</button>
+      <button class="btn btn-dk" onclick="voClose();openChart('${esc(v.visitId)}')">Open full chart</button>
+      <button class="btn btn-dk" onclick="voList()">Next patient ›</button></div>`:''}
+    <label class="vo-tog"><input type="checkbox" ${VO.speak?'checked':''} onchange="VO.speak=this.checked;try{localStorage.setItem('cvc_vo_speak',this.checked?'1':'0')}catch(e){}"> Read back out loud</label>`;
+}
+function voStatus(t){VO.msg=t;const e=$('vo-st');if(e)e.textContent=t;}
+function voReadAloud(){voUnlockSpeech();const v=Q.open.find(x=>x.visitId===VO.id);if(!v)return;voSay(voReadback(v,drafts[v.visitId]).text);}
+
+async function voMic(){bumpIdle();
+  if(VO.rec&&VO.rec.state==='recording'){VO.rec.stop();return;}
+  if(VO.busy)return;voUnlockSpeech();try{speechSynthesis.cancel();}catch(e){}
+  const id=VO.id,v=Q.open.find(x=>x.visitId===id);if(!v)return;
+  let blob;
+  try{const p=voRecord(5*60*1000);VO.t0=Date.now();$('vo-mic').classList.add('rec');$('vo-mic').textContent='■';
+    clearInterval(VO.timer);VO.timer=setInterval(()=>{const s=Math.round((Date.now()-VO.t0)/1000);voStatus(`Listening… ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · tap to stop`);bumpIdle();},500);
+    blob=await p;}
+  catch(e){clearInterval(VO.timer);VO.msg='';voRender();voStatus(e.name==='NotAllowedError'?'Microphone blocked. Allow it for this site in your browser settings.':'Mic error: '+e.message);return;}
+  clearInterval(VO.timer);
+  if(!blob||blob.size<2000){VO.msg='Didn\'t catch anything. Tap and try again.';voRender();return;}
+  VO.busy=true;VO.msg='Filling in the note…';voRender();
+  try{
+    const D=drafts[id]||voHydrate(v);
+    const r=await api('voiceNote',{visitId:id,audio:await voB64(blob),mime:blob.type,append:!!(v.voice&&(v.voice.patches||[]).length),
+      schema:voSchema(),context:voContext(v,D),signerName:cfg.signerName||''});
+    v.voice=r.voice;VO.warns[id]=(VO.warns[id]||[]).concat(voApply(D,r.result,v));
+    if(selId===id)rerender();
+    VO.busy=false;VO.msg='Got it.';if(VO.id!==id)return;voRender();
+    const rb=voReadback(v,D);
+    if(r.result.signCommand)await voSignFlow(v,D,rb);
+    else{await voSay(rb.text+((VO.warns[id]||[]).length?' Some things need a check: '+VO.warns[id].map(x=>x.replace(/[.?!]+$/,'')).join('. ')+'.':'')+' Saved to ready to sign.');voStatus('Saved · Ready to sign');}
+  }catch(e){VO.busy=false;VO.msg='Not saved: '+e.message;voRender();voSay('That didn\'t go through. Try again.');}
+}
+function voBlockers(v,D){const b=[];
+  if(!VO_SIGNABLE.includes(D.visitType))b.push(D.visitType+' notes get signed from the full chart');
+  if(!cfg.signerId)b.push('pick who signs on this device in settings');
+  if(!D.dxList.length)b.push('no diagnosis');
+  const s=v.subjective||{};if(s.claim&&!D.claimOk)b.push('the claim codes need confirming');
+  if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!s.providerText)b.push('no subjective');
+  if((VO.warns[v.visitId]||[]).length)b.push('some things weren\'t clear');
+  return b;}
+async function voSignFlow(v,D,rb){
+  const b=voBlockers(v,D);
+  if(b.length){voStatus('Saved · Ready to sign');await voSay(rb.text+' I can\'t sign this one yet: '+b.join(', ')+'. It\'s saved to ready to sign.');return;}
+  voStatus('Say yes to sign, or no');
+  await voSay(rb.text+' Say yes to sign and send, or no to keep it as a draft.');
+  if(VO.id!==v.visitId)return;
+  voBeep();voStatus('Listening for yes or no…');$('vo-mic').classList.add('rec');
+  let ans='unclear';
+  try{const blob=await voRecord(4500);$('vo-mic').classList.remove('rec');voStatus('Checking…');
+    if(blob&&blob.size>1500)ans=(await api('voiceNote',{mode:'confirm',audio:await voB64(blob),mime:blob.type})).answer;}
+  catch(e){$('vo-mic').classList.remove('rec');}
+  if(VO.id!==v.visitId)return;
+  if(ans==='yes')return voDoSign(v);
+  voStatus('Saved · Ready to sign');
+  await voSay(ans==='no'?'Okay. Kept as a draft in ready to sign.':'I didn\'t catch that, so I didn\'t sign it. It\'s in ready to sign.');
+}
+async function voDoSign(v){VO.busy=true;voStatus('Signing…');
+  try{selId=v.visitId;const r=await signNote({quiet:true});
+    if(!r)throw new Error('Not signed. Check the chart.');
+    VO.busy=false;VO.signed=v.name;voStopMic();await voSay('Signed and sent.');voList();}
+  catch(e){VO.busy=false;voStatus('Not signed: '+e.message);await voSay('It didn\'t sign. It\'s still in ready to sign.');}}
+function voSignTap(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v)return;const D=drafts[v.visitId];const b=voBlockers(v,D);
+  if(b.length){voStatus('Can\'t sign yet: '+b.join(', '));return;}
+  const rb=voReadback(v,D);
+  if(!confirm(`Sign this note for ${v.name} as ${cfg.signerName}?\n\n${rb.rows.map(r=>r[0]+': '+r[1]).join('\n')}\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
+  voDoSign(v);}
 </script>
 </body>
 </html>

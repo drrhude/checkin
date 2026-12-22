@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -54,7 +54,7 @@ const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','c
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson',
-  'planUrl','packetUrl','agreementUrl','careUrl','subId'];
+  'planUrl','packetUrl','agreementUrl','careUrl','subId','voiceJson'];
 /** Unfinished Jane visits imported from Jane's Appointments Report CSV (Draft + No Chart). */
 const BACKLOG_HEADERS = ['janeApptId','dos','startAt','janeNumber','firstName','lastName','treatment','payer','chartStatus',
   'janeNotes','priority','status','visitId','noteUrl','signedAt','importedAt','claimJson','correction','janeGuid'];
@@ -136,7 +136,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v15')) return;
+  if (!force && cache.get('schema_v16')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -158,7 +158,7 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v15', '1', 3600);
+  cache.put('schema_v16', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
@@ -201,7 +201,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 15, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 16, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_, kioskBeat: kioskBeat_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -212,7 +212,7 @@ function doPost(e) {
     backlogClaims: backlogClaims_, backlogFlag: backlogFlag_, draftCodes: draftCodes_, setVisits: (r) => setVisits_(r, 'Provider'),
     npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
     npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, swData: swData_, paperworkList: paperworkList_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
-    gymLoad: gymLoad_, gymSave: gymSave_, mapLoad: mapLoad_, mapSave: mapSave_ };
+    gymLoad: gymLoad_, gymSave: gymSave_, mapLoad: mapLoad_, mapSave: mapSave_, voiceNote: voiceNote_ };
 
   try {
     ensureSchema_();
@@ -540,7 +540,8 @@ function queue_() {
         npBaseline: npBaseline(v.patientId),
         source: v.source || 'kiosk', lateEntry: v.lateEntry === 'Yes', janeApptId: v.janeApptId || '',
         history: history(v.patientId),
-        tanita: tanitaHist(v.patientId)
+        tanita: tanitaHist(v.patientId),
+        voice: parse_(v.voiceJson, null)
       };
     }),
     pre: rows_('Patients').filter(p => p.preJson && !visits.some(v => v.patientId === p.patientId)).map(p => {
@@ -1729,4 +1730,83 @@ function mapSave_(req) {
     if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, head.length).setNumberFormat('@').setValues(fresh);
     return { saved: list.length, at: stamp };
   });
+}
+
+
+// ───────────────────────────── VOICE NOTES (v16) ─────────────────────────────
+/**
+ * The doctor dictates a visit; the audio comes here and goes to Gemini on Google Cloud
+ * (Agent Platform / Vertex AI) inside the clinic's own project, which is covered by the
+ * Google Cloud HIPAA BAA. No API key: the call uses this script's own Google sign-in
+ * (needs the cloud-platform scope in appsscript.json, see SETUP.md). Audio is not stored;
+ * the transcript and the filled-in fields are saved on the visit (voiceJson) so the
+ * draft shows up as "Ready to sign" on any device until it's signed.
+ * Optional script properties: VOICE_PROJECT (default cvc-voice-note), VOICE_LOCATION
+ * (default global), VOICE_MODEL (default gemini-3.5-flash).
+ */
+const VOICE_SYS_ = [
+  'You turn a chiropractor\'s spoken dictation about ONE patient visit into structured chart fields for Colleyville Chiropractic.',
+  'Fill ONLY what the doctor actually said. Never invent findings, segments, sides, codes, minutes, units or plans. Leave anything not said out.',
+  'Spinal listings: "T1, T2, T7, T8 all on the right" means each of those segments with side R. "Left sacrum" = seg Sacrum, side L. "Left ilium / left hip / left pelvis" = seg "Ilium L". Side words: right = R, left = L, both / bilateral = Both. If a segment was adjusted but no side was said, still list it with side "?" so the doctor is asked.',
+  'Technique per region only if said (e.g. "Activator on the neck" = Cervical Activator; "diversified everything" = each adjusted region Diversified).',
+  'Use CONTEXT: the patient\'s check-in, their last signed visit, the draft so far, and allowedDx. "Same as last time / same adjustments" means copyLast true. "Continue diagnoses / same diagnosis" means dxContinue true.',
+  'Diagnoses: prefer codes from allowedDx. If a diagnosis is described without a code, pick the matching allowedDx code. Use a code outside the list only if the doctor said that exact code.',
+  'subjective: what the patient reported, as a short clinical sentence in third person with the pain score if said (e.g. "Patient reports 4/10 low back pain, better since last visit.").',
+  'Prognosis words ("prognosis is good") go in prognosis. "See him again in a week" = returnIn "1 wk". "Codes are correct / confirmed" = claimConfirmed true.',
+  'signCommand true ONLY if the doctor clearly said to sign it ("sign it and send it", "sign and send", "go ahead and sign it"). Otherwise false.',
+  'transcript: what was said, word for word. unclear: anything said that you could not place or were not sure you heard right (say exactly what, e.g. "T7 or T11?").',
+  'The doctor may speak Spanish or mix languages; write every field in English.'
+].join('\n');
+
+function voiceCfg_() {
+  const p = PropertiesService.getScriptProperties();
+  return { project: p.getProperty('VOICE_PROJECT') || 'cvc-voice-note', location: p.getProperty('VOICE_LOCATION') || 'global', model: p.getProperty('VOICE_MODEL') || 'gemini-3.5-flash' };
+}
+
+function gemini_(parts, schema, sys) {
+  const c = voiceCfg_();
+  const host = c.location === 'global' ? 'aiplatform.googleapis.com' : c.location + '-aiplatform.googleapis.com';
+  const url = 'https://' + host + '/v1/projects/' + c.project + '/locations/' + c.location + '/publishers/google/models/' + c.model + ':generateContent';
+  const body = { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: parts }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } };
+  const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: JSON.stringify(body), muteHttpExceptions: true });
+  const code = r.getResponseCode(), txt = r.getContentText();
+  if (code !== 200) {
+    let m = txt; try { m = JSON.parse(txt).error.message; } catch (e) {}
+    if (code === 403 && /scope/i.test(m)) m = 'The script is missing the cloud-platform permission. Add it to appsscript.json (SETUP.md, v16).';
+    throw new Error('Voice AI ' + code + ': ' + clip_(m, 300));
+  }
+  const d = JSON.parse(txt);
+  const out = ((((d.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+  if (!out) throw new Error('Voice AI returned nothing. Try again.');
+  return JSON.parse(out);
+}
+
+function voiceNote_(req) {
+  const mime = String(req.mime || '').split(';')[0].trim().toLowerCase() || 'audio/webm';
+  if (!/^audio\/(webm|mp4|mpeg|mp3|ogg|wav|aac|m4a|x-m4a)$/.test(mime)) throw new Error('Unsupported audio type: ' + mime);
+  const audio = String(req.audio || '');
+  if (!audio) throw new Error('No audio came through. Try again.');
+  if (audio.length > 25e6) throw new Error('Recording too long. Keep each one under about 5 minutes.');
+  const sound = { inlineData: { mimeType: mime, data: audio } };
+
+  if (req.mode === 'confirm') {
+    const r = gemini_([sound, { text: 'The doctor was just asked: say yes to sign and send this note, or no to keep it as a draft. What did they answer?' }],
+      { type: 'OBJECT', properties: { answer: { type: 'STRING', enum: ['yes', 'no', 'unclear'] }, transcript: { type: 'STRING' } }, required: ['answer'] },
+      'Classify a short spoken reply. yes: yes, yep, yeah, correct, sign it, send it, do it, si. no: no, nope, wait, hold on, not yet, don\'t. Anything else, silence or noise: unclear.');
+    return { answer: r.answer || 'unclear', transcript: clip_(r.transcript, 300) };
+  }
+
+  const v = visitRow_(req.visitId);
+  if (v.status === 'completed' || v.status === 'removed') throw new Error('This visit is already signed or removed.');
+  if (!req.schema || typeof req.schema !== 'object') throw new Error('Update the waiting room page (no schema sent).');
+  const ctx = clip_(JSON.stringify(req.context || {}), 30000);
+  const out = gemini_([{ text: 'CONTEXT (JSON):\n' + ctx + '\n\nThe dictation follows.' }, sound], req.schema, VOICE_SYS_);
+  const prev = req.append ? parse_(v.voiceJson, null) : null;
+  const rec = { at: now_(), by: clip_(req.signerName, 80),
+    transcript: clip_([prev && prev.transcript, out.transcript].filter(Boolean).join('\n— '), 8000),
+    patches: ((prev && prev.patches) || []).concat([out]).slice(-6) };
+  setCells_('Visits', v._row, { voiceJson: JSON.stringify(rec) });
+  return { voice: rec, result: out };
 }

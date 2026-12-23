@@ -36,6 +36,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .top-sub{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:#b9bca9;}
 .top-r{display:flex;align-items:center;gap:10px;font-size:.85rem;color:#c9ccb9;}
 .tbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#f4f1e9;border-radius:10px;padding:9px 13px;}
+.back{text-decoration:none;white-space:nowrap;font-size:.85rem;}@media(max-width:520px){.top-logo{display:none;}.back{padding:9px 10px;}}
 .tbtn:active{background:rgba(255,255,255,.2);}
 .live{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .live i{width:9px;height:9px;border-radius:50%;background:var(--sage);display:inline-block;}
@@ -320,6 +321,8 @@ label.f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 <div class="boot" id="boot"><div class="reactor"><div class="lbl"><b>52</b><span>MARK</span></div></div><p>MARK 52 · SYSTEMS ONLINE</p></div>
 <div class="top">
   <div class="top-l">
+    <a class="tbtn back" id="back" href="https://www.colleyvillechiropractic.com/portal/" target="_top">‹ Portal</a>
+    <script>if(/\/waiting\.html/.test(document.referrer)){const b=document.getElementById('back');b.href='waiting.html';b.textContent='‹ Back';}</script>
     <img class="top-logo" src="cvc-logo-cream.png" alt="">
     <div><div class="top-title">Mark <em>52</em></div><div class="top-sub">REBUILT 52 · Dr. Rudy</div></div>
   </div>

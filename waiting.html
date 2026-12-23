@@ -1579,10 +1579,26 @@ function voList(){VO.id=null;VO.signed=VO.signed||null;voOpenUI();$('vo-title').
   $('vo-b').innerHTML=`${VO.signed?`<div class="vo-ctx" style="border:1px solid var(--sage)">✓ Signed and sent: <b>${esc(VO.signed)}</b></div>`:''}
     ${rd.length?`<div class="vo-sec">Ready to sign (${rd.length})</div>${rd.map(row).join('')}`:''}
     <div class="vo-sec">Today (${todayV.length})</div>${todayV.map(row).join('')||'<div class="vo-hint" style="text-align:left">No one checked in right now.</div>'}
-    <div class="vo-sec">Unfinished notes (${unf.length})</div>${unf.map(row).join('')||'<div class="vo-hint" style="text-align:left">All caught up. 🙌</div>'}
+    ${unf.length?`<div class="vo-sec">Started, not signed (${unf.length})</div>${unf.map(row).join('')}`:''}
+    <div id="vo-bk"><div class="vo-sec">Backlog</div><div class="vo-hint" style="text-align:left">Loading the backlog…</div></div>
     <p class="vo-hint" style="margin-top:18px">Tap a patient, tap the mic, talk. Say <b>"sign it and send it"</b> at the end to sign after a read-back; otherwise it waits here as Ready to sign. Only dictate when you're parked or hands-free.</p>`;
-  VO.signed=null;
+  VO.signed=null;voBacklog(0);
 }
+// Jane backlog inside Voice notes. Nothing is opened until it's tapped; then it becomes a late-entry visit, same as "Chart it".
+async function voBacklog(off){const seq=VO.bkSeq=(VO.bkSeq||0)+1,here=()=>seq===VO.bkSeq&&!VO.id&&$('vo').classList.contains('open')&&$('vo-bk');
+  const btn=$('vo-bk-more');if(btn){btn.disabled=true;btn.textContent='Loading…';}
+  try{const r=await api('backlogList',{offset:off});if(!here())return;
+    VO.bk=(off?VO.bk||[]:[]).concat(r.items);
+    const opened=new Set(Q.open.map(v=>String(v.janeApptId||'')).filter(Boolean)),seen=new Set();
+    const items=VO.bk.filter(i=>{const k=String(i.janeApptId);if(opened.has(k)||seen.has(k))return false;seen.add(k);return true;});
+    const next=off+r.items.length,left=Math.max(0,r.more-opened.size);
+    $('vo-bk').innerHTML=`<div class="vo-sec">Backlog (${left})</div>${items.map(i=>`<div class="vrow" onclick="voStartBacklog('${esc(i.janeApptId)}')"><span>${esc(i.name)}<small style="display:block;color:#9fa293;font-weight:400">${esc([i.treatment,i.payer].filter(Boolean).join(' · '))}</small></span><span class="d">${esc(i.dos)}</span></div>`).join('')||(next<r.more?'':'<div class="vo-hint" style="text-align:left">All caught up. 🙌</div>')}
+      ${r.items.length&&next<r.more?`<div class="vo-btns"><button class="btn btn-dk" id="vo-bk-more" onclick="voBacklog(${next})">Show more</button></div>`:''}`;
+  }catch(e){if(here())$('vo-bk').innerHTML=`<div class="vo-sec">Backlog</div><div class="vo-hint" style="text-align:left">Couldn't load the backlog: ${esc(e.message)}</div><div class="vo-btns"><button class="btn btn-dk" onclick="voBacklog(0)">Try again</button></div>`;}
+}
+async function voStartBacklog(id){if(VO.busy)return;VO.busy=true;toast('Opening…');
+  try{const r=await api('backlogStart',{janeApptId:id});await refresh();VO.busy=false;if($('vo').classList.contains('open')&&!VO.id)voOpen(r.visitId);}
+  catch(e){VO.busy=false;toast(esc(e.message),true);}}
 function voOpen(id){const v=Q.open.find(x=>x.visitId===id);if(!v){toast('That visit is no longer open.',true);voList();return;}
   VO.id=id;VO.msg='';if(!drafts[id])voHydrate(v);voOpenUI();voRender();}
 function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();return;}const D=drafts[v.visitId];

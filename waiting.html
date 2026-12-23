@@ -207,6 +207,28 @@ select.set{border-color:var(--olive);background:var(--mist);font-weight:600;}
 .vrow{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:rgba(255,255,255,.07);margin-bottom:8px;cursor:pointer;font-size:1.05rem;}
 .vrow .d{margin-left:auto;color:#b9bca9;font-size:.85rem;white-space:nowrap;}
 .vrow .r{font-size:.72rem;font-weight:700;background:var(--brass);color:#fff;border-radius:100px;padding:2px 8px;white-space:nowrap;}
+/* Dictating with the chart in view: the mic becomes a bar at the bottom */
+.vo.dock{inset:auto 0 0 0;max-height:46vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);}
+.vo-need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-top:10px;font-size:.86rem;color:#e8e6dc;}
+.vo-need span{border:1px solid var(--brass);border-radius:100px;padding:2px 10px;font-weight:600;}.vo-need.ok{color:var(--sage);font-weight:600;}
+.vo.dock .vo-need{margin-top:4px;font-size:.8rem;}
+.vo.dock .vo-h{padding:8px 14px;}.vo.dock .vo-h img{display:none;}
+.vo.dock .vo-b{padding:8px 16px 14px;max-width:760px;}
+.vo.dock .vo-pt,.vo.dock .vo-meta,.vo.dock .vo-ctx,.vo.dock .vo-hint,.vo.dock .vo-tog,.vo.dock .vo-full{display:none;}
+.vo.dock .mic{width:72px;height:72px;font-size:1.7rem;margin:4px auto 4px;box-shadow:none;}
+.vo.dock .vo-st{font-size:.95rem;}
+.vo.dock .vo-rb{background:none;padding:0;margin:0;font-size:0;}.vo.dock .vo-rb>:not(.vo-warn){display:none;}
+.vo.dock .vo-warn{margin-top:6px;font-size:.85rem;padding:8px 10px;}
+.vo.dock .vo-btns{grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px;}
+.vo.dock .vo-btns .btn{padding:11px 6px;font-size:.88rem;}.vo.dock .vo-btns .vo-hint{display:block;align-self:center;margin:0;}
+body.vo-docked .signbar{display:none;}body.vo-docked .main{padding-bottom:calc(46vh + 20px);}
+.card.filled{outline:3px solid var(--brass);outline-offset:1px;}
+@media(min-width:821px){.vo.dock .vo-b{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 20px 12px;}
+  .vo.dock .mic{width:52px;height:52px;font-size:1.3rem;margin:0;}.vo.dock .vo-need,.vo.dock .vo-warn,.vo.dock .vo-btns{margin:0;}.vo.dock .vo-btns{margin-left:auto;}
+  .vo.dock .vo-btns .btn{padding:10px 16px;}body.vo-docked .main{padding-bottom:190px;}}
+@media(max-width:820px){body.vo-docked .top{display:none;}body.vo-docked .wrap{grid-template-columns:minmax(0,1fr);height:100vh;height:100dvh;}
+  body.vo-docked .side{display:none;}body.vo-docked .main{padding-left:12px;padding-right:12px;overflow-x:hidden;}
+  body.vo-docked .main .grid2,body.vo-docked .main .grid3{grid-template-columns:minmax(0,1fr);}body.vo-docked .main .card{overflow-x:auto;}}
 .vo-tog{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;color:#b9bca9;font-size:.9rem;}
 details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-size:.84rem;}
 </style>
@@ -393,7 +415,7 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
 
 <div class="vo" id="vo" role="dialog" aria-label="Voice notes">
   <div class="vo-h"><img src="cvc-logo-cream.png" alt=""><b id="vo-title">Voice notes</b>
-    <button class="tbtn" id="vo-back" onclick="voList()">‹ All notes</button><button class="tbtn" onclick="voClose()">✕</button></div>
+    <button class="tbtn hide" id="vo-view" onclick="voView()"></button><button class="tbtn" id="vo-back" onclick="voList()">‹ All notes</button><button class="tbtn" onclick="voClose()">✕</button></div>
   <div class="vo-b" id="vo-b"></div>
 </div>
 
@@ -654,9 +676,13 @@ function newDraft(v){
   if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
 }
-function openChart(id){selId=id;const v=curV();if(!v)return;if(!drafts[id])voHydrate(v);renderQueue();renderChart();
+function openChart(id){
+  if(VO.id&&VO.id!==id){   // mic bar is up for someone else: never leave it pointed at a different patient than the chart
+    if(VO.busy||VO.rec){toast('Finish this dictation first, then switch patients.',true);return;}
+    if(VO.chart){VO.id=null;voOpen(id);return;}}
+  selId=id;const v=curV();if(!v)return;if(!drafts[id])voHydrate(v);renderQueue();renderChart();
   $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');$('main').scrollTop=0;}
-function closeChart(){selId=null;$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
+function closeChart(){const was=selId;selId=null;if(VO.id&&VO.id===was&&!VO.busy&&!VO.rec)voClose();$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
 
 // ── UI PRIMITIVES (bound to current draft by path) ──
 function chips(path,opts,multi,cls){const v=getP(path);
@@ -683,7 +709,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId||e.target.type==='checkbox')return;setP(b,e.target.value);if(e.target.dataset.tan){const t=$('tan-trend');if(t)t.innerHTML=tanTrend(curV()||{},D_());}if(e.target.tagName==='SELECT'){e.target.classList.toggle('set',!!e.target.value);updateCPT();}});
 document.addEventListener('change',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId)return;setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);if(e.target.type==='checkbox')rerender();});
-function rerender(){const m=$('main'),y=m.scrollTop;renderChart();m.scrollTop=y;}
+function rerender(){const m=$('main'),y=m.scrollTop;renderChart();m.scrollTop=y;if(VO.id&&VO.id===selId&&!VO.busy&&!VO.rec)voRender();}
 
 // ── CPT ──
 function spinalRegionSet(D){const r=new Set();Object.entries(D.adj.segs||{}).forEach(([k,v])=>{if(!v)return;
@@ -1449,7 +1475,8 @@ window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.prev
 // to the same draft the chart uses, so signing goes through the normal signNote() path.
 // Unsigned voice drafts are saved on the visit (voiceJson) and show as "Ready to sign" everywhere.
 const VO={stream:null,rec:null,id:null,busy:false,speak:true,timer:null,t0:0,msg:'',warns:{},signed:null};
-try{VO.speak=localStorage.getItem('cvc_vo_speak')!=='0';}catch(e){}
+VO.chart=true;
+try{VO.speak=localStorage.getItem('cvc_vo_speak')!=='0';VO.chart=localStorage.getItem('cvc_vo_chart')!=='0';}catch(e){}
 const VO_SEGS=[].concat(...Object.values(O.spine));
 const VO_SIGNABLE=['Daily Visit'];
 
@@ -1568,9 +1595,18 @@ function voB64(blob){return new Promise((res,rej)=>{const f=new FileReader();f.o
 function voStopMic(){try{if(VO.rec&&VO.rec.state==='recording')VO.rec.stop();}catch(e){}if(VO.stream){VO.stream.getTracks().forEach(t=>t.stop());VO.stream=null;}}
 
 // ── screens ──
+// Chart in view (default) or the big mic only. Remembered on each device.
+function voDock(on){$('vo').classList.toggle('dock',on);document.body.classList.toggle('vo-docked',on);}
+function voView(){VO.chart=!VO.chart;try{localStorage.setItem('cvc_vo_chart',VO.chart?'1':'0');}catch(e){}
+  voDock(VO.chart);$('vo-view').textContent=VO.chart?'Big mic':'Show chart';}
+function voCards(){const m={};document.querySelectorAll('#chart .card:not(.pref)').forEach(c=>{const l=c.querySelector('.clabel');if(l)m[l.textContent.trim()]=c;});return m;}
+// Redraw the chart after a dictation, outline the cards that changed and scroll to the first one.
+function voShowFilled(){const val=c=>c.innerHTML,b={};Object.entries(voCards()).forEach(([k,c])=>b[k]=val(c));
+  rerender();const ch=Object.entries(voCards()).filter(([k,c])=>b[k]!==val(c)).map(x=>x[1]);
+  ch.forEach(c=>c.classList.add('filled'));if(ch[0])ch[0].scrollIntoView({block:'start',behavior:'smooth'});}
 function voOpenUI(){$('vo').classList.add('open');bumpIdle();}
-function voClose(){voStopMic();try{speechSynthesis.cancel();}catch(e){}clearInterval(VO.timer);$('vo').classList.remove('open');VO.id=null;VO.busy=false;if(selId)rerender();}
-function voList(){VO.id=null;VO.signed=VO.signed||null;voOpenUI();$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');
+function voClose(){voStopMic();try{speechSynthesis.cancel();}catch(e){}clearInterval(VO.timer);$('vo').classList.remove('open');voDock(false);VO.id=null;VO.busy=false;if(selId)rerender();}
+function voList(){VO.id=null;VO.signed=VO.signed||null;voOpenUI();voDock(false);$('vo-view').classList.add('hide');$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');
   const today=String(Q.now||'').slice(0,10),old=v=>v.lateEntry||(today&&String(v.dos)<today);
   const ready=v=>v.voice&&(v.voice.patches||[]).length;
   const row=v=>`<div class="vrow" onclick="voOpen('${esc(v.visitId)}')"><span>${esc(v.name)}</span>${ready(v)?'<span class="r">🎙 Ready to sign</span>':''}<span class="d">${esc(old(v)?v.dos:(v.room||'Waiting'))}</span></div>`;
@@ -1596,13 +1632,13 @@ async function voBacklog(off){const seq=VO.bkSeq=(VO.bkSeq||0)+1,here=()=>seq===
       ${r.items.length&&next<r.more?`<div class="vo-btns"><button class="btn btn-dk" id="vo-bk-more" onclick="voBacklog(${next})">Show more</button></div>`:''}`;
   }catch(e){if(here())$('vo-bk').innerHTML=`<div class="vo-sec">Backlog</div><div class="vo-hint" style="text-align:left">Couldn't load the backlog: ${esc(e.message)}</div><div class="vo-btns"><button class="btn btn-dk" onclick="voBacklog(0)">Try again</button></div>`;}
 }
-async function voStartBacklog(id){if(VO.busy)return;VO.busy=true;toast('Opening…');
+async function voStartBacklog(id){if(VO.busy)return;VO.busy=true;toast('Opening…',false,1200);
   try{const r=await api('backlogStart',{janeApptId:id});await refresh();VO.busy=false;if($('vo').classList.contains('open')&&!VO.id)voOpen(r.visitId);}
   catch(e){VO.busy=false;toast(esc(e.message),true);}}
 function voOpen(id){const v=Q.open.find(x=>x.visitId===id);if(!v){toast('That visit is no longer open.',true);voList();return;}
-  VO.id=id;VO.msg='';if(!drafts[id])voHydrate(v);voOpenUI();voRender();}
+  VO.id=id;VO.msg='';if(!drafts[id])voHydrate(v);if(selId!==id){VO.id=null;openChart(id);VO.id=id;}voOpenUI();voDock(VO.chart);voRender();}
 function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();return;}const D=drafts[v.visitId];
-  $('vo-title').textContent='Dictate';$('vo-back').classList.remove('hide');
+  $('vo-title').textContent=v.name+' · '+D.visitType;$('vo-view').classList.remove('hide');$('vo-view').textContent=VO.chart?'Big mic':'Show chart';$('vo-back').classList.remove('hide');
   const s=v.subjective||{},lp=lastProvider(v),regs=regsOf(s);
   const ci=[s.pain?`Pain ${esc(s.pain)}/10`:'',regs.length?esc(regs.map(r=>(r.side?r.side+' ':'')+r.name).join(', ')):'',s.isOneTap?'No changes':'',s.newInjury==='Yes'?'<b style="color:#f0b4a8">New injury</b>':'',s.redFlags==='Yes'?'<b style="color:#f0b4a8">⚠ Red flag</b>':''].filter(Boolean).join(' · ');
   const lastSegs=lp&&lp.adj?Object.entries(lp.adj.segs||{}).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(', '):'';
@@ -1614,12 +1650,13 @@ function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();re
     <button class="mic${VO.busy?' busy':''}" id="vo-mic" onclick="voMic()" aria-label="Record">🎙</button>
     <div class="vo-st" id="vo-st">${esc(VO.msg||(has?'Tap to add more':'Tap and talk'))}</div>
     <div class="vo-hint">${has?'Anything you add is merged in.':'e.g. "4 out of 10, adjusted T1, T2, T7, T8 right, left sacrum, Activator. Continue diagnoses. Prognosis good, see him in a week. Sign it and send it."'}</div>
+    ${(()=>{const m=voMissing(v,D);return m.length?`<div class="vo-need"><b>Still to fill in:</b> ${m.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'<div class="vo-need ok">✓ Main fields are filled in</div>';})()}
     ${has?`<div class="vo-rb">${rb.rows.map(([k,x])=>`<div class="k">${esc(k)}</div><div>${esc(x)}</div>`).join('')||'Nothing filled in yet.'}
       ${(VO.warns[v.visitId]||[]).length?`<div class="vo-warn">Check: ${VO.warns[v.visitId].map(esc).join(' · ')}</div>`:''}
       ${v.voice&&v.voice.transcript?`<details><summary>What I heard</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(v.voice.transcript)}</div></details>`:''}</div>
     <div class="vo-btns">${canSign?`<button class="btn btn-sign" onclick="voSignTap()">✍ Sign &amp; send</button>`:`<div class="vo-hint">${esc(D.visitType)} notes get signed from the full chart.</div>`}
       <button class="btn btn-dk" onclick="voReadAloud()">🔊 Read it back</button>
-      <button class="btn btn-dk" onclick="voClose();openChart('${esc(v.visitId)}')">Open full chart</button>
+      <button class="btn btn-dk vo-full" onclick="voClose();openChart('${esc(v.visitId)}')">Open full chart</button>
       <button class="btn btn-dk" onclick="voList()">Next patient ›</button></div>`:''}
     <label class="vo-tog"><input type="checkbox" ${VO.speak?'checked':''} onchange="VO.speak=this.checked;try{localStorage.setItem('cvc_vo_speak',this.checked?'1':'0')}catch(e){}"> Read back out loud</label>`;
 }
@@ -1643,13 +1680,23 @@ async function voMic(){bumpIdle();
     const r=await api('voiceNote',{visitId:id,audio:await voB64(blob),mime:blob.type,append:!!(v.voice&&(v.voice.patches||[]).length),
       schema:voSchema(),context:voContext(v,D),signerName:cfg.signerName||''});
     v.voice=r.voice;VO.warns[id]=(VO.warns[id]||[]).concat(voApply(D,r.result,v));
-    if(selId===id)rerender();
+    if(selId===id)voShowFilled();
     VO.busy=false;VO.msg='Got it.';if(VO.id!==id)return;voRender();
     const rb=voReadback(v,D);
     if(r.result.signCommand)await voSignFlow(v,D,rb);
     else{await voSay(rb.text+((VO.warns[id]||[]).length?' Some things need a check: '+VO.warns[id].map(x=>x.replace(/[.?!]+$/,'')).join('. ')+'.':'')+' Saved to ready to sign.');voStatus('Saved · Ready to sign');}
   }catch(e){VO.busy=false;VO.msg='Not saved: '+e.message;voRender();voSay('That didn\'t go through. Try again.');}
 }
+// What the chart still has empty, in the order he'd say it. A reminder only; voBlockers() decides what stops a signature.
+function voMissing(v,D){const s=v.subjective||{},m=[],has=k=>TYPES[D.visitType].includes(k);
+  if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!s.providerText)m.push('Subjective');
+  if(has('adjust')){const regs=Object.keys(O.spine).filter(rg=>O.spine[rg].some(x=>D.adj.segs[x]));
+    if(!regs.length&&!Object.values(D.ext||{}).some(e=>e&&(e.L||e.R)))m.push('Segments adjusted');
+    const nt=regs.filter(rg=>!D.adj.tech[rg]);if(nt.length)m.push('Technique ('+nt.join(', ')+')');}
+  if(has('dx')&&!D.dxList.length)m.push('Diagnoses');
+  if(D.visitType==='Daily Visit'){if(!D.response)m.push('Response');if(!D.prognosis)m.push('Prognosis');if(!D.returnIn)m.push('Return visit');}
+  if(s.claim&&!D.claimOk)m.push('Claim codes confirmed');
+  return m;}
 function voBlockers(v,D){const b=[];
   if(!VO_SIGNABLE.includes(D.visitType))b.push(D.visitType+' notes get signed from the full chart');
   if(!cfg.signerId)b.push('pick who signs on this device in settings');

@@ -231,11 +231,35 @@ body.vo-docked .signbar{display:none;}body.vo-docked .main{padding-bottom:calc(4
   body.vo-docked .main .grid2,body.vo-docked .main .grid3{grid-template-columns:minmax(0,1fr);}body.vo-docked .main .card{overflow-x:auto;}}
 .vo-tog{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;color:#b9bca9;font-size:.9rem;}
 details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-size:.84rem;}
+#to-list{display:none;}
+/* Phone layout: patient list and chart take turns filling the screen */
+@media(max-width:700px){
+  body{display:flex;flex-direction:column;height:100dvh;}
+  .top{height:auto;flex:none;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;gap:8px;}
+  .top-l,.top-r>span:first-child,#live-txt{display:none;}
+  .top-r{flex-wrap:wrap;gap:6px;width:100%;}.top .tbtn{padding:9px 11px;white-space:nowrap;}
+  .wrap{flex:1;min-height:0;height:auto;grid-template-columns:minmax(0,1fr);}
+  .side{border-right:none;}.main{display:none;}
+  body.charting .main{display:block;padding:14px 12px 150px;overflow-x:hidden;}body.charting .side{display:none;}
+  body.charting #to-list{display:block;}body.charting .top-r{width:auto;margin-left:auto;}body.charting .top-r>*{display:none;}
+  body.charting .top-r>[title^="Dictate"],body.charting .top-r>[title^="Hide"],body.charting .top-r>.live{display:inline-flex;}
+  .main .grid2,.main .grid3{grid-template-columns:minmax(0,1fr);}.main .grid6{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .main .card{padding:14px 12px;overflow-x:auto;}
+  .spine,.mod{grid-template-columns:minmax(0,1fr);}.spine .rg{margin-top:8px;}.seg{height:38px;min-width:46px;}.lr span{width:38px;height:36px;}.chip,.chip.sm{padding:7px 11px;}
+  .tbl.half tr{display:grid;grid-template-columns:minmax(74px,.8fr) auto minmax(0,1.7fr);align-items:center;}.tbl.half.two tr{grid-template-columns:1fr auto;}
+  .tbl.half td{border-bottom:none;}.tbl.half td select{width:100%;min-width:0;}
+  .tbl.half tr:has(>th),.tbl.half td:empty{display:none;}
+  input[type=text],input[type=number],input[type=date],textarea,select,select.s{font-size:16px;}   /* smaller makes iPhones zoom in on tap */
+  .signbar{left:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px;}.signbar .who{display:none;}
+  .modal{max-width:94vw;padding:18px 14px;max-height:88dvh;overflow:auto;}.toast{left:12px;right:12px;max-width:none;}
+  .bk-row{display:flex;flex-wrap:wrap;}.bk-row>span:nth-child(2){order:-1;width:100%;}.bk-row>span:nth-child(3){margin-right:auto;}.bk-row .jn{width:100%;}
+}
 </style>
 </head>
 <body>
 
 <div class="top">
+  <button class="tbtn" id="to-list" onclick="closeChart()">‹ Patients</button>
   <div class="top-l">
     <img class="top-logo" src="cvc-logo-cream.png" alt="">
     <div><div class="top-title">Waiting <em>Room</em></div><div class="top-sub">Colleyville Chiropractic | CVC Spine</div></div>
@@ -681,8 +705,8 @@ function openChart(id){
     if(VO.busy||VO.rec){toast('Finish this dictation first, then switch patients.',true);return;}
     if(VO.chart){VO.id=null;voOpen(id);return;}}
   selId=id;const v=curV();if(!v)return;if(!drafts[id])voHydrate(v);renderQueue();renderChart();
-  $('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');$('main').scrollTop=0;}
-function closeChart(){const was=selId;selId=null;if(VO.id&&VO.id===was&&!VO.busy&&!VO.rec)voClose();$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
+  document.body.classList.add('charting');$('placeholder').classList.add('hide');$('chart').classList.remove('hide');$('signbar').classList.remove('hide');$('main').scrollTop=0;}
+function closeChart(){const was=selId;selId=null;document.body.classList.remove('charting');if(VO.id&&VO.id===was&&!VO.busy&&!VO.rec)voClose();$('chart').classList.add('hide');$('placeholder').classList.remove('hide');$('signbar').classList.add('hide');renderQueue();}
 
 // ── UI PRIMITIVES (bound to current draft by path) ──
 function chips(path,opts,multi,cls){const v=getP(path);
@@ -969,7 +993,7 @@ tanita:()=>{const D=D_();D.tanita=D.tanita||{};const vv=curV()||{},has=!!(D.tani
   <label class="fl">Notes</label><input type="text" data-b="tanita.notes" value="${esc(getP('tanita.notes'))}" placeholder="Optional (e.g. after lunch, wore shoes)">
   <div id="tan-trend">${tanTrend(vv,D)}</div></div></details>`;},
 palp:()=>card('Objective — Palpation Findings',`
-  <table class="tbl"><tr><th>Muscle group</th><th>Side</th><th>Findings</th><th></th><th>Muscle group</th><th>Side</th><th>Findings</th></tr>
+  <table class="tbl half"><tr><th>Muscle group</th><th>Side</th><th>Findings</th><th></th><th>Muscle group</th><th>Side</th><th>Findings</th></tr>
   ${pairs(O.muscles).map(pr=>`<tr>${pr.map(m=>m?`<td>${esc(m)}</td><td>${lr('palp.'+m)}</td><td>${chips('palp.'+m+'.f',O.findings,true,'sm')}</td>`:'<td></td><td></td><td></td>').join('<td style="width:10px"></td>')}</tr>`).join('')}</table>
   <div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><b style="font-size:.78rem">Prone leg length:</b>${chips('legLength',['Short Left','Short Right','Even','Restored after Tx','DNP'])}</div>`,'<span class="hint">Tap L / R, then the finding</span>'),
 vitals:()=>card('Vitals',`<div class="grid6">
@@ -1078,7 +1102,7 @@ adjust:()=>{const D=D_();return card('Treatment — Adjustments',`
   <div class="spine">${Object.keys(O.spine).map(rg=>`<span class="rg">${rg}</span>
     <span class="segs">${O.spine[rg].map(s=>{const v=D.adj.segs[s]||'';return `<span class="seg ${v}" data-seg="${s}">${s}${v?' · '+v:''}</span>`;}).join('')}</span>
     <span>${sel('adj.tech.'+rg,O.tech,'Technique…')}</span>`).join('')}</div>`,`<span class="cpt" id="cpt-inline">${esc(cptFor(D)||'—')}</span>`);},
-ext:()=>card('Extremity Adjusting (98943)',`<table class="tbl"><tr><th>Joint</th><th>Side</th><th>Technique</th><th>Joint</th><th>Side</th><th>Technique</th></tr>
+ext:()=>card('Extremity Adjusting (98943)',`<table class="tbl half"><tr><th>Joint</th><th>Side</th><th>Technique</th><th>Joint</th><th>Side</th><th>Technique</th></tr>
   ${pairs(O.extJoints).map(pr=>`<tr>${pr.map(j=>j?`<td>${j}</td><td>${lr('ext.'+j)}</td><td>${sel('ext.'+j+'.tech',O.extTech,'—','s')}</td>`:'<td></td><td></td><td></td>').join('')}</tr>`).join('')}</table>`),
 mods:()=>{const m=D_().mods;const row=(k,label,opts)=>{const on=m[k]&&m[k].on;return `<div class="mod"><label class="mn">${chk('mods.'+k+'.on')}${label}</label><div class="opts${on?'':' off'}">${opts}</div></div>`;};
   const S2=(p,o,ph)=>sel('mods.'+p,o,ph,'s');
@@ -1118,7 +1142,7 @@ swPost:()=>card('Post-Treatment Response',`<div class="grid3"><div><label class=
   <div><label class="fl" style="margin-top:0">Est. improvement since session 1</label>${sel('sw.improve',range(0,100,10,x=>x+'%'))}</div></div>
   <label class="fl">Post-care given</label>${chips('sw.post',['Expect soreness 24–48h','Avoid NSAIDs / ice 48h','Hydrate','Activity modification'],true)}`),
 adjunct:()=>`<details class="adj card"${Object.values(D_().adj.segs).some(Boolean)||Object.values(D_().mods).some(m=>m&&m.on)?' open':''}><summary>+ Adjunct treatment (combo visit): adjustments &amp; modalities</summary><div style="margin-top:12px">${SEC.adjust()}${SEC.mods()}</div></details>`,
-ms:()=>card('Massage — Areas Worked',`<table class="tbl"><tr><th>Area</th><th>Side</th><th>Area</th><th>Side</th><th>Area</th><th>Side</th></tr>
+ms:()=>card('Massage — Areas Worked',`<table class="tbl half two"><tr><th>Area</th><th>Side</th><th>Area</th><th>Side</th><th>Area</th><th>Side</th></tr>
   ${triples(O.mtAreas).map(tr=>`<tr>${tr.map(a=>a?`<td>${a}</td><td>${lr('ms.areas.'+a)}</td>`:'<td></td><td></td>').join('')}</tr>`).join('')}</table>`,'<span class="hint">Pre-filled from what the patient asked for on the iPad</span>')+
   card('Session',`<div class="grid3"><div><label class="fl" style="margin-top:0">Pressure</label>${chips('ms.pressure',['Light','Medium','Firm','Deep'])}</div>
     <div><label class="fl" style="margin-top:0">Duration</label>${sel('ms.duration',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min'],[90,'90 min']])}</div>

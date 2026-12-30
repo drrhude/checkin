@@ -1519,12 +1519,12 @@ const FORMS = {
     ],
     consent: 'Having been fully informed, I voluntarily consent to chiropractic examination and treatment by the doctors and staff of Colleyville Chiropractic | CVC Spine. I authorize the use of any treatments, modalities, or procedures that may be deemed clinically appropriate during the course of my care.',
     record: {
-      h: 'Recording Visits for Chart Notes',
+      h: 'Ambient Clinical Documentation (Visit Audio)',
       items: [
-        'My provider may audio record my visits to help prepare my chart notes. The recording is turned into text by a secure software service used by the clinic.',
-        'The audio is not saved. The text is used to draft my chart, which my provider reviews and signs, and is then deleted from the clinic\'s charting system. The signed chart note is part of my medical record.',
-        'This is my choice. Saying no will not affect my care. If I say yes, it applies to all my visits until I change my mind, and I can ask to stop a recording or turn this off at any time.'],
-      yes: 'Yes, my visits may be recorded for chart notes',
+        'So my provider can focus on me instead of a keyboard, Colleyville Chiropractic uses ambient clinical documentation: my visit is audio recorded, and a secure software service turns it into text to help draft my chart note.',
+        'It helps my provider capture what I say in my own words. My provider reviews and signs every note. The audio is not saved, and the text is deleted from the clinic\'s charting system once my note is signed. The signed note is part of my medical record.',
+        'This is my choice and will not affect my care. My yes covers future visits, and I can pause a recording or turn this off at any time.'],
+      yes: 'Yes, use ambient documentation (audio recording) at my visits',
       no: 'No, please don\'t record my visits'
     }
   },
@@ -1627,12 +1627,12 @@ const FORMS_ES = {
     ],
     consent: 'Habiendo sido informado(a) por completo, doy mi consentimiento voluntario para recibir examen y tratamiento quiropráctico por parte de los doctores y el personal de Colleyville Chiropractic | CVC Spine. Autorizo el uso de cualquier tratamiento, modalidad o procedimiento que se considere clínicamente apropiado durante mi atención.',
     record: {
-      h: 'Grabación de visitas para las notas clínicas',
+      h: 'Documentación clínica ambiental (audio de la visita)',
       items: [
-        'Mi proveedor puede grabar el audio de mis visitas para ayudar a preparar mis notas clínicas. Un servicio de software seguro que usa la clínica convierte la grabación en texto.',
-        'El audio no se guarda. El texto se usa para preparar el borrador de mi nota, que mi proveedor revisa y firma, y después se borra del sistema de notas de la clínica. La nota firmada es parte de mi expediente médico.',
-        'Es mi decisión. Decir que no, no afectará mi atención. Si digo que sí, aplica a todas mis visitas hasta que yo cambie de opinión, y puedo pedir que detengan una grabación o cancelar este permiso en cualquier momento.'],
-      yes: 'Sí, pueden grabar mis visitas para las notas clínicas',
+        'Para que mi proveedor pueda concentrarse en mí y no en un teclado, Colleyville Chiropractic usa documentación clínica ambiental: se graba el audio de mi visita y un servicio de software seguro lo convierte en texto para ayudar a preparar mi nota clínica.',
+        'Ayuda a mi proveedor a captar lo que digo en mis propias palabras. Mi proveedor revisa y firma cada nota. El audio no se guarda, y el texto se borra del sistema de notas de la clínica cuando se firma mi nota. La nota firmada es parte de mi expediente médico.',
+        'Es mi decisión y no afectará mi atención. Mi sí cubre las visitas futuras, y puedo pausar una grabación o cancelar este permiso en cualquier momento.'],
+      yes: 'Sí, usen documentación ambiental (grabación de audio) en mis visitas',
       no: 'No, por favor no graben mis visitas'
     }
   },

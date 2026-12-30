@@ -1,5 +1,9 @@
 # CVC Check-In: Setup
 
+## Update to v19: Daily Visit by default
+
+Charts open as **New Exam** only when the patient says they're new to the clinic (or Jane booked them as new). Before, anyone without a signed portal note opened as New Exam. The at-home paperwork link now asks "Have you been seen at our office before?" so established patients open as Daily Visit too. Paste the new `Code.gs`, then **Deploy → Manage deployments → ✏️ → New version → Deploy**.
+
 ## Update to v18: Record visit + recording permission
 
 What's new: **⏺ Record visit** on every chart. One tap and the mic stays on for the whole visit (up to 45 minutes). Keep charting while it runs. **Finish & fill note** turns the conversation into a first-pass draft; then tap the mic and dictate what's missing. It never signs by itself and never talks out loud.

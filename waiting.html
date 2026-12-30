@@ -640,12 +640,14 @@ async function markJane(id,val){try{await api('markJane',{visitId:id,value:val})
 
 // ── DRAFT ──
 function lastProvider(v){return (v.history||[]).map(h=>h.provider).find(p=>p&&Object.keys(p).length)||null;}
+/** New to the CLINIC, not just to the portal: only when they said so at check-in (or Jane booked them as new). */
+function isNewPt(v){return !!v.newPatient&&!(v.subjective||{}).established;}
 function defaultType(v){
   const s=v.subjective.services||[];
   if(s.includes('np'))return v.npBaseline||(v.history||[]).some(h=>/^NeuroPath/.test(h.visitType||''))?'NeuroPath Visit':'NeuroPath Exam';
   if(s.length===1&&s[0]==='mt')return 'Massage';
   if(s.length===1&&s[0]==='sw')return 'Shockwave';
-  if(v.newPatient||v.visitCount===0)return 'New Exam';
+  if(isNewPt(v))return 'New Exam';
   return 'Daily Visit';
 }
 const REG2ORTHO={'Neck':'Cervical','Headache / TMJ':'Cervical','Mid-Back':'Thoracic','Low Back':'Lumbar / SI','SI / Pelvis':'Lumbar / SI','Shoulder':'Shoulder','Elbow':'Elbow / Wrist','Wrist / Hand':'Elbow / Wrist','Hip':'Hip','Knee':'Knee','Ankle / Foot':'Ankle / Foot'};
@@ -1208,7 +1210,7 @@ function renderChart(){
   $('sb-who').textContent=v.name+' · '+D.visitType;
   $('chart').innerHTML=`
   <div class="pt-head"><div><div class="pt-name">${esc(v.name)}</div>
-    <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${v.newPatient||v.visitCount===0?'<strong style="color:var(--brass-dk)">New patient</strong>':'Visit #'+(v.visitCount+1)} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div>${v.lateEntry?'':vChip(v)}</div>
+    <div class="pt-meta">DOB ${esc(v.dob)} (${age(v.dob)}y) · ${isNewPt(v)?'<strong style="color:var(--brass-dk)">New patient</strong>':v.visitCount?'Visit #'+(v.visitCount+1):'Established · first portal note'} · Checked in ${mins(v.checkedInAt)} min ago · ${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.lang==='es'?' · <strong style="color:var(--brass-dk)">Prefers Spanish</strong>':''}${v.pin?` · PIN <span title="Click to show" style="cursor:pointer;border-bottom:1px dotted" onclick="this.textContent=this.textContent==='••••'?'${esc(v.pin)}':'••••'">••••</span>`:''}</div>${v.lateEntry?'':vChip(v)}</div>
     ${s.pain?`<div class="pain-big${s.pain>=7?' hi':''}"><b>${esc(s.pain)}</b><span>Max pain /10</span></div>`:''}</div>
   ${v.lateEntry?`<div class="late"><b>LATE ENTRY</b> for date of service ${esc(v.dos)}. Chart only what your records support. The PDF is stamped with today's signing date.${s.janeNotes?`<br><b>Jane appointment notes:</b> ${esc(s.janeNotes)}`:''}</div>`:''}
   ${s.claim?`<div class="card" style="border:1.5px solid #b08d3c"><div class="clabel" style="color:var(--brass-dk)">Billed on claim ${esc(s.claim.claim||'')} · pre-filled, confirm before signing</div>
@@ -1520,7 +1522,7 @@ function voSchema(){
 function voContext(v,D){
   const s=Object.assign({},v.subjective||{});['sig','ptSig','signature','intake'].forEach(k=>delete s[k]);
   const lp=lastProvider(v)||{};
-  return {patient:{firstName:v.firstName,visitNumber:(v.visitCount||0)+1,dateOfService:v.dos,lateEntry:!!v.lateEntry,didNotSignIn:v.source==='provider'},
+  return {patient:{firstName:v.firstName,visitNumber:v.visitCount||isNewPt(v)?(v.visitCount||0)+1:'established patient, first note in this portal',dateOfService:v.dos,lateEntry:!!v.lateEntry,didNotSignIn:v.source==='provider'},
     checkIn:s,
     lastVisit:lp.adj?{segments:lp.adj.segs,techniques:lp.adj.tech,diagnoses:(lp.dxList||[]).map(x=>x.code+' '+(x.desc||'')),returnIn:lp.returnIn||'',mods:Object.keys(lp.mods||{}).filter(k=>lp.mods[k]&&lp.mods[k].on)}:null,
     draftSoFar:{visitType:D.visitType,segments:D.adj.segs,diagnoses:D.dxList.map(x=>x.code),subjective:D.subjectiveAddendum||''},
@@ -1665,7 +1667,7 @@ function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();re
   const has=(v.voice&&(v.voice.patches||[]).length)||VO.msg;const rb=voReadback(v,D);
   const canSign=VO_SIGNABLE.includes(D.visitType);
   $('vo-b').innerHTML=`<div class="vo-pt">${esc(v.name)}</div>
-    <div class="vo-meta">${esc(D.visitType)} · ${v.lateEntry?'Date of service '+esc(v.dos):'Today'}${v.visitCount?' · Visit #'+(v.visitCount+1):' · New patient'}</div>
+    <div class="vo-meta">${esc(D.visitType)} · ${v.lateEntry?'Date of service '+esc(v.dos):'Today'}${isNewPt(v)?' · New patient':v.visitCount?' · Visit #'+(v.visitCount+1):' · Established'}</div>
     <div class="vo-ctx">${ci?`<b>Check-in:</b> ${ci}<br>`:v.source==='provider'?'<b>Didn\'t sign in.</b> Say what they reported.<br>':''}${lastSegs?`<b>Last visit:</b> ${esc(lastSegs)}${lp.dxList&&lp.dxList.length?' · '+esc(lp.dxList.map(x=>x.code).join(', ')):''}`:'<b>No signed visit before this one.</b>'}</div>
     <button class="mic${VO.busy?' busy':''}" id="vo-mic" onclick="voMic()" aria-label="Record">🎙</button>
     <div class="vo-st" id="vo-st">${esc(VO.msg||(has?'Tap to add more':'Tap and talk'))}</div>

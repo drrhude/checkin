@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v18: visit-recording permission in the consent form, asked once at check-in; v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v19: established patients who do paperwork at home open as a Daily Visit; v18: visit-recording permission in the consent form, asked once at check-in; v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -138,7 +138,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v18')) return;
+  if (!force && cache.get('schema_v19')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -165,12 +165,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v18', '1', 3600);
+  cache.put('schema_v19', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 18 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 19 });
 }
 
 function doPost(e) {
@@ -208,7 +208,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 18, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 19, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_, kioskBeat: kioskBeat_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -461,7 +461,8 @@ function checkin_(req) {
     const pre = !req.preregister ? parse_(p.preJson, null) : null;
     const firstVisit = pre && !visitsFor_(p.patientId).length;
     if (firstVisit) {
-      req.isNewPatient = true;
+      req.isNewPatient = true;   // shows the home paperwork in the chart
+      if (pre.subjective && pre.subjective.established) s.established = true;   // been here before: Daily Visit, not New Exam
       if (!req.outcomes && pre.outcomes) req.outcomes = pre.outcomes;
       if (!s.vas && pre.subjective && pre.subjective.vas) s.vas = pre.subjective.vas;
       s.paperworkOnline = String(pre.completedAt).slice(0, 10);
@@ -1076,7 +1077,7 @@ function frontBoard_() {
   const here = visits.filter(v => (v.status === 'waiting' || v.status === 'in-room') && (isToday(v.checkedInAt) || normDob_(v.dos) === today))
     .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedInAt: v.checkedInAt, status: v.status, room: v.room || '',
-      newPatient: v.newPatient === 'Yes', noSignIn: !!v.source && v.source !== 'kiosk',
+      newPatient: v.newPatient === 'Yes' && !parse_(v.subjectiveJson, {}).established, noSignIn: !!v.source && v.source !== 'kiosk',
       draft: v.draftJson ? billingOf_({ cpt: parse_(v.draftJson, {}).cpt, dxList: parse_(v.draftJson, {}).dx }) : null }, services(v), vt(v)));
   const signed = visits.filter(v => v.status === 'completed' && isToday(v.completedAt));
   const ready = signed.filter(v => !v.checkedOutAt).sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))

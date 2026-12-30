@@ -261,7 +261,7 @@ const ES={
 'Optional':'Opcional','(optional)':'(opcional)','(all that apply)':'(todas las que apliquen)','(select all that apply)':'(seleccione todas las que apliquen)','Select all that apply.':'Seleccione todas las que apliquen.',
 'Select…':'Seleccione…','Yes':'Sí','No':'No','N/A':'No aplica','Other':'Otro','None':'Ninguno','Nothing':'Nada','Clear':'Borrar','Loading forms…':'Cargando formularios…',
 // ── Welcome / PIN ──
-'Welcome':'Bienvenido','Are you here as a new patient or an established patient?':'¿Es usted paciente nuevo o paciente establecido?',
+'Welcome':'Bienvenido','Have you been seen at our office before?':'¿Ha venido antes a nuestra oficina?','Are you here as a new patient or an established patient?':'¿Es usted paciente nuevo o paciente establecido?',
 "I'm a New Patient":'Soy paciente nuevo','First visit with us':'Primera visita con nosotros',"I'm an Established Patient":'Soy paciente establecido',"I've been here before":'Ya he venido antes',
 'Welcome back!':'¡Bienvenido de nuevo!','Enter your 4-digit check-in PIN.':'Ingrese su PIN de registro de 4 dígitos.',
 'This is my first time signing in':'Es mi primera vez registrándome','Forgot my PIN':'Olvidé mi PIN',
@@ -860,7 +860,9 @@ welcome:{nav:false,html:()=>HOME?`
   <h1 class="center" style="font-size:2.4rem">Welcome to Colleyville Chiropractic</h1>
   <p class="lead center">Let's get your paperwork done before your visit, so all you do at the office is check in. It takes about 10 minutes, and you'll create a PIN so check-in takes seconds.</p>
   <div class="center" style="margin:-4px 0 18px"><button class="langbtn${LANG==='es'?' es':''}" onclick="toggleLang()">${LANG==='es'?'🌐 English':'🌐 ¿Prefiere español? Toque aquí'}</button></div>
-  <div class="bigbtn primary" style="max-width:420px;margin:0 auto" onclick="startMode('new')"><div class="ic">📝</div><div class="t">Start my paperwork</div><div class="s">New patients, and current patients updating their info</div></div>
+  <p class="lead center" style="margin-bottom:14px"><b>Have you been seen at our office before?</b></p>
+  <div class="bigbtn" style="max-width:420px;margin:0 auto 14px" onclick="startMode('new')"><div class="ic">👋</div><div class="t">I'm a New Patient</div><div class="s">First visit with us</div></div>
+  <div class="bigbtn primary" style="max-width:420px;margin:0 auto" onclick="startMode('new');S.established=true"><div class="ic">✓</div><div class="t">I'm an Established Patient</div><div class="s">I've been here before</div></div>
   <p class="center" style="margin-top:22px;color:var(--ink-sm);font-size:.9rem">Your answers go straight to our secure, HIPAA-protected system. Nothing is saved on your phone.</p>`:`
   <div style="padding-top:30px"></div>
   <h1 class="center" style="font-size:3rem">Welcome</h1>
@@ -1265,7 +1267,7 @@ async function submit(){
   const isNew=S.mode==='new';
   const outcomes={};flow().filter(x=>x.indexOf('om_')===0).forEach(x=>{const k=x.slice(3);outcomes[k]=scoreOM(k);});
   const sub=JSON.parse(JSON.stringify(S.sub));sub.isOneTap=S.isOneTap;sub.sigTime=new Date().toLocaleString();
-  if(isNew){sub.overall='First Visit';sub.redFlags=Object.values(S.ix.redFlagScreen).some(v=>v==='Yes')?'Yes':'No';}
+  if(isNew){sub.overall=S.established?'Established patient':'First Visit';if(S.established)sub.established=true;sub.redFlags=Object.values(S.ix.redFlagScreen).some(v=>v==='Yes')?'Yes':'No';}
   else if(!has('sw')||!sub.vas||[sub.vas.worst,sub.vas.best,sub.vas.avg].every(x=>x===''))delete sub.vas;
   if(!has('mt'))delete sub.massage;
   if(!clinical()){sub.regions=sub.regions||[];}

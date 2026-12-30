@@ -469,7 +469,7 @@ const ES={
 'Please describe your main concern.':'Por favor describa su molestia principal.','Please check the box certifying your answers.':'Por favor marque la casilla que certifica sus respuestas.','Please check the acknowledgment to continue.':'Por favor marque el reconocimiento para continuar.',
 'Please check each section and the final acknowledgment.':'Por favor marque cada sección y el reconocimiento final.','Please check each statement and the consent to treatment.':'Por favor marque cada frase y el consentimiento para tratamiento.',
 "Please tell us whether you'll use insurance.":'Por favor díganos si usará seguro médico.','Please enter your carrier and member ID.':'Por favor ingrese su aseguradora y número de miembro.','Please check each insurance acknowledgment.':'Por favor marque cada reconocimiento del seguro.',
-'Please check the box above your signature.':'Por favor marque la casilla arriba de su firma.','Please sign in the box.':'Por favor firme en el recuadro.',
+'Please tap yes or no for visit recording.':'Por favor elija sí o no para la grabación de visitas.','Please check the box above your signature.':'Por favor marque la casilla arriba de su firma.','Please sign in the box.':'Por favor firme en el recuadro.',
 "Can't reach the server. Check the Wi-Fi and try again.":'No hay conexión con el servidor. Revise el Wi-Fi e intente de nuevo.','The connection timed out. Please try again.':'La conexión tardó demasiado. Intente de nuevo.',
 'Check-in is not set up yet. Please let the front desk know.':'El registro aún no está configurado. Por favor avise a la recepción.','Unexpected response from server.':'Respuesta inesperada del servidor.'
 };
@@ -613,6 +613,7 @@ function blank(){return{
       insurance:{use:'',carrier:'',other:'',memberId:'',group:'',plan:'',carrierPhone:'',isHolder:'',relation:'',holderName:'',holderDob:'',holderEmployer:'',secCarrier:'',secMember:'',secGroup:''}},
   om:{ndi:[],odi:[],qdash:[],lefs:[]},
   forms:{history:false,hipaa:false,policies:[false,false,false,false,false],policiesAck:false,consentAcks:[false,false,false,false,false,false,false],consent:false,insuranceAcks:[false,false,false,false]},
+  recordOk:'',
   attest:false
 };}
 let S=blank();
@@ -661,7 +662,9 @@ document.addEventListener('click',e=>{
     if(multi){let a=(getP(path)||[]).slice();const i=a.indexOf(val);
       if(i>-1)a.splice(i,1);else{ if(val==='Nothing'||val==='None'||val==='No Pain Today')a=[]; else a=a.filter(x=>x!=='Nothing'&&x!=='None'&&x!=='No Pain Today'); a.push(val);} setP(path,a);}
     else setP(path,getP(path)===val&&path.indexOf('om.')!==0?'':val);
-    onChange(path);render(true);return;
+    onChange(path);
+    if(path==='recordOk'){c.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.val===S.recordOk));return;}   // no redraw: it would wipe a signature already on the page
+    render(true);return;
   }
   const k=e.target.closest('[data-key]');
   if(k){keyPress(k.dataset.target,k.dataset.key);return;}
@@ -1045,7 +1048,8 @@ consent:{html:()=>{const F=FORMS&&FORMS.consent;return !F?loadingForms():`
   <h1>Informed Consent</h1><p class="lead">What chiropractic care involves, its benefits, risks and alternatives. <span style="color:var(--ink-sm)">(Form I-5)</span></p>
   <div class="card"><div class="legal">${F.sections.map(s=>`<h4>${esc(s.h)}</h4>${s.items.map(p=>`<p>${esc(p)}</p>`).join('')}`).join('')}</div></div>
   <div class="card"><div class="cl">Acknowledgment of understanding</div>${F.acks.map((a,i)=>chk('forms.consentAcks.'+i,a)).join('')}</div>
-  <div class="card soft"><div class="cl">Consent to treatment</div>${chk('forms.consent',F.consent)}</div>`;}},
+  <div class="card soft"><div class="cl">Consent to treatment</div>${chk('forms.consent',F.consent)}</div>
+  ${F.record?recordCard(F.record):''}`;}},
 
 insurance:{html:()=>{const F=FORMS&&FORMS.insurance;const I=S.ix.insurance;return !F?loadingForms():`
   <h1>Insurance</h1><p class="lead">Will you be using insurance for chiropractic care? <span style="color:var(--ink-sm)">(Form I-6)</span></p>
@@ -1065,6 +1069,7 @@ insurance:{html:()=>{const F=FORMS&&FORMS.insurance;const I=S.ix.insurance;retur
 sign:{nextLabel:'Submit Check-In →',html:()=>`
   <h1>Almost done!</h1>
   <p class="lead">${S.mode==='new'?'One signature covers every form you agreed to.':'Please confirm and sign.'}</p>
+  ${recordAsk()?recordCard(recordAsk()):''}
   <div class="card">
     ${S.mode==='new'?`<p style="font-size:.92rem;color:var(--ink-md);margin-bottom:8px">By signing below, I adopt this as my electronic signature on each form I reviewed and agreed to today: Patient Intake, Health Questionnaire, HIPAA Privacy Acknowledgment, Clinic Policies, Informed Consent${S.ix.insurance.use==='Yes'?', and Insurance Authorization & Assignment of Benefits':''}.</p>`:''}
     ${chk('attest',S.mode==='new'?'I agree to sign these forms electronically.':'I confirm the information I provided today is accurate, and I consent to today\'s care.')}
@@ -1099,6 +1104,9 @@ Object.keys(OM).forEach(k=>{SCREENS['om_'+k]={html:()=>omHtml(k)};});
 
 const RF_Q=[['Unexplained weight loss in the last 6 months?'],['Recent trauma or fall (within last 6 weeks)?'],['Loss of bowel or bladder control?'],['Numbness in groin / saddle area?'],['Fever, chills, or night sweats?'],['History of cancer?'],['Progressive weakness in arms or legs?'],['Severe headache different from your usual headaches?'],['Pregnant or possibility of pregnancy?',true]];
 function rfKey(q){return q.replace(/[^A-Za-z]/g,'').slice(0,40);}
+// Visit recording for chart notes: part of the consent form, and asked once at sign-in for patients who joined before it existed.
+function recordCard(r){return `<div class="card"><div class="cl">${esc(r.h)}</div>${r.items.map(p=>`<p style="font-size:.95rem;line-height:1.5;margin-bottom:8px">${esc(p)}</p>`).join('')}${chips('recordOk',[['Yes',r.yes],['No',r.no]],false,'stack')}</div>`;}
+function recordAsk(){const r=FORMS&&FORMS.consent&&FORMS.consent.record;return !HOME&&S.mode==='est'&&r&&!(S.found&&S.found.recordAsked)?r:null;}
 function loadingForms(){loadForms().then(()=>render());return '<p class="lead">Loading forms…</p>';}
 
 function omHtml(k){
@@ -1160,11 +1168,11 @@ const VALIDATE={
     if(!S.forms.history)return need('Please check the box certifying your answers.','forms.history');return '';},
   hipaa:()=>S.forms.hipaa?'':need('Please check the acknowledgment to continue.','forms.hipaa'),
   policies:()=>{const i=S.forms.policies.findIndex(x=>!x);return i<0&&S.forms.policiesAck?'':need('Please check each section and the final acknowledgment.',i>-1?'forms.policies.'+i:'forms.policiesAck');},
-  consent:()=>{const i=S.forms.consentAcks.findIndex(x=>!x);return i<0&&S.forms.consent?'':need('Please check each statement and the consent to treatment.',i>-1?'forms.consentAcks.'+i:'forms.consent');},
+  consent:()=>{const i=S.forms.consentAcks.findIndex(x=>!x);if(i<0&&S.forms.consent&&FORMS&&FORMS.consent&&FORMS.consent.record&&!S.recordOk)return need('Please tap yes or no for visit recording.','recordOk');return i<0&&S.forms.consent?'':need('Please check each statement and the consent to treatment.',i>-1?'forms.consentAcks.'+i:'forms.consent');},
   insurance:()=>{const I=S.ix.insurance;if(!I.use)return need('Please tell us whether you\'ll use insurance.','ix.insurance.use');
     if(I.use==='Yes'&&(!I.carrier||!I.memberId))return need('Please enter your carrier and member ID.',!I.carrier?'ix.insurance.carrier':'ix.insurance.memberId');
     const ai=S.forms.insuranceAcks.findIndex(x=>!x);if(I.use==='Yes'&&ai>-1)return need('Please check each insurance acknowledgment.','forms.insuranceAcks.'+ai);return '';},
-  sign:async()=>{if(!S.attest)return need('Please check the box above your signature.','attest');if(sigEmpty())return need('Please sign in the box.','sel:.sigwrap');await submit();return '';}
+  sign:async()=>{if(!S.recordOk&&document.querySelector('[data-chip="recordOk"]'))return need('Please tap yes or no for visit recording.','recordOk');if(!S.attest)return need('Please check the box above your signature.','attest');if(sigEmpty())return need('Please sign in the box.','sel:.sigwrap');await submit();return '';}
 };
 Object.keys(OM).forEach(k=>{VALIDATE['om_'+k]=()=>{const D=OM[k];const n=S.om[k].filter(x=>x!=null&&x!=='').length;if(n>=D.items.length)return '';let i=0;while(i<D.items.length&&S.om[k][i]!=null&&S.om[k][i]!=='')i++;return need(`Please answer all ${D.items.length} questions (${n} done).`,'om.'+k+'.'+i);};});
 
@@ -1249,7 +1257,7 @@ async function submit(){
     patient:{patientId:S.patient.patientId,firstName:S.patient.firstName.trim(),lastName:S.patient.lastName.trim(),dob:S.patient.dob},
     newPin:S.newPin||null,isNewPatient:isNew,lang:LANG,services:S.services,subjective:sub,
     prefs:needsPrefs()||(has('chiro')&&S.prefsDirty)?S.prefs:null,
-    intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:Object.keys(outcomes).length?outcomes:null,forms:isNew?S.forms:null,
+    intake:isNew?Object.assign({},S.ix,{redFlagScreen:Object.fromEntries(RF_Q.map(([q])=>[q,S.ix.redFlagScreen[rfKey(q)]||'']))}):null,outcomes:Object.keys(outcomes).length?outcomes:null,forms:isNew?S.forms:null,recordOk:S.recordOk||null,
     signature:document.getElementById('sig').toDataURL('image/png')
   };
   // One id per check-in, so a resend after a timeout never makes a second visit (Code.gs v15).

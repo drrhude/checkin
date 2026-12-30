@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v18: visit-recording permission in the consent form, asked once at check-in; v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -50,7 +50,7 @@ const PROVIDERS = [
 
 const PATIENT_HEADERS = ['patientId','firstName','lastName','dob','createdAt','carePrefs','prefsUpdatedAt','prefsUpdatedBy',
   'pin','phone','email','prefsJson','intakeJson','intakeFileId','intakeUrl','preJson','janeNumber',
-  'visitsLeft','visitsPlan','visitsUpdatedAt','visitsUpdatedBy'];
+  'visitsLeft','visitsPlan','visitsUpdatedAt','visitsUpdatedBy','recordOk'];
 const VISIT_HEADERS = ['visitId','patientId','patientName','checkedInAt','dos','status','room','services','pain','overall','regions',
   'redFlags','oneTap','subjectiveJson','ptSigFileId','visitType','providerJson','completedAt','noteFileId','noteUrl','janeUploaded',
   'newPatient','outcomesJson','signerName','source','lateEntry','janeApptId','checkedOutAt','checkedOutNote','visitsLeftAfter','draftJson',
@@ -138,7 +138,7 @@ function rotateKeys() {
 /** Adds any new columns / folders that later versions need. Safe to run any time. */
 function ensureSchema_(force) {
   const cache = CacheService.getScriptCache();
-  if (!force && cache.get('schema_v17')) return;
+  if (!force && cache.get('schema_v18')) return;
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('REMOTE_KEY')) props.setProperty('REMOTE_KEY', 'r-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   if (!props.getProperty('FRONT_KEY')) props.setProperty('FRONT_KEY', 'f-' + Utilities.getUuid().replace(/-/g, '').slice(0, 20));
@@ -165,12 +165,12 @@ function ensureSchema_(force) {
     });
     sh.getRange('A:AZ').setNumberFormat('@');
   });
-  cache.put('schema_v17', '1', 3600);
+  cache.put('schema_v18', '1', 3600);
 }
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 17 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 18 });
 }
 
 function doPost(e) {
@@ -208,7 +208,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 17, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 18, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_, kioskBeat: kioskBeat_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -220,7 +220,7 @@ function doPost(e) {
     npPrices: () => ({ prices: npPrices_() }), packetData: packetData_, npSavePacket: npSavePacket_,
     npSaveAgreement: npSaveAgreement_, npAgreeSend: npAgreeSend_, swData: swData_, paperworkList: paperworkList_, npAgreeStatus: npAgreeStatus_, npAgreeCancel: npAgreeCancel_,
     gymLoad: gymLoad_, gymSave: gymSave_, mapLoad: mapLoad_, mapSave: mapSave_, voiceNote: voiceNote_,
-    visitAudio: visitAudio_, visitFill: visitFill_, visitText: visitText_, visitDiscard: visitDiscard_ };
+    visitAudio: visitAudio_, visitFill: visitFill_, visitText: visitText_, visitDiscard: visitDiscard_, recordOk: recordOk_ };
 
   try {
     ensureSchema_();
@@ -335,6 +335,7 @@ function patientSummary_(p) {
       .map(v => ({ dos: normDob_(v.dos), pain: v.pain === '' || v.pain == null ? null : Number(v.pain) }))
       .filter(h => h.pain != null && !isNaN(h.pain)),
     prefs: parse_(p.prefsJson, null),
+    recordAsked: !!p.recordOk,   // already answered the visit-recording question
     last: s ? {
       dos: lastDos, services: s.services || [], overall: s.overall || '', pain: s.pain || 0,
       regions: regions_(s), otherReg: s.otherReg || '', symptoms: s.symptoms || [],
@@ -436,6 +437,8 @@ function checkin_(req) {
       if (intake.phone) upd.phone = clip_(intake.phone, 30);
       if (intake.email) upd.email = clip_(intake.email, 120);
     }
+    const recAns = req.recordOk === 'Yes' || req.recordOk === 'No' ? req.recordOk : '';
+    if (recAns) upd.recordOk = recAns + ' · ' + today_() + ' · signed at check-in';
     if (Object.keys(upd).length) setCells_('Patients', p._row, upd);
 
     // Patient signature → Drive (PNG)
@@ -450,6 +453,7 @@ function checkin_(req) {
     const s = req.subjective || {};
     s.services = (req.services || []).slice(0, 6);
     s.lang = req.lang === 'es' ? 'es' : 'en';
+    if (recAns) s.recordOk = recAns;
     const regs = regions_(s);
     const maxPain = regs.reduce((m, r) => Math.max(m, Number(r.pain) || 0), 0);
     s.pain = maxPain;
@@ -550,7 +554,7 @@ function queue_() {
         history: history(v.patientId),
         tanita: tanitaHist(v.patientId),
         voice: parse_(v.voiceJson, null),
-        visitRec: parse_(v.visitRecJson, null)
+        visitRec: parse_(v.visitRecJson, null), recordOk: p.recordOk || ''
       };
     }),
     pre: rows_('Patients').filter(p => p.preJson && !visits.some(v => v.patientId === p.patientId)).map(p => {
@@ -1305,6 +1309,7 @@ function buildNoteHtml_(v, p, s, pr, summary, signer, signedAt) {
           : 'Patient did not complete check-in. Subjective obtained verbally and documented by the provider.') + '</div>'
       : '<h3>Patient Attestation</h3><div class="sig">Patient attested to the accuracy of the information provided and consented to today\'s care' +
         (s.sigTime ? ' on ' + esc_(s.sigTime) : '') + '.</div>' +
+        (s.recordOk ? '<div class="sig">' + recordTxt_(s) + '</div>' : '') +
         (sig ? '<img src="data:image/png;base64,' + sig + '" style="height:46px;margin-top:4px">' : '')) +
     '<div class="esig">Electronically signed by <b>' + esc_(signer.name) + '</b>' + (signer.license ? ' (' + esc_(signer.license) + ')' : '') +
     ' on ' + esc_(signedAt) + ' (CT).</div></body></html>';
@@ -1412,7 +1417,8 @@ function buildPacketHtml_(p, ix, forms, om, s, sigId, prefs) {
     '<h3>Acknowledgment</h3>' + agree(forms.policiesAck, fp.ack);
   const i5 = fc.sections.map(sec => '<h3>' + esc_(sec.h) + '</h3><div class="legal">' + sec.items.map(esc_).join('<br>') + '</div>').join('') +
     '<h3>Acknowledgment of Understanding</h3>' + fc.acks.map((a, i) => agree((forms.consentAcks || [])[i], a)).join('') +
-    '<h3>Consent to Treatment</h3>' + agree(forms.consent, fc.consent);
+    '<h3>Consent to Treatment</h3>' + agree(forms.consent, fc.consent) +
+    (s.recordOk ? '<h3>' + esc_(fc.record.h) + '</h3><div class="legal">' + fc.record.items.map(esc_).join('<br>') + '</div><div class="legal"><b>' + esc_(s.recordOk === 'Yes' ? fc.record.yes : fc.record.no) + '</b></div>' : '');
   const ins = ix.insurance || {};
   const i6 = ins.use === 'Yes' ? '<table class="d">' +
     row_('Carrier', esc_(ins.carrier === 'Other' ? ins.other : ins.carrier)) +
@@ -1511,7 +1517,16 @@ const FORMS = {
       'I understand I may withdraw consent and discontinue care at any time.',
       'I have disclosed all relevant medical history, medications, and conditions to the best of my knowledge.'
     ],
-    consent: 'Having been fully informed, I voluntarily consent to chiropractic examination and treatment by the doctors and staff of Colleyville Chiropractic | CVC Spine. I authorize the use of any treatments, modalities, or procedures that may be deemed clinically appropriate during the course of my care.'
+    consent: 'Having been fully informed, I voluntarily consent to chiropractic examination and treatment by the doctors and staff of Colleyville Chiropractic | CVC Spine. I authorize the use of any treatments, modalities, or procedures that may be deemed clinically appropriate during the course of my care.',
+    record: {
+      h: 'Recording Visits for Chart Notes',
+      items: [
+        'My provider may audio record my visits to help prepare my chart notes. The recording is turned into text by a secure software service used by the clinic.',
+        'The audio is not saved. The text is used to draft my chart, which my provider reviews and signs, and is then deleted from the clinic\'s charting system. The signed chart note is part of my medical record.',
+        'This is my choice. Saying no will not affect my care. If I say yes, it applies to all my visits until I change my mind, and I can ask to stop a recording or turn this off at any time.'],
+      yes: 'Yes, my visits may be recorded for chart notes',
+      no: 'No, please don\'t record my visits'
+    }
   },
   insurance: {
     title: 'Insurance Authorization & Assignment of Benefits',
@@ -1610,7 +1625,16 @@ const FORMS_ES = {
       'Entiendo que puedo retirar mi consentimiento y suspender la atención en cualquier momento.',
       'He informado todo mi historial médico, medicamentos y condiciones relevantes a mi mejor saber.'
     ],
-    consent: 'Habiendo sido informado(a) por completo, doy mi consentimiento voluntario para recibir examen y tratamiento quiropráctico por parte de los doctores y el personal de Colleyville Chiropractic | CVC Spine. Autorizo el uso de cualquier tratamiento, modalidad o procedimiento que se considere clínicamente apropiado durante mi atención.'
+    consent: 'Habiendo sido informado(a) por completo, doy mi consentimiento voluntario para recibir examen y tratamiento quiropráctico por parte de los doctores y el personal de Colleyville Chiropractic | CVC Spine. Autorizo el uso de cualquier tratamiento, modalidad o procedimiento que se considere clínicamente apropiado durante mi atención.',
+    record: {
+      h: 'Grabación de visitas para las notas clínicas',
+      items: [
+        'Mi proveedor puede grabar el audio de mis visitas para ayudar a preparar mis notas clínicas. Un servicio de software seguro que usa la clínica convierte la grabación en texto.',
+        'El audio no se guarda. El texto se usa para preparar el borrador de mi nota, que mi proveedor revisa y firma, y después se borra del sistema de notas de la clínica. La nota firmada es parte de mi expediente médico.',
+        'Es mi decisión. Decir que no, no afectará mi atención. Si digo que sí, aplica a todas mis visitas hasta que yo cambie de opinión, y puedo pedir que detengan una grabación o cancelar este permiso en cualquier momento.'],
+      yes: 'Sí, pueden grabar mis visitas para las notas clínicas',
+      no: 'No, por favor no graben mis visitas'
+    }
   },
   insurance: {
     title: 'Autorización de Seguro y Asignación de Beneficios',
@@ -1881,17 +1905,34 @@ function visitForget_(v) {
   }
 }
 
+function recordFile_(v) { return String((rows_('Patients').find(r => r.patientId === v.patientId) || {}).recordOk || ''); }
+/** What the patient chose, for the signed note. */
+function recordTxt_(s) {
+  const r = (s.lang === 'es' ? FORMS_ES : FORMS).consent.record;
+  return '<b>' + esc_(r.h) + ':</b> ' + r.items.map(esc_).join(' ') + ' <b>' + esc_(s.recordOk === 'Yes' ? r.yes : r.no) + '.</b>';
+}
+/** Patient told the provider yes or no in the room (never answered at check-in, or changed their mind). */
+function recordOk_(req) {
+  return withLock_(() => {
+    const v = visitRow_(req.visitId), p = rows_('Patients').find(r => r.patientId === v.patientId);
+    if (!p) throw new Error('Patient not found');
+    const val = (req.ok === true ? 'Yes' : 'No') + ' · ' + today_() + ' · told ' + (clip_(req.signerName, 80) || 'provider');
+    setCells_('Patients', p._row, { recordOk: val });
+    return { recordOk: val };
+  });
+}
+
 /** One piece of the visit. Safe to resend: the same recId + seq is only saved once. */
 function visitAudio_(req) {
   const recId = clip_(req.recId, 40), seq = Number(req.seq);
   if (!recId || !(seq >= 1)) throw new Error('Bad recording piece.');
-  if (req.consent !== true) throw new Error('Get the patient\'s OK before recording.');
   const mime = String(req.mime || '').split(';')[0].trim().toLowerCase() || 'audio/webm';
   if (!/^audio\/(webm|mp4|mpeg|mp3|ogg|wav|aac|m4a|x-m4a)$/.test(mime)) throw new Error('Unsupported audio type: ' + mime);
   const audio = String(req.audio || '');
   if (!audio) throw new Error('No audio came through.');
   if (audio.length > 25e6) throw new Error('That piece is too long.');
-  visitRecOpen_(req.visitId);
+  const okFile = recordFile_(visitRecOpen_(req.visitId));
+  if (!/^Yes/.test(okFile)) throw new Error('This patient hasn\'t agreed to recording.');
   const before = visitTextRows_(req.visitId, recId);
   if (before.some(r => Number(r.seq) === seq)) return { saved: seq };
   const prev = before.filter(r => Number(r.seq) === seq - 1)[0];
@@ -1908,7 +1949,7 @@ function visitAudio_(req) {
     if (!visitTextRows_(req.visitId, recId).some(r => Number(r.seq) === seq))
       appendObj_('VisitText', { visitId: req.visitId, recId: recId, seq: seq, at: now_(), text: clip_(text, 45000) });
     const same = cur && cur.recId === recId ? cur : null;
-    setCells_('Visits', v._row, { visitRecJson: JSON.stringify({ recId: recId, at: (same && same.at) || now_(), by: clip_(req.signerName, 80), consent: 'Patient said yes',
+    setCells_('Visits', v._row, { visitRecJson: JSON.stringify({ recId: recId, at: (same && same.at) || now_(), by: clip_(req.signerName, 80), consent: okFile,
       pieces: Math.max((same && same.pieces) || 0, seq), filled: !!(same && same.filled), dropped: (cur && cur.dropped) || [] }) });
     return { saved: seq };
   });

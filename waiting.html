@@ -1768,7 +1768,7 @@ function vrSchema(){const s=voSchema(),p=s.properties;['transcript','signCommand
   s.required=['subjective','evidence','unclear'];return s;}
 function vrChartBtn(v){if(vrFor(v.visitId))return '';
   const r=v.visitRec;
-  return `<button class="bbtn" onclick="vrAsk()" title="Leave the mic on for the whole visit">⏺ Record visit</button>`+
+  return `<button class="bbtn" onclick="vrAsk()" title="Leave the mic on for the whole visit">⏺ Record visit</button>${/^Yes/.test(v.recordOk||'')?'<button class="bbtn ghost" onclick="vrRevoke()" title="Tap if they no longer want visits recorded">✓ OK to record</button>':/^No/.test(v.recordOk||'')?'<span class="tag rf" style="align-self:center">Said no to recording</span>':''}`+
     (r&&r.recId&&!r.filled?`<button class="bbtn" style="border-color:var(--red);color:var(--red)" onclick="vrRecover()">Fill from unfinished recording</button>`:'');}
 function vrCard(v){if(!vrDraft(v))return '';const ps=v.voice.patches.filter(p=>p.fromVisit),ev=[].concat(...ps.map(p=>p.evidence||[]));
   return `<div class="card first"><div class="clabel" style="color:var(--brass-dk)">First pass from the visit recording. Check it before you sign.</div>
@@ -1783,8 +1783,10 @@ function vrClock(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+Str
 function vrMs(S){return S.ms+(S.t0?Date.now()-S.t0:0);}
 function vrDraw(){const el=$('vr'),S=VR.cur,J=VR.jobs[0];document.body.classList.toggle('vr-on',!!(S||VR.ask));
   el.className='vr'+(S||J||VR.ask?' on':'');
-  if(VR.ask&&!S){const v=VR.ask;el.innerHTML=`<div class="s"><b>Ask ${esc(v.firstName||v.name)}: "OK if I record our visit to help with my notes?"</b><small>Audio isn't kept. The text is deleted when you sign.</small></div>
-      <div class="b"><button onclick="VR.ask=null;vrDraw()">Not this time</button><button class="go" onclick="vrStart()">They said yes, start</button></div>`;return;}
+  if(VR.ask&&!S){const v=VR.ask;if(/^Yes/.test(v.recordOk||'')){el.innerHTML='<div class="s"><b>Starting the mic…</b></div>';return;}
+    const no=/^No/.test(v.recordOk||'');
+    el.innerHTML=`<div class="s"><b>${no?`${esc(v.firstName||v.name)} said no to recording. Did they change their mind?`:`${esc(v.firstName||v.name)} hasn't answered the recording question. Ask: "OK if I record our visits to help with my notes?"`}</b><small>You'll only see this once. Audio isn't kept, and the text is deleted when you sign.</small></div>
+      <div class="b"><button onclick="VR.ask=null;vrDraw()">Don't record</button><button class="go" onclick="vrStart()">They said yes, start</button></div>`;return;}
   if(S){const cut=S.state==='cut',hold=S.state==='paused';if(cut)el.classList.add('bad');if(hold)el.classList.add('hold');
     el.innerHTML=`<span class="dot"></span><span class="t" id="vr-t">${vrClock(vrMs(S))}</span><span class="m" id="vr-m"${S.state==='rec'?'':' style="display:none"'}>${'<i></i>'.repeat(5)}</span>
       <div class="s"><b>${cut?'The mic got cut off':hold?'Paused':'Recording'}: ${esc(S.name)}</b><small id="vr-s">${esc(vrLine(S))}</small></div>
@@ -1809,16 +1811,23 @@ function vrMeter(S){if(VR.cur!==S||!S.an)return;const d=new Uint8Array(S.an.fftS
   const m=$('vr-m');if(m)[...m.children].forEach((b,i)=>b.style.height=Math.max(4,Math.min(20,v*[180,300,380,300,180][i]))+'px');}
 
 // ── recording ──
+async function vrOk(v,ok){const r=await api('recordOk',{visitId:v.visitId,ok,signerName:cfg.signerName||''});
+  v.recordOk=r.recordOk;Q.open.forEach(x=>{if(x.patientId===v.patientId)x.recordOk=r.recordOk;});}
+async function vrRevoke(){const v=curV();if(!v||!confirm(`Turn off visit recording for ${v.name}? Their file will say they don't want visits recorded.`))return;
+  try{await vrOk(v,false);rerender();toast('Recording is off for this patient.');}catch(e){toast(esc(e.message),true);}}
 async function vrAsk(){const v=curV();if(!v||VR.cur)return;
   if(VR.jobs.length){toast('Still finishing the last recording. Give it a moment.',true);return;}
   if(VO.rec||VO.busy){toast('Finish the dictation first.',true);return;}
-  if(!VR.ok){try{const r=await api('ping',{});if((r.version||0)<17){toast('Record visit needs the new Google script first (SETUP.md, v17).',true,9000);return;}VR.ok=true;}catch(e){toast(esc(e.message),true);return;}}
-  if($('vo').classList.contains('open'))voClose();VR.ask=v;vrDraw();}
+  if(!VR.ok){try{const r=await api('ping',{});if((r.version||0)<18){toast('Record visit needs the new Google script first (SETUP.md, v18).',true,9000);return;}VR.ok=true;}catch(e){toast(esc(e.message),true);return;}}
+  if($('vo').classList.contains('open'))voClose();VR.ask=v;
+  if(/^Yes/.test(v.recordOk||''))vrStart();else vrDraw();}   // already said yes on their paperwork: straight to recording
 async function vrStart(){const v=VR.ask;if(!v||VR.starting)return;VR.starting=true;
   const S={id:v.visitId,name:v.name,recId:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),seq:0,q:[],sent:0,ms:0,savedMs:0,t0:0,state:'paused',tries:0,open:0};
-  try{await vrMicOn(S);if(selId!==S.id){vrMicOff(S);throw new Error('The chart changed. Open the patient and try again.');}
+  try{await vrMicOn(S);
+    if(!/^Yes/.test(v.recordOk||''))await vrOk(v,true);
+    if(selId!==S.id){vrMicOff(S);throw new Error('The chart changed. Open the patient and try again.');}
     VR.ask=null;VR.cur=S;clearInterval(VR.timer);VR.timer=setInterval(vrTick,1000);vrBegin(S);rerender();renderQueue();vrAwake();}
-  catch(e){VR.ask=null;VR.cur=null;vrDraw();toast(e.name==='NotAllowedError'?'Microphone blocked. Allow it for this site in your browser settings.':'Mic error: '+esc(e.message),true,9000);}
+  catch(e){vrMicOff(S);VR.ask=null;VR.cur=null;vrDraw();toast(e.name==='NotAllowedError'?'Microphone blocked. Allow it for this site in your browser settings.':'Mic error: '+esc(e.message),true,9000);}
   finally{VR.starting=false;}}
 async function vrMicOn(S){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('This browser can\'t record audio.');
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true,channelCount:1}});S.stream=st;
@@ -1859,10 +1868,10 @@ function vrDrop(S){VR.jobs=VR.jobs.filter(j=>j!==S);clearTimeout(S.wait);if(selI
 async function vrPump(S){if(S.busy||S.dead||S.err)return;clearTimeout(S.wait);
   if(!S.q.length){if(S.state==='done'&&!S.open)vrFill(S);return;}
   S.busy=true;const p=S.q[0];let again=0;
-  try{await api('visitAudio',{visitId:S.id,recId:S.recId,seq:p.seq,audio:await voB64(p.blob),mime:p.blob.type,consent:true,signerName:cfg.signerName||''});
+  try{await api('visitAudio',{visitId:S.id,recId:S.recId,seq:p.seq,audio:await voB64(p.blob),mime:p.blob.type,signerName:cfg.signerName||''});
     S.q.shift();S.sent++;S.savedMs=Math.max(S.savedMs,p.at);S.offline=false;}
   catch(e){const m=String(e.message||e);
-    if(/already signed or removed|was discarded/.test(m)){S.busy=false;vrKill(S,m);return;}
+    if(/already signed or removed|was discarded|agreed to recording/.test(m)){S.busy=false;vrKill(S,m);return;}
     p.fails++;S.offline=true;again=Math.min(20000,2000*p.fails);S.q.push(S.q.shift());   // one bad piece doesn't hold up the rest
     if(S.state==='done'&&S.q.every(x=>x.fails>=4))S.err=m;}
   S.busy=false;if(S.dead)return;if(VR.cur!==S)vrDraw();

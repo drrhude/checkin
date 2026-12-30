@@ -1,9 +1,10 @@
 # CVC Check-In: Setup
 
-## Update to v17: Record visit
+## Update to v18: Record visit + recording permission
 
-What's new: **⏺ Record visit** on every chart. Ask the patient, tap **They said yes, start**, and leave the mic on for the whole visit (up to 45 minutes). Keep charting while it runs. **Finish & fill note** turns the conversation into a first-pass draft; then tap the mic and dictate what's missing. It never signs by itself and never talks out loud.
+What's new: **⏺ Record visit** on every chart. One tap and the mic stays on for the whole visit (up to 45 minutes). Keep charting while it runs. **Finish & fill note** turns the conversation into a first-pass draft; then tap the mic and dictate what's missing. It never signs by itself and never talks out loud.
 
+- **Permission:** the Informed Consent form (I-5, English and Spanish) has a "Recording Visits for Chart Notes" section with yes or no. Patients who already did paperwork get the question once at their next iPad sign-in. The answer is saved in the `recordOk` column of Patients and printed on what they signed. If someone skipped it, you're asked once in the chart. The script refuses to record anyone who hasn't said yes. Tap **✓ OK to record** in the chart to turn it off for a patient.
 - It only charts what was said. Patient words go to the subjective; findings and treatment come only from what the doctor says out loud, each with the quote it came from.
 - Anything already tapped in the chart wins over the recording.
 - Audio isn't stored. The conversation text is saved in the `VisitText` tab of the data sheet until the note is signed (or the visit is removed, or the recording is discarded), then deleted. Google Sheets version history can still hold older copies.
@@ -11,7 +12,7 @@ What's new: **⏺ Record visit** on every chart. Ask the patient, tap **They sai
 
 1. Open the **CVC Check-In** Apps Script project, select everything in the code file, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
 2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. No new permissions. The `VisitText` tab and `visitRecJson` column are added automatically.
-3. Refresh the Waiting Room. Test on a fake patient first, in the treatment room, on the device you'll use.
+3. Refresh the Waiting Room and reload the check-in iPad. Test on a fake patient first, in the treatment room, on the device you'll use.
 
 ## Update to v16: voice notes (and the MARK 52 Map tab)
 

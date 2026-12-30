@@ -222,6 +222,19 @@ select.set{border-color:var(--olive);background:var(--mist);font-weight:600;}
 .vo.dock .vo-btns{grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px;}
 .vo.dock .vo-btns .btn{padding:11px 6px;font-size:.88rem;}.vo.dock .vo-btns .vo-hint{display:block;align-self:center;margin:0;}
 body.vo-docked .signbar{display:none;}body.vo-docked .main{padding-bottom:calc(46vh + 20px);}
+.vr{position:fixed;left:0;right:0;bottom:0;z-index:140;background:var(--deep);color:#f4f1e9;display:none;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 20px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.3);}
+.vr.on{display:flex;}.vr.mini{left:auto;right:20px;bottom:84px;border-radius:14px;max-width:min(460px,calc(100vw - 40px));padding:12px 16px;}
+.vr.bad{background:var(--red);}
+.vr .dot{width:14px;height:14px;border-radius:50%;background:#d9503f;flex:none;animation:vrblink 1.4s infinite;}.vr.hold .dot,.vr.bad .dot{background:#b9bca9;animation:none;}
+@keyframes vrblink{50%{opacity:.3;}}
+.vr .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;}
+.vr .m{display:inline-flex;gap:3px;align-items:flex-end;height:20px;}.vr .m i{width:4px;height:4px;border-radius:2px;background:var(--sage);transition:height .12s;}
+.vr .s{flex:1 1 200px;font-size:.9rem;line-height:1.35;}.vr .s small{display:block;color:#b9bca9;font-size:.78rem;}.vr.bad .s small{color:#fff;}
+.vr .b{display:flex;gap:8px;flex-wrap:wrap;}.vr .b button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:9px;padding:11px 16px;font-weight:600;font-size:.9rem;cursor:pointer;}
+.vr .b button.go{background:var(--brass);border-color:var(--brass);}.vr .b button.q{background:none;border-color:transparent;text-decoration:underline;padding:11px 8px;}
+body.vr-on .signbar{display:none;}body.vr-on .main{padding-bottom:150px;}
+.card.first{border:1.5px solid var(--brass);}.card.first q{color:var(--ink-md);}.card.first li{margin:3px 0;}
+@media(max-width:820px){.vr{padding-left:12px;padding-right:12px;}.vr .b{width:100%;}.vr .b button{flex:1;}}
 .card.filled{outline:3px solid var(--brass);outline-offset:1px;}
 @media(min-width:821px){.vo.dock .vo-b{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 20px 12px;}
   .vo.dock .mic{width:52px;height:52px;font-size:1.3rem;margin:0;}.vo.dock .vo-need,.vo.dock .vo-warn,.vo.dock .vo-btns{margin:0;}.vo.dock .vo-btns{margin-left:auto;}
@@ -419,7 +432,9 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   <div class="vo-b" id="vo-b"></div>
 </div>
 
-<div class="lock" id="lock" onclick="unlock()"><img src="cvc-logo-cream.png" alt=""><p>Locked to protect patient privacy. Click anywhere to resume.</p></div>
+<div class="vr" id="vr" role="status" aria-label="Visit recording"></div>
+
+<div class="lock" id="lock" onclick="unlock()"><img src="cvc-logo-cream.png" alt=""><p>Locked to protect patient privacy. Click anywhere to resume.</p><p id="lock-rec" class="hide" style="margin-top:10px;color:#f4f1e9;font-weight:600">● Still recording the visit</p></div>
 
 <script src="neuropath/plan.js"></script>
 <script src="paperwork/core.js"></script>
@@ -602,7 +617,7 @@ function qCard(v,isNew){
   return `<div class="qc${v.visitId===selId?' sel':''}${isNew?' new':''}" onclick="openChart('${v.visitId}')">
     <div class="qn">${esc(v.name)}</div><div class="qwait${w>=20&&v.status==='waiting'?' long':''}">${w}m</div>
     <div class="qm">${esc((s.services||[]).map(k=>SVC[k]||k).join(' + '))}${s.pain?' · Pain '+esc(s.pain)+'/10':''}</div>
-    <div class="qtags">${v.voice&&(v.voice.patches||[]).length?'<span class="tag ot">🎙 Ready to sign</span>':''}${v.lateEntry?`<span class="tag rf">LATE ENTRY ${esc(v.dos)}</span>`:''}${v.source==='provider'?'<span class="tag ot">No sign-in</span>':''}${v.room&&!v.lateEntry?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
+    <div class="qtags">${vrFor(v.visitId)?'<span class="tag rf">● Recording</span>':v.visitRec&&v.visitRec.recId&&!v.visitRec.filled?'<span class="tag rf">Unfinished recording</span>':''}${v.voice&&(v.voice.patches||[]).length?`<span class="tag ot">🎙 ${vrDraft(v)?'First pass: check it':'Ready to sign'}</span>`:''}${v.lateEntry?`<span class="tag rf">LATE ENTRY ${esc(v.dos)}</span>`:''}${v.source==='provider'?'<span class="tag ot">No sign-in</span>':''}${v.room&&!v.lateEntry?`<span class="tag room">${esc(v.room)}</span>`:''}${v.newPatient?'<span class="tag newpt">NEW PT</span>':''}${s.lang==='es'?'<span class="tag ot">Español</span>':''}
       ${s.redFlags==='Yes'?'<span class="tag rf">⚠ RED FLAG</span>':''}${s.isOneTap?'<span class="tag ot">No changes</span>':''}
       ${s.newInjury==='Yes'?'<span class="tag rf">New injury</span>':''}${(s.interests||[]).length?'<span class="tag ot">💡 Lead</span>':''}</div></div>`;
 }
@@ -676,7 +691,8 @@ function newDraft(v){
   if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
 }
-function openChart(id){
+function openChart(id){if(VR.ask&&VR.ask.visitId!==id){VR.ask=null;vrDraw();}
+  if(VR.cur&&VR.cur.id!==id){vrBusyToast();return;}   // the mic belongs to one patient: never let the chart and the recording be different people
   if(VO.id&&VO.id!==id){   // mic bar is up for someone else: never leave it pointed at a different patient than the chart
     if(VO.busy||VO.rec){toast('Finish this dictation first, then switch patients.',true);return;}
     if(VO.chart){VO.id=null;voOpen(id);return;}}
@@ -1204,8 +1220,10 @@ function renderChart(){
   ${s.redFlags==='Yes'?'<div class="rfbar">⚠ RED FLAG: patient reports new or worsening numbness, weakness, bowel/bladder changes, or a YES on the red flag screen. Evaluate before treating.</div>':''}
   <div class="bar">${['Room 1','Room 2','Room 3','Massage'].map(r=>`<button class="bbtn${v.room===r?' on':''}" onclick="setRoom('${r}')">${r}</button>`).join('')}
     ${v.status==='in-room'?'<button class="bbtn" onclick="setRoom(\'\')">↩ Back to waiting</button>':''}
-    <button class="bbtn" onclick="voOpen(selId)" title="Dictate this note">🎙 Dictate</button>
+    <button class="bbtn" onclick="voOpen(selId)" title="You talk, it fills in the note">🎙 Dictate</button>
+    ${vrChartBtn(v)}
     <button class="bbtn ghost" onclick="removeVisit()" style="margin-left:auto;">Remove check-in</button></div>
+  ${vrCard(v)}
   ${prefsCard(v,D)}
   ${intakeCard(v)}
   <div class="grid2">
@@ -1250,7 +1268,7 @@ async function editVisits(){const v=curV();if(!v)return;
   catch(e){toast(esc(e.message),true);}}
 async function savePrefs(){const v=curV(),val=D_().carePrefs;try{await api('savePrefs',{patientId:v.patientId,carePrefs:val});v.carePrefs=val;rerender();toast('Saved as standing preferences for every visit.');}catch(e){toast(esc(e.message),true);}}
 async function setRoom(room){const v=curV();try{await api('setStatus',{visitId:v.visitId,status:room?'in-room':'waiting',room:room||''});v.room=room||'';v.status=room?'in-room':'waiting';renderQueue();rerender();}catch(e){toast(esc(e.message),true);}}
-async function removeVisit(){const v=curV();if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show. Nothing gets signed.)`))return;
+async function removeVisit(){const v=curV();if(vrFor(v.visitId)){toast('Finish or discard the recording first.',true);return;}if(!confirm(`Remove ${v.name}'s check-in? (duplicate / no-show. Nothing gets signed.)`))return;
   try{await api('remove',{visitId:v.visitId});delete drafts[v.visitId];Q.open=Q.open.filter(x=>x.visitId!==v.visitId);closeChart();}catch(e){toast(esc(e.message),true);}}
 
 // ── SUMMARY → PDF rows (plain text; the server escapes) ──
@@ -1346,6 +1364,7 @@ function glance(v,D){
 }
 async function signNote(opt){opt=opt||{};
   if(signing)return false;const v=curV(),D=D_();if(!v)return false;
+  if(vrFor(v.visitId)){toast('The visit recording for this patient isn\'t finished. Finish or discard it first.',true);return false;}
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);if(!opt.quiet)openSettings();return false;}
   if(D.visitType!=='Massage'&&!D.dxList.length&&(opt.quiet||!confirm('No diagnosis on this note (tap Dx → Continue to carry last visit\'s over). Sign anyway?')))return false;
   const sc=(v.subjective||{}).claim;let correction='';
@@ -1455,7 +1474,7 @@ function techFromJane(txt){const out={},M={'Cervical':['Cervical'],'Thoracic':['
   return out;}
 
 function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,a.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.15,a.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+i*.18+.35);o.start(a.currentTime+i*.18);o.stop(a.currentTime+i*.18+.4);});}catch(e){}}
-function lockNow(){$('lock').classList.add('on');}
+function lockNow(){$('lock-rec').classList.toggle('hide',!(VR.cur&&VR.cur.state==='rec'));$('lock').classList.add('on');}
 function unlock(){$('lock').classList.remove('on');bumpIdle();}
 function bumpIdle(){clearTimeout(idleT);idleT=setTimeout(lockNow,LOCK_MS);}
 ['mousemove','keydown','scroll','touchstart'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
@@ -1466,7 +1485,7 @@ window.addEventListener('load',()=>{
   refresh();setInterval(refresh,POLL_MS);
   if(cfg.url&&cfg.key)api('backlogList',{offset:0}).then(r=>{$('bk-ct').textContent=r.totals.open?'('+r.totals.open+')':'';}).catch(()=>{});
 });
-window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(Object.keys(drafts).length||VR.cur||VR.jobs.length){e.preventDefault();e.returnValue='';}});
 </script>
 <script>
 // ════════════════════ VOICE NOTES (v16) ════════════════════
@@ -1543,6 +1562,7 @@ function voApply(D,p,v){
     if(!D.dxList.some(d=>d.code===c))D.dxList.push({code:c,desc:DX[c]||ad(x.desc),primary:false});});
   if(D.dxList.length&&!D.dxList.some(d=>d.primary))D.dxList[0].primary=true;
   add('notable',p.notable);add('nextNotes',p.nextNotes);add('providerNotes',p.providerNotes);
+  if((p.homeCare||[]).length)D.homeCare=Array.from(new Set((D.homeCare||[]).concat(p.homeCare)));
   if(p.claimConfirmed)D.claimOk=true;
   (p.unclear||[]).forEach(u=>{if(ad(u))warn.push(ad(u));});
   return warn;
@@ -1606,10 +1626,10 @@ function voShowFilled(){const val=c=>c.innerHTML,b={};Object.entries(voCards()).
   ch.forEach(c=>c.classList.add('filled'));if(ch[0])ch[0].scrollIntoView({block:'start',behavior:'smooth'});}
 function voOpenUI(){$('vo').classList.add('open');bumpIdle();}
 function voClose(){voStopMic();try{speechSynthesis.cancel();}catch(e){}clearInterval(VO.timer);$('vo').classList.remove('open');voDock(false);VO.id=null;VO.busy=false;if(selId)rerender();}
-function voList(){VO.id=null;VO.signed=VO.signed||null;voOpenUI();voDock(false);$('vo-view').classList.add('hide');$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');
+function voList(){if(VR.cur){vrBusyToast();return;}VO.id=null;VO.signed=VO.signed||null;voOpenUI();voDock(false);$('vo-view').classList.add('hide');$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');
   const today=String(Q.now||'').slice(0,10),old=v=>v.lateEntry||(today&&String(v.dos)<today);
   const ready=v=>v.voice&&(v.voice.patches||[]).length;
-  const row=v=>`<div class="vrow" onclick="voOpen('${esc(v.visitId)}')"><span>${esc(v.name)}</span>${ready(v)?'<span class="r">🎙 Ready to sign</span>':''}<span class="d">${esc(old(v)?v.dos:(v.room||'Waiting'))}</span></div>`;
+  const row=v=>`<div class="vrow" onclick="voOpen('${esc(v.visitId)}')"><span>${esc(v.name)}</span>${ready(v)?`<span class="r">🎙 ${vrDraft(v)?'First pass: check it':'Ready to sign'}</span>`:''}<span class="d">${esc(old(v)?v.dos:(v.room||'Waiting'))}</span></div>`;
   const todayV=Q.open.filter(v=>!old(v)),unf=Q.open.filter(old).sort((a,b)=>String(b.dos).localeCompare(String(a.dos)));
   const rd=Q.open.filter(ready);
   $('vo-b').innerHTML=`${VO.signed?`<div class="vo-ctx" style="border:1px solid var(--sage)">✓ Signed and sent: <b>${esc(VO.signed)}</b></div>`:''}
@@ -1635,7 +1655,7 @@ async function voBacklog(off){const seq=VO.bkSeq=(VO.bkSeq||0)+1,here=()=>seq===
 async function voStartBacklog(id){if(VO.busy)return;VO.busy=true;toast('Opening…',false,1200);
   try{const r=await api('backlogStart',{janeApptId:id});await refresh();VO.busy=false;if($('vo').classList.contains('open')&&!VO.id)voOpen(r.visitId);}
   catch(e){VO.busy=false;toast(esc(e.message),true);}}
-function voOpen(id){const v=Q.open.find(x=>x.visitId===id);if(!v){toast('That visit is no longer open.',true);voList();return;}
+function voOpen(id){if(VR.cur){vrBusyToast();return;}const v=Q.open.find(x=>x.visitId===id);if(!v){toast('That visit is no longer open.',true);voList();return;}
   VO.id=id;VO.msg='';if(!drafts[id])voHydrate(v);if(selId!==id){VO.id=null;openChart(id);VO.id=id;}voOpenUI();voDock(VO.chart);voRender();}
 function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();return;}const D=drafts[v.visitId];
   $('vo-title').textContent=v.name+' · '+D.visitType;$('vo-view').classList.remove('hide');$('vo-view').textContent=VO.chart?'Big mic':'Show chart';$('vo-back').classList.remove('hide');
@@ -1652,7 +1672,7 @@ function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();re
     <div class="vo-hint">${has?'Anything you add is merged in.':'e.g. "4 out of 10, adjusted T1, T2, T7, T8 right, left sacrum, Activator. Continue diagnoses. Prognosis good, see him in a week. Sign it and send it."'}</div>
     ${(()=>{const m=voMissing(v,D);return m.length?`<div class="vo-need"><b>Still to fill in:</b> ${m.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'<div class="vo-need ok">✓ Main fields are filled in</div>';})()}
     ${has?`<div class="vo-rb">${rb.rows.map(([k,x])=>`<div class="k">${esc(k)}</div><div>${esc(x)}</div>`).join('')||'Nothing filled in yet.'}
-      ${(VO.warns[v.visitId]||[]).length?`<div class="vo-warn">Check: ${VO.warns[v.visitId].map(esc).join(' · ')}</div>`:''}
+      ${(VO.warns[v.visitId]||[]).length?`<div class="vo-warn">Check: ${VO.warns[v.visitId].map(esc).join(' · ')} <button class="bbtn" style="margin-left:6px" onclick="voWarnsOk('${esc(v.visitId)}')">✓ I checked these</button></div>`:''}
       ${v.voice&&v.voice.transcript?`<details><summary>What I heard</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(v.voice.transcript)}</div></details>`:''}</div>
     <div class="vo-btns">${canSign?`<button class="btn btn-sign" onclick="voSignTap()">✍ Sign &amp; send</button>`:`<div class="vo-hint">${esc(D.visitType)} notes get signed from the full chart.</div>`}
       <button class="btn btn-dk" onclick="voReadAloud()">🔊 Read it back</button>
@@ -1660,6 +1680,7 @@ function voRender(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v){voList();re
       <button class="btn btn-dk" onclick="voList()">Next patient ›</button></div>`:''}
     <label class="vo-tog"><input type="checkbox" ${VO.speak?'checked':''} onchange="VO.speak=this.checked;try{localStorage.setItem('cvc_vo_speak',this.checked?'1':'0')}catch(e){}"> Read back out loud</label>`;
 }
+function voWarnsOk(id){VO.warns[id]=[];voRender();}
 function voStatus(t){VO.msg=t;const e=$('vo-st');if(e)e.textContent=t;}
 function voReadAloud(){voUnlockSpeech();const v=Q.open.find(x=>x.visitId===VO.id);if(!v)return;voSay(voReadback(v,drafts[v.visitId]).text);}
 
@@ -1731,6 +1752,155 @@ function voSignTap(){const v=Q.open.find(x=>x.visitId===VO.id);if(!v)return;cons
   const rb=voReadback(v,D);
   if(!confirm(`Sign this note for ${v.name} as ${cfg.signerName}?\n\n${rb.rows.map(r=>r[0]+': '+r[1]).join('\n')}\n\nThis creates the signed PDF and can't be edited afterwards.`))return;
   voDoSign(v);}
+
+// ════════════════════ RECORD VISIT (v17) ════════════════════
+// The mic stays on for the whole visit. Audio goes up in short pieces and comes back as saved text, so a dropped
+// connection or a closed page only costs the piece in progress. Finish turns the conversation into a first-pass draft.
+// It never signs, never talks out loud, and never overwrites something the doctor already tapped.
+const VR={cur:null,jobs:[],ask:null,ok:false,lock:null,PIECE:90000,CAP:45*60000};
+const HOME_CARE=['Ice','Heat','Stretches','HEP via Prehab','Ergonomics','Activity modification','Hydration','Sleep posture'];
+function vrFor(id){return VR.cur&&VR.cur.id===id?VR.cur:VR.jobs.find(j=>j.id===id)||null;}
+function vrDraft(v){const p=(v.voice&&v.voice.patches)||[];return p.length>0&&!!p[p.length-1].fromVisit;}
+function vrBusyToast(){toast(`Still recording ${esc(VR.cur.name)}. Tap Finish first, so two patients never end up in one note.`,true);}
+function vrSchema(){const s=voSchema(),p=s.properties;['transcript','signCommand','copyLast','claimConfirmed','visitType','wellness'].forEach(k=>delete p[k]);
+  p.homeCare={type:'ARRAY',items:{type:'STRING',enum:HOME_CARE}};
+  p.evidence={type:'ARRAY',items:{type:'OBJECT',properties:{item:{type:'STRING'},quote:{type:'STRING'}},required:['item','quote']}};
+  s.required=['subjective','evidence','unclear'];return s;}
+function vrChartBtn(v){if(vrFor(v.visitId))return '';
+  const r=v.visitRec;
+  return `<button class="bbtn" onclick="vrAsk()" title="Leave the mic on for the whole visit">⏺ Record visit</button>`+
+    (r&&r.recId&&!r.filled?`<button class="bbtn" style="border-color:var(--red);color:var(--red)" onclick="vrRecover()">Fill from unfinished recording</button>`:'');}
+function vrCard(v){if(!vrDraft(v))return '';const ps=v.voice.patches.filter(p=>p.fromVisit),ev=[].concat(...ps.map(p=>p.evidence||[]));
+  return `<div class="card first"><div class="clabel" style="color:var(--brass-dk)">First pass from the visit recording. Check it before you sign.</div>
+    ${ev.length?`<details open><summary style="cursor:pointer;font-weight:600">What it heard you say (${ev.length})</summary><ul style="margin:6px 0 0 18px;font-size:.88rem;line-height:1.5">${ev.map(e=>`<li><b>${esc(e.item)}</b>: <q>${esc(e.quote)}</q></li>`).join('')}</ul></details>`:'<div class="hint">It only heard what the patient reported. No findings or treatment were said out loud, so those are blank.</div>'}
+    <div id="vr-tx" style="margin-top:8px"><button class="bbtn" onclick="vrText('${esc(v.visitId)}')">See the full conversation</button> <span class="hint">Deleted when you sign.</span></div></div>`;}
+async function vrText(id){const b=$('vr-tx');b.innerHTML='<span class="hint">Loading…</span>';
+  try{const r=await api('visitText',{visitId:id});b.innerHTML=`<div style="white-space:pre-wrap;max-height:300px;overflow:auto;font-size:.86rem;line-height:1.5;border-top:1px solid var(--border);padding-top:8px">${esc(r.text||'Nothing saved.')}</div>`;}
+  catch(e){b.innerHTML=`<span class="hint">Couldn't load it: ${esc(e.message)}</span>`;}}
+
+// ── the bar ──
+function vrClock(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function vrMs(S){return S.ms+(S.t0?Date.now()-S.t0:0);}
+function vrDraw(){const el=$('vr'),S=VR.cur,J=VR.jobs[0];document.body.classList.toggle('vr-on',!!(S||VR.ask));
+  el.className='vr'+(S||J||VR.ask?' on':'');
+  if(VR.ask&&!S){const v=VR.ask;el.innerHTML=`<div class="s"><b>Ask ${esc(v.firstName||v.name)}: "OK if I record our visit to help with my notes?"</b><small>Audio isn't kept. The text is deleted when you sign.</small></div>
+      <div class="b"><button onclick="VR.ask=null;vrDraw()">Not this time</button><button class="go" onclick="vrStart()">They said yes, start</button></div>`;return;}
+  if(S){const cut=S.state==='cut',hold=S.state==='paused';if(cut)el.classList.add('bad');if(hold)el.classList.add('hold');
+    el.innerHTML=`<span class="dot"></span><span class="t" id="vr-t">${vrClock(vrMs(S))}</span><span class="m" id="vr-m"${S.state==='rec'?'':' style="display:none"'}>${'<i></i>'.repeat(5)}</span>
+      <div class="s"><b>${cut?'The mic got cut off':hold?'Paused':'Recording'}: ${esc(S.name)}</b><small id="vr-s">${esc(vrLine(S))}</small></div>
+      <div class="b">${S.state==='rec'?'<button onclick="vrPause()">Pause</button>':'<button class="go" onclick="vrResume()">Resume</button>'}<button class="go" onclick="vrFinish()">Finish &amp; fill note</button><button class="q" onclick="vrDiscard()">Discard</button></div>`;return;}
+  if(J){el.classList.add('mini');if(J.err)el.classList.add('bad');
+    el.innerHTML=J.err?`<div class="s"><b>${esc(J.name)}: not filled in yet</b><small>${esc(J.err)}</small></div><div class="b"><button class="go" onclick="vrRetry()">Try again</button>${J.q.length&&J.sent?'<button onclick="vrUseSaved()">Use what was saved</button>':''}<button class="q" onclick="vrDiscard()">Discard</button></div>`
+      :`<span class="dot"></span><div class="s"><b>Filling in ${esc(J.name)}'s note…</b><small id="vr-s">${esc(vrLine(J))}</small></div>`;}
+}
+function vrLine(S){if(S.state==='cut')return S.why||'Tap Resume to keep going. Everything before this is safe.';
+  if(S.state==='rec'&&S.quiet)return 'I\'m not picking up any sound. Check the mic.';
+  if(S.offline)return `Connection trouble. ${S.q.length} piece${S.q.length===1?'':'s'} waiting, still trying. Keep this page open.`;
+  if(S.state==='done')return S.q.length?`Sending the last ${S.q.length} piece${S.q.length===1?'':'s'}…`:'Reading the conversation…';
+  return S.sent?`Saved through ${vrClock(S.savedMs)}`:'Saves every minute and a half';}
+function vrTick(){const S=VR.cur;if(!S)return;const t=$('vr-t'),l=$('vr-s');if(t)t.textContent=vrClock(vrMs(S));if(l)l.textContent=vrLine(S);
+  if(S.state!=='rec')return;
+  // Watchdog: the recorder hands over data every second. If it stops, the device took the mic away.
+  if(Date.now()-S.beat>8000||!S.rec||S.rec.state!=='recording'){vrCut(S,'');return;}
+  if(vrMs(S)>=VR.CAP){toast('45 minutes is the limit, so I stopped and started filling in the note.',false,10000);vrFinish();return;}
+  if(Date.now()-S.pieceAt>=VR.PIECE)vrRoll(S);}
+function vrMeter(S){if(VR.cur!==S||!S.an)return;const d=new Uint8Array(S.an.fftSize);S.an.getByteTimeDomainData(d);let a=0;for(const x of d)a+=(x-128)*(x-128);const v=Math.sqrt(a/d.length)/128;
+  if(v>.004||S.ctx.state!=='running')S.loud=Date.now();S.quiet=S.state==='rec'&&Date.now()-S.loud>30000;
+  const m=$('vr-m');if(m)[...m.children].forEach((b,i)=>b.style.height=Math.max(4,Math.min(20,v*[180,300,380,300,180][i]))+'px');}
+
+// ── recording ──
+async function vrAsk(){const v=curV();if(!v||VR.cur)return;
+  if(VR.jobs.length){toast('Still finishing the last recording. Give it a moment.',true);return;}
+  if(VO.rec||VO.busy){toast('Finish the dictation first.',true);return;}
+  if(!VR.ok){try{const r=await api('ping',{});if((r.version||0)<17){toast('Record visit needs the new Google script first (SETUP.md, v17).',true,9000);return;}VR.ok=true;}catch(e){toast(esc(e.message),true);return;}}
+  if($('vo').classList.contains('open'))voClose();VR.ask=v;vrDraw();}
+async function vrStart(){const v=VR.ask;if(!v||VR.starting)return;VR.starting=true;
+  const S={id:v.visitId,name:v.name,recId:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),seq:0,q:[],sent:0,ms:0,savedMs:0,t0:0,state:'paused',tries:0,open:0};
+  try{await vrMicOn(S);if(selId!==S.id){vrMicOff(S);throw new Error('The chart changed. Open the patient and try again.');}
+    VR.ask=null;VR.cur=S;clearInterval(VR.timer);VR.timer=setInterval(vrTick,1000);vrBegin(S);rerender();renderQueue();vrAwake();}
+  catch(e){VR.ask=null;VR.cur=null;vrDraw();toast(e.name==='NotAllowedError'?'Microphone blocked. Allow it for this site in your browser settings.':'Mic error: '+esc(e.message),true,9000);}
+  finally{VR.starting=false;}}
+async function vrMicOn(S){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('This browser can\'t record audio.');
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true,channelCount:1}});S.stream=st;
+  const t=st.getAudioTracks()[0];
+  t.addEventListener('ended',()=>{if(S.stream===st)vrCut(S,'');});
+  t.addEventListener('mute',()=>{setTimeout(()=>{if(S.stream===st&&t.muted)vrCut(S,'Another app or a phone call took the mic. Tap Resume.');},4000);});
+  try{S.ctx=new (window.AudioContext||window.webkitAudioContext)();S.an=S.ctx.createAnalyser();S.an.fftSize=1024;S.ctx.createMediaStreamSource(st).connect(S.an);S.ctx.resume&&S.ctx.resume();S.loud=Date.now();clearInterval(S.mt);S.mt=setInterval(()=>vrMeter(S),150);}catch(e){S.an=null;}}
+function vrMicOff(S){clearInterval(S.mt);const st=S.stream;S.stream=null;S.an=null;S.quiet=false;if(st)st.getTracks().forEach(t=>t.stop());try{S.ctx&&S.ctx.close();}catch(e){}S.ctx=null;}
+function vrBegin(S){S.state='rec';S.t0=Date.now();vrPiece(S);vrDraw();}
+// One piece = its own complete audio file, so any piece can be read without the others.
+function vrPiece(S){const mt=voMime(),r=new MediaRecorder(S.stream,Object.assign({audioBitsPerSecond:32000},mt?{mimeType:mt}:{})),ch=[];
+  S.rec=r;S.beat=S.pieceAt=Date.now();S.open++;
+  r.ondataavailable=e=>{if(e.data&&e.data.size){ch.push(e.data);if(S.rec===r)S.beat=Date.now();}};
+  let over=false;const end=()=>{if(over)return;over=true;S.open--;const b=new Blob(ch,{type:r.mimeType||mt||'audio/webm'});
+    if(!S.dead&&b.size>1000)S.q.push({seq:++S.seq,blob:b,at:r._ms||vrMs(S),fails:0});vrPump(S);};
+  r.onstop=end;r.onerror=()=>{end();vrCut(S,'');};r._end=end;r.start(1000);}
+function vrStopPiece(S){const r=S.rec;S.rec=null;if(!r)return;r._ms=vrMs(S);
+  try{if(r.state!=='inactive'){r.stop();setTimeout(r._end,4000);}else r._end();}catch(e){r._end();}}   // some phones never report "stopped" after losing the mic
+function vrRoll(S){vrStopPiece(S);try{vrPiece(S);}catch(e){vrCut(S,'');}}
+function vrHold(S,state){if(S.t0){const ms=vrMs(S);vrStopPiece(S);S.ms=ms;S.t0=0;}else vrStopPiece(S);S.state=state;vrMicOff(S);}
+function vrPause(){const S=VR.cur;if(!S||S.state!=='rec')return;vrHold(S,'paused');vrDraw();}
+function vrCut(S,why){if(VR.cur!==S||S.state!=='rec')return;vrHold(S,'cut');S.why=why;vrDraw();
+  try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+  if(!document.hidden&&S.tries<2){S.tries++;setTimeout(()=>{if(VR.cur===S&&S.state==='cut')vrResume(true);},1200);}}
+async function vrResume(auto){const S=VR.cur;if(!S||S.state==='rec'||S.waking)return;S.waking=true;
+  try{await vrMicOn(S);if(VR.cur!==S){vrMicOff(S);return;}if(auto!==true)S.tries=0;S.why='';vrBegin(S);vrAwake();}
+  catch(e){vrMicOff(S);S.state='cut';S.why=e.name==='NotAllowedError'?'The browser is blocking the mic. Allow it, then tap Resume.':'Couldn\'t get the mic back. Tap Resume.';if(VR.cur===S)vrDraw();}
+  finally{S.waking=false;}}
+async function vrAwake(){try{if(navigator.wakeLock&&VR.cur&&!document.hidden&&(!VR.lock||VR.lock.released))VR.lock=await navigator.wakeLock.request('screen');if(!VR.cur)vrSleep();}catch(e){}}
+function vrSleep(){try{VR.lock&&VR.lock.release();}catch(e){}VR.lock=null;}
+document.addEventListener('visibilitychange',()=>{const S=VR.cur;if(document.hidden||!S)return;vrAwake();
+  setTimeout(()=>{if(VR.cur!==S)return;S.tries=0;if(S.state==='rec')vrTick();else if(S.state==='cut')vrResume(true);},600);});
+
+// ── sending + filling ──
+function vrFinish(){const S=VR.cur;if(!S)return;vrHold(S,'done');VR.cur=null;clearInterval(VR.timer);vrSleep();
+  VR.jobs.push(S);if(selId)rerender();renderQueue();vrDraw();vrPump(S);}
+function vrDrop(S){VR.jobs=VR.jobs.filter(j=>j!==S);clearTimeout(S.wait);if(selId)rerender();renderQueue();vrDraw();}
+async function vrPump(S){if(S.busy||S.dead||S.err)return;clearTimeout(S.wait);
+  if(!S.q.length){if(S.state==='done'&&!S.open)vrFill(S);return;}
+  S.busy=true;const p=S.q[0];let again=0;
+  try{await api('visitAudio',{visitId:S.id,recId:S.recId,seq:p.seq,audio:await voB64(p.blob),mime:p.blob.type,consent:true,signerName:cfg.signerName||''});
+    S.q.shift();S.sent++;S.savedMs=Math.max(S.savedMs,p.at);S.offline=false;}
+  catch(e){const m=String(e.message||e);
+    if(/already signed or removed|was discarded/.test(m)){S.busy=false;vrKill(S,m);return;}
+    p.fails++;S.offline=true;again=Math.min(20000,2000*p.fails);S.q.push(S.q.shift());   // one bad piece doesn't hold up the rest
+    if(S.state==='done'&&S.q.every(x=>x.fails>=4))S.err=m;}
+  S.busy=false;if(S.dead)return;if(VR.cur!==S)vrDraw();
+  if(S.err)return;if(again)S.wait=setTimeout(()=>vrPump(S),again);else vrPump(S);}
+function vrKill(S,m){S.dead=true;if(VR.cur===S){vrHold(S,'done');VR.cur=null;clearInterval(VR.timer);vrSleep();}vrDrop(S);toast('Recording stopped: '+esc(m),true,9000);}
+async function vrFill(S){if(S.busy||S.dead)return;
+  if(!S.seq){vrDrop(S);toast('That was too short to hear anything.',true);return;}
+  S.busy=true;vrDraw();
+  try{let v=Q.open.find(x=>x.visitId===S.id);if(!v)throw new Error('That visit is no longer open.');
+    const D0=drafts[S.id]||newDraft(v);
+    const r=await api('visitFill',{visitId:S.id,recId:S.recId,total:S.partial?0:S.seq,schema:vrSchema(),context:voContext(v,D0),signerName:cfg.signerName||''});
+    S.busy=false;S.dead=true;vrDrop(S);
+    v=Q.open.find(x=>x.visitId===S.id);if(!v)return;
+    const D=drafts[S.id];   // no draft open on this screen: the next openChart() builds one from the saved result
+    v.voice=r.voice;v.visitRec=Object.assign({},v.visitRec,{recId:S.recId,filled:true});
+    if(D)VO.warns[S.id]=(VO.warns[S.id]||[]).concat(voApply(D,vrKeepMine(D,r.result,v),v));
+    renderQueue();
+    if(selId===S.id&&!VR.cur){voOpen(S.id);voShowFilled();VO.msg='First pass is in. Tap to dictate what\'s missing.';voRender();$('main').scrollTop=0;}
+    else toast(`✓ First pass is in for <strong>${esc(S.name)}</strong>. Open the chart to check it.`,false,10000);
+  }catch(e){S.busy=false;S.err=String(e.message||e);vrDraw();}}
+function vrRetry(){const S=VR.jobs[0];if(!S)return;S.err='';S.q.forEach(p=>p.fails=0);vrDraw();vrPump(S);}
+function vrUseSaved(){const S=VR.jobs[0];if(!S)return;if(!confirm(`Fill the note without the ${S.q.length} piece${S.q.length===1?'':'s'} that didn't send? About ${Math.max(1,Math.round(S.q.length*1.5))} min of the visit will be missing.`))return;S.partial=true;S.q=[];S.err='';vrDraw();vrPump(S);}
+async function vrDiscard(){const S=VR.cur||VR.jobs[0];if(!S||!confirm(`Delete this recording of ${S.name}'s visit? Nothing from it will be charted.`))return;
+  S.dead=true;S.q=[];if(VR.cur===S){vrHold(S,'done');VR.cur=null;clearInterval(VR.timer);vrSleep();}vrDrop(S);
+  try{await api('visitDiscard',{visitId:S.id,recId:S.recId});const v=Q.open.find(x=>x.visitId===S.id);if(v)v.visitRec=null;if(selId===S.id)rerender();toast('Recording deleted.');}
+  catch(e){toast('Couldn\'t delete the saved text yet: '+esc(e.message)+'. It\'s removed when the note is signed.',true,9000);}}
+// Page closed mid-visit: the pieces already sent are still on the visit.
+function vrRecover(){const v=curV(),r=v&&v.visitRec;if(!r||VR.cur||vrFor(v.visitId))return;
+  VR.jobs.push({id:v.visitId,name:v.name,recId:r.recId,seq:r.pieces||1,q:[],sent:r.pieces||1,ms:0,savedMs:0,state:'done',open:0,partial:true});rerender();vrDraw();vrPump(VR.jobs[VR.jobs.length-1]);}
+// Anything the doctor already tapped wins over the recording. Disagreements are listed for him to settle.
+function vrKeepMine(D,p,v){const q=JSON.parse(JSON.stringify(p)),b=newDraft(v),odd=[];
+  ['legLength','response','txStatus','respCare','returnIn','prognosis','frequency','duration'].forEach(k=>{if(q[k]&&D[k]&&D[k]!==b[k]){if(D[k]!==q[k])odd.push(`you tapped "${D[k]}", recording sounded like "${q[k]}"`);delete q[k];}});
+  q.segments=(q.segments||[]).filter(x=>{const m=D.adj.segs[x.seg];if(!m)return true;if(x.side!=='?'&&m!==x.side)odd.push(`${x.seg}: you tapped ${m}, recording sounded like ${x.side}`);return false;});
+  q.techniques=(q.techniques||[]).filter(x=>!D.adj.tech[x.region]||D.adj.tech[x.region]===b.adj.tech[x.region]);
+  q.extremities=(q.extremities||[]).filter(x=>{const e=D.ext[x.joint];return !(e&&(e.L||e.R));});
+  q.modalities=(q.modalities||[]).filter(x=>!(D.mods[x.type]&&D.mods[x.type].on));
+  q.palpation=(q.palpation||[]).filter(x=>{const m=D.palp[x.muscle];return !(m&&(m.L||m.R));});
+  q.unclear=(q.unclear||[]).concat(odd);return q;}
 </script>
 </body>
 </html>

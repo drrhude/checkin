@@ -1,5 +1,18 @@
 # CVC Check-In: Setup
 
+## Update to v17: Record visit
+
+What's new: **⏺ Record visit** on every chart. Ask the patient, tap **They said yes, start**, and leave the mic on for the whole visit (up to 45 minutes). Keep charting while it runs. **Finish & fill note** turns the conversation into a first-pass draft; then tap the mic and dictate what's missing. It never signs by itself and never talks out loud.
+
+- It only charts what was said. Patient words go to the subjective; findings and treatment come only from what the doctor says out loud, each with the quote it came from.
+- Anything already tapped in the chart wins over the recording.
+- Audio isn't stored. The conversation text is saved in the `VisitText` tab of the data sheet until the note is signed (or the visit is removed, or the recording is discarded), then deleted. Google Sheets version history can still hold older copies.
+- If the page closes mid-visit, reopen the chart and tap **Fill from unfinished recording**.
+
+1. Open the **CVC Check-In** Apps Script project, select everything in the code file, delete it, paste in the new `apps-script/Code.gs`, and press ⌘S.
+2. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.** URL and keys stay the same. No new permissions. The `VisitText` tab and `visitRecJson` column are added automatically.
+3. Refresh the Waiting Room. Test on a fake patient first, in the treatment room, on the device you'll use.
+
 ## Update to v16: voice notes (and the MARK 52 Map tab)
 
 What's new: **🎙 Voice notes** in the Waiting Room (top bar, and a **🎙 Dictate** button on every chart). Works on your phone too (drrhude.github.io/checkin/waiting.html, same ⚙ settings). Tap a patient, tap the mic, talk. Gemini fills in the chart: subjective, segments and sides, technique, extremities, modalities, palpation, diagnoses, prognosis, return. Say **"sign it and send it"** at the end and it reads the note back and asks for yes or no; "yes" signs it (PDF to Drive, codes to Omi like always). Anything else lands in **Ready to sign** on every device. Only Daily Visits can be voice-signed; it won't voice-sign if there's no diagnosis, a claim to confirm, or anything it wasn't sure it heard.

@@ -1023,7 +1023,7 @@ function billingOf_(pr) {
 function billLines_(lines, dx) {
   const on = (dx || []).map(x => x.code);
   return (Array.isArray(lines) ? lines : []).slice(0, 15).filter(l => l && /^[0-9A-Z]{5}$/.test(String(l.code)))
-    .map(l => ({ code: String(l.code), units: Math.max(1, Math.min(20, Math.round(Number(l.units)) || 1)),
+    .map(l => ({ code: String(l.code), mod: /^[0-9A-Z]{2}$/.test(String(l.mod || '')) ? String(l.mod) : '', units: Math.max(1, Math.min(20, Math.round(Number(l.units)) || 1)),
       dx: (Array.isArray(l.dx) ? l.dx : []).map(String).filter(c => on.indexOf(c) > -1).slice(0, 4) }));
 }
 
@@ -1175,7 +1175,7 @@ function checkoutPing_(patientName, pr, signer, left, plan) {
     const text = '🧾 *Ready for checkout:* ' + who + (b.visitType ? ' · ' + b.visitType : '') +
       '\n*CPT:* ' + (b.cpt || 'none charted, ask ' + (signer && signer.name || 'the provider')) +
       '\n*Dx:* ' + (b.dx.map(x => x.code).join(', ') || '—') +
-      (b.lines.some(l => l.dx.length) ? b.lines.map(l => '\n   ' + l.code + (l.units > 1 ? ' ×' + l.units : '') + ' → ' + (l.dx.join(', ') || 'no dx linked')).join('') : '') +
+      (b.lines.some(l => l.dx.length) ? b.lines.map(l => '\n   ' + l.code + (l.mod ? '-' + l.mod : '') + (l.units > 1 ? ' ×' + l.units : '') + ' → ' + (l.dx.join(', ') || 'no dx linked')).join('') : '') +
       (left == null ? '' : '\n*Visits left:* ' + left + (plan ? ' (' + plan + ')' : '') + (left <= 2 ? (left === 0 ? ' ⚠️ last visit used, talk renewal' : ' ⚠️ renew soon') : ''));
     UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json; charset=UTF-8', payload: JSON.stringify({ text: text }), muteHttpExceptions: true });
   } catch (e) { console.error('Chat ping failed: ' + e); }

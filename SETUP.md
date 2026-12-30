@@ -4,6 +4,7 @@
 
 - **Adjustment code** is a button (98940 / 98941 / 98942). With no pick, the code that matches the charted regions is used. Picking a code that needs more regions than are charted shows a warning and stops the note from being signed. A code that's too low only warns. A region set to DNP doesn't count.
 - **Billing card:** each CPT code lists the diagnoses it points to (up to 4, in claim order). Links are suggested from the areas treated; tap to change. It flags regions or joints with no matching diagnosis, the wrong side, and 97140 in an adjusted region.
+- **Exam codes:** New Exam and Re-Exam notes (or a visit flagged "Exam today") get buttons for 99202–99204 and 99212–99214. The level is never picked automatically. Exams point to the pain codes first. With an adjustment the same day, modifier 25 is added.
 - **Segments:** one tap opens Left / Right / Both.
 - The front desk sees each code with its diagnoses, and the signed note prints them.
 

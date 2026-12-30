@@ -286,7 +286,7 @@ function dxHtml(dx){return dx&&dx.length?`<div class="dx">${dx.map(x=>`<span cla
 /** Each CPT code with the diagnoses to link to it in Jane, in order. */
 const hasLinks=v=>(v.lines||[]).some(l=>(l.dx||[]).length);
 function linesHtml(v){const ds=Object.fromEntries((v.dx||[]).map(x=>[x.code,x.desc]));
-  return `<div class="bl">${v.lines.map(l=>`<b>${esc(l.code)}${l.units>1?' ×'+l.units:''}</b>${l.dx.length?`<div class="dx">${l.dx.map((c,i)=>`<span title="${esc(ds[c]||'')}"><i>${i+1}</i>${esc(c)}</span>`).join('')}</div>`:'<span class="warn">No diagnosis linked, ask the provider</span>'}`).join('')}</div>`;}
+  return `<div class="bl">${v.lines.map(l=>`<b${l.mod?` title="Add modifier ${esc(l.mod)} in Jane"`:''}>${esc(l.code)}${l.mod?'-'+esc(l.mod):''}${l.units>1?' ×'+l.units:''}</b>${l.dx.length?`<div class="dx">${l.dx.map((c,i)=>`<span title="${esc(ds[c]||'')}"><i>${i+1}</i>${esc(c)}</span>`).join('')}</div>`:'<span class="warn">No diagnosis linked, ask the provider</span>'}`).join('')}</div>`;}
 function draftHtml(d){if(!d||(!d.cpt&&!(d.dx||[]).length))return '';
   return `<div class="draft"><div class="dl">Draft codes · don't charge yet</div>${hasLinks(d)?linesHtml(d):`${d.cpt?`<div class="cpt">${esc(d.cpt)}</div>`:''}${(d.dx||[]).length?dxHtml(d.dx):''}`}</div>`;}
 function vChip(v){

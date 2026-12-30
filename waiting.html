@@ -711,6 +711,7 @@ function newDraft(v){
     if(codes.includes('97014')||codes.includes('G0283'))D.mods.estim={on:true};
     if(codes.includes('97140'))D.mods.mfr={on:true,min:String(Math.min(30,U('97140')*15))};
     if(codes.some(x=>/^9920[2-5]$/.test(x)))D.visitType='New Exam';else if(codes.some(x=>/^9921[2-5]$/.test(x)))D.visitType='Re-Exam';
+    D.em=codes.find(x=>/^992[01][1-5]$/.test(x))||'';
     D.claimOk=false;D.claimFix='';}
   if(s.providerEntered&&s.providerText)D.subjectiveAddendum='';
   return D;
@@ -809,9 +810,25 @@ function dxFits(code,t){const c=dxCovers(code);if(!c)return false;
   return false;}
 const AREA_T={'Cervical':[{r:'C'}],'Upper trap':[{r:'C'}],'Thoracic':[{r:'T'}],'Lumbar':[{r:'L',low:1}],'SI / Pelvis':[{r:'P'},{r:'S'}],'Glutes':[{r:'P'},{r:'L'},{j:'Hip'}],'Shoulder':[{j:'Shoulder'}],'Elbow — lateral':[{j:'Elbow'}],'Elbow — medial':[{j:'Elbow'}],'Wrist / Hand':[{j:'Wrist - Hand'}],
   'Hip / Greater trochanter':[{j:'Hip'}],'Hamstring':[{j:'LE'}],'Knee — patellar tendon':[{j:'Knee'}],'Knee':[{j:'Knee'}],'Calf':[{j:'LE'}],'Achilles':[{j:'Ankle - Foot'}],'Plantar fascia':[{j:'Ankle - Foot'}],'Ankle / Foot':[{j:'Ankle - Foot'}]};
-const CPT_NAME={'98940':'Spinal adjustment, 1–2 regions','98941':'Spinal adjustment, 3–4 regions','98942':'Spinal adjustment, 5 regions','98943':'Extremity adjustment','97012':'Traction','97035':'Ultrasound','97110':'Therapeutic exercise','97010':'Heat / cold','97014':'E-stim','97140':'Manual therapy','97039':'Roller table','97124':'Massage'};
+const CPT_NAME={'98940':'Spinal adjustment, 1–2 regions','98941':'Spinal adjustment, 3–4 regions','98942':'Spinal adjustment, 5 regions','98943':'Extremity adjustment','97012':'Traction','97035':'Ultrasound','97110':'Therapeutic exercise','97010':'Heat / cold','97014':'E-stim','97140':'Manual therapy','97039':'Roller table','97124':'Massage',
+  '99202':'New patient exam','99203':'New patient exam','99204':'New patient exam','99205':'New patient exam','99211':'Established patient visit','99212':'Established patient exam','99213':'Established patient exam','99214':'Established patient exam','99215':'Established patient exam'};
+const lineName=l=>l.code+(l.mod?'-'+l.mod:'')+(l.plus?' ×'+l.plus:'');
+// ── Exam codes. The level is his call (decision-making or total time that day), so it's never picked for him.
+const EM_NEW=[['99202','Straightforward · 15+ min'],['99203','Low · 30+ min'],['99204','Moderate · 45+ min']],EM_EST=[['99212','Straightforward · 10+ min'],['99213','Low · 20+ min'],['99214','Moderate · 30+ min']];
+const examType=D=>/^(New Exam|Re-Exam)$/.test(D.visitType);
+function examOn(D){return !CASH[D.visitType]&&D.visitType!=='Massage'&&(examType(D)||(D.flags||[]).includes('Exam today'));}
+const emCode=D=>examOn(D)&&/^992\d\d$/.test(D.em||'')?D.em:'';
+/** Exams point to the pain codes. No pain code on the visit: the other conditions; segmental dysfunction only if it's all there is. */
+const isPain=c=>/^(M54|M25\.5|M79\.[126]|M53\.0|G44|R51|M26\.62)/.test(c);
+function examPtr(dx){const pain=dx.filter(isPain),cond=dx.filter(c=>!/^(M99|Z)/.test(c));return (pain.length?pain:cond.length?cond:dx).slice(0,4);}
+function setEm(c){const D=D_();D.em=D.em===c?'':c;rerender();}
+function emBody(D){if(!examOn(D))return '';const nw=isNewPt(curV()||{}),row=(l,a)=>`<label class="fl">${l}</label><div class="cmt" style="margin-top:0">${a.map(([c,t])=>`<button type="button" class="${D.em===c?'on':''}" onclick="setEm('${c}')"><b>${c}</b><span>${t}</span></button>`).join('')}</div>`;
+  const g=[row('Exam code · new patient',EM_NEW),row('Exam code · established patient',EM_EST)];if(!nw)g.reverse();
+  const odd=D.em&&D.em!=='none'&&!EM_NEW.concat(EM_EST).some(x=>x[0]===D.em);
+  return `<div style="margin-bottom:12px">${g.join('')}<div class="cmt" style="margin-top:10px">${odd?`<button type="button" class="on" onclick="setEm('${esc(D.em)}')"><b>${esc(D.em)}</b><span>From the claim</span></button>`:''}<button type="button" class="${D.em==='none'?'on':''}" onclick="setEm('none')"><span>Exam not billed</span></button></div></div>`;}
 /** One entry per billed line: code, units, what was worked on. Everything (the summary, the front desk, the note) reads from here. */
-function cptLines(D){if(CASH[D.visitType])return [];const L=[],rg=cmtRegions(D),code=cmtCode(D);
+function cptLines(D){if(CASH[D.visitType])return [];const L=[],rg=cmtRegions(D),code=cmtCode(D),em=emCode(D);
+  if(em)L.push({k:'em',code:em,units:1,t:[],where:''});
   if(code)L.push({k:'cmt',code,units:1,t:rg.map(r=>({r:Object.keys(RL).find(x=>RL[x]===r)})),all:true,where:rg.join(', ')});
   const ex=Object.entries(D.ext||{}).filter(([,o])=>o&&(o.L||o.R));
   if(ex.length)L.push({k:'ext',code:'98943',units:1,t:ex.map(([j,o])=>({j,side:o.L&&o.R?'Bilat':o.L?'L':'R'})),all:true,where:ex.map(([j,o])=>j+' '+(o.L&&o.R?'both':o.L?'left':'right')).join(', ')});
@@ -823,18 +840,20 @@ function cptLines(D){if(CASH[D.visitType])return [];const L=[],rg=cmtRegions(D),
   if(m.tex&&m.tex.on)push('tex','97110',+m.tex.units||1,m.tex.units);if(m.hc&&m.hc.on)push('hc','97010',1);if(m.estim&&m.estim.on)push('estim','97014',1);
   if(m.mfr&&m.mfr.on){const u=Math.max(1,Math.round(m.mfr.min/15))||1;push('mfr','97140',u,m.mfr.min?u:0);}
   if(D.visitType==='Massage'&&D.ms.duration){const u=Math.max(1,Math.round(D.ms.duration/15));L.push({k:'ms',code:'97124',units:u,plus:u,t:[],where:''});}
+  if(em&&L.some(l=>l.k==='cmt'||l.k==='ext'))L[0].mod='25';   // exam and adjustment the same day
   L.forEach(l=>{const mine=(D.ptr||{})[l.k];l.mine=!!mine;l.ptr=mine?mine.filter(c=>D.dxList.some(x=>x.code===c)):autoPtr(D,l);});
   return L;}
 /** Suggested pointers: the primary first if it fits, then one diagnosis per area worked so each is covered, then the rest. Claims allow 4 per line. */
 function autoPtr(D,l){const dx=D.dxList.slice().sort((a,b)=>(b.primary?1:0)-(a.primary?1:0)).map(x=>x.code),out=[];
   if(D.wellness)return dx.includes('Z00.00')?['Z00.00']:dx.slice(0,1);
+  if(l.k==='em')return examPtr(dx);
   const put=c=>{if(c&&!out.includes(c)&&out.length<4)out.push(c);},fit=(c,t)=>dxFits(c,t)===true;
   if(!l.t.length)return [];
   if(dx[0]&&l.t.some(t=>fit(dx[0],t)))put(dx[0]);
   l.t.forEach(t=>{if(!out.some(c=>fit(c,t)))put(dx.find(c=>fit(c,t)));});
   dx.forEach(c=>{if(l.t.some(t=>fit(c,t)))put(c);});return out;}
 function cptFor(D){if(CASH[D.visitType])return CASH[D.visitType];const n=cmtRegions(D).length;
-  return cptLines(D).map(l=>l.code+(l.plus?' ×'+l.plus:'')).join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');}
+  return cptLines(D).map(lineName).join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');}
 const REGDX={Cervical:'M99.01',Thoracic:'M99.02',Lumbar:'M99.03',Sacral:'M99.04',Pelvic:'M99.05'};
 /** Billing vs. what's charted. stop = the code claims more than the note supports, so it can't be signed. warn = worth a look. */
 function billIssues(D){const out=[];if(CASH[D.visitType]||D.visitType==='Massage')return out;
@@ -844,11 +863,17 @@ function billIssues(D){const out=[];if(CASH[D.visitType]||D.visitType==='Massage
   else if(c&&n>c[2])out.push({lvl:'warn',at:'cmt',msg:`You picked ${pick} (${c[3]}), but you have ${have}. That matches ${fit}.`,fix:['Use '+fit,`setCmt('${fit}')`]});
   const N=['cervical','thoracic','lumbar','sacral','pelvic'],set=spinalRegionSet(D),t=(D.adj&&D.adj.tech)||{};
   N.map(x=>x[0].toUpperCase()+x.slice(1)).filter(r=>set.has(r.toLowerCase())&&t[r]==='DNP').forEach(r=>out.push({lvl:'warn',at:'cmt',msg:`${r} is set to DNP but has segments marked. It isn't counted as adjusted.`}));
+  if(examOn(D)){const em=emCode(D),v=curV();
+    if(!D.em)out.push({lvl:'warn',at:'bill',msg:'No exam code picked. Choose the level, or tap "Exam not billed".'});
+    if(em&&v&&/^9920/.test(em)&&!isNewPt(v))out.push({lvl:'warn',at:'bill',msg:`${em} is a new-patient code, but this patient is established. New-patient codes are for someone who hasn't been seen here in 3 years.`});
+    if(em&&v&&/^9921/.test(em)&&isNewPt(v))out.push({lvl:'warn',at:'bill',msg:`${em} is for established patients, but this patient checked in as new.`});
+    if(em&&!examType(D))out.push({lvl:'warn',at:'bill',msg:`${em} is on a ${D.visitType} note, which has no exam findings. Switch the note type to Re-Exam to chart them.`});}
   if(D.wellness)return out;
   const L=cptLines(D),codes=D.dxList.map(x=>x.code);
   if(codes.length){
     rg.forEach(r=>{const k=Object.keys(RL).find(x=>RL[x]===r);if(!codes.some(x=>dxFits(x,{r:k})===true))out.push({lvl:'warn',at:'bill',msg:`You adjusted the ${r.toLowerCase()} region, but no diagnosis covers it.`,fix:[`Add ${REGDX[r]} ${DX[REGDX[r]].toLowerCase()}`,`addDx('${REGDX[r]}')`]});});
-    L.forEach(l=>{if(l.k==='cmt'){if(!l.ptr.length&&n)out.push({lvl:'warn',at:'bill',msg:`${l.code} isn't pointing to a diagnosis.`});return;}
+    L.forEach(l=>{if(l.k==='em'){if(!l.ptr.length)out.push({lvl:'warn',at:'bill',msg:`${l.code} isn't pointing to a diagnosis.`});return;}
+      if(l.k==='cmt'){if(!l.ptr.length&&n)out.push({lvl:'warn',at:'bill',msg:`${l.code} isn't pointing to a diagnosis.`});return;}
       if(l.k==='ext'){l.t.forEach(x=>{const f=codes.map(c=>dxFits(c,x));if(f.includes(true))return;const nm=(x.side==='Bilat'?'':x.side==='L'?'left ':'right ')+x.j.toLowerCase().replace(' - ','/').replace('tmj','TMJ');
         out.push({lvl:'warn',at:'bill',msg:f.includes('side')?`You adjusted the ${nm}, but the diagnosis is for the other side.`:`You adjusted the ${nm}, but no diagnosis covers it.`});});return;}
       if(!l.ptr.length)out.push({lvl:'warn',at:'bill',msg:l.t.length?`${l.code} ${CPT_NAME[l.code]||''} (${l.where}) has no matching diagnosis. Tap one below or add it.`:`${l.code} ${CPT_NAME[l.code]||''}: pick the area treated, or tap its diagnosis below.`});});
@@ -867,13 +892,14 @@ function togglePtr(k,c){const D=D_(),l=cptLines(D).find(x=>x.k===k);if(!l)return
   D.ptr=D.ptr||{};D.ptr[k]=p;updateCPT();}
 function resetPtr(k){const D=D_();if(D.ptr)delete D.ptr[k];updateCPT();}
 function billBody(D){const L=cptLines(D),is=billIssues(D),un=D.dxList.filter(x=>!L.some(l=>l.ptr.includes(x.code)));
-  if(!L.length)return '<div class="hint">Billable codes show up here as you chart.</div>';
-  if(!D.dxList.length)return `<div class="hint">${L.map(l=>`<b>${l.code}</b>`).join(', ')} charted. Add a diagnosis and it links up here.</div>`+is.filter(x=>x.lvl==='stop').map(bmsg).join('');
-  return is.filter(x=>x.at==='bill'||x.lvl==='stop').map(bmsg).join('')+L.map(l=>`<div class="bline"><div class="c"><b>${esc(l.code)}${l.plus?' ×'+l.plus:''}</b><small>${esc(CPT_NAME[l.code]||'')}${l.where?'<br>'+esc(l.where):''}</small></div>
+  const top=emBody(D);
+  if(!L.length)return top+'<div class="hint">Billable codes show up here as you chart.</div>';
+  if(!D.dxList.length)return top+`<div class="hint">${L.map(l=>`<b>${l.code}</b>`).join(', ')} charted. Add a diagnosis and it links up here.</div>`+is.filter(x=>x.lvl==='stop').map(bmsg).join('');
+  return top+is.filter(x=>x.at==='bill'||x.lvl==='stop').map(bmsg).join('')+L.map(l=>`<div class="bline"><div class="c"><b>${esc(lineName(l))}</b><small>${esc(CPT_NAME[l.code]||'')}${l.mod==='25'?'<br>Modifier 25: exam and adjustment same day':''}${l.where?'<br>'+esc(l.where):''}</small></div>
     <div>${D.dxList.map(x=>{const i=l.ptr.indexOf(x.code);return `<button type="button" class="pt${i>-1?' on':''}" title="${esc(x.desc)}" onclick="togglePtr('${l.k}','${esc(x.code)}')">${i>-1?`<i>${i+1}</i>`:''}${esc(x.code)}</button>`;}).join('')}${l.mine?`<button type="button" class="mini" onclick="resetPtr('${l.k}')">Use suggested</button>`:''}</div></div>`).join('')
     +(un.length?`<div class="hint">Not pointed to by any code: ${un.map(x=>esc(x.code)).join(', ')}</div>`:'');}
 /** What travels with the note and to the front desk. */
-function billLines(D){return cptLines(D).map(l=>({code:l.code,units:l.units,dx:l.ptr.slice(0,4)}));}
+function billLines(D){return cptLines(D).map(l=>({code:l.code,mod:l.mod||'',units:l.units,dx:l.ptr.slice(0,4)}));}
 function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';const c=$('cmt-pick');if(c)c.innerHTML=cmtBody(D);const b=$('bill-body');if(b)b.innerHTML=billBody(D);syncDraft();}
 /** Live draft codes → front desk "Checked in" card, a second or two after any change. Not final until signed. */
 const draftSent={};let draftT=null;
@@ -1466,7 +1492,7 @@ function summarize(v,D){
   if(used('npPlan')){const p=D.np.plan,n=NPPlan.norm(p);add('NeuroPath — Recommendation',[['Program',n.tier],['Nutrition kit',n.tier&&n.kit],['Home devices',NPPlan.devicesText(p)],['Program visits',n.tier?{none:'None (home program)',program:'12 visits, included in the program',insurance:'Billed to insurance'}[n.visits]:''],['Visit frequency',p.freq],['Re-exam',p.reexam],['Plan packet',n.tier?(npLang(curV(),p)==='es'?'Spanish':'English')+' plan sheet and packet, saved with this note':''],['Notes',p.notes]]);}
   if(used('assess'))add('Assessment',[['Response',D.response],['Dx',D.dxStatus],['Tx plan & goals',D.txStatus],['Flags',(D.flags||[]).join(', ')],['Notable findings',D.notable]]);
   if(used('response'))add('Response & Plan',[['Response to care',D.respCare],['Return',D.returnIn],['Next visit',D.nextNotes]]);
-  add('Billing',CASH[D.visitType]||!cptLines(D).length?[['Suggested CPT',cptFor(D)]]:cptLines(D).map(l=>[l.code+(l.plus?' ×'+l.plus:'')+' '+(CPT_NAME[l.code]||''),[l.where,l.ptr.length?'Dx: '+l.ptr.join(', '):''].filter(Boolean).join(' · ')||'Performed']));
+  add('Billing',CASH[D.visitType]||!cptLines(D).length?[['Suggested CPT',cptFor(D)]]:cptLines(D).map(l=>[lineName(l)+' '+(CPT_NAME[l.code]||''),[l.where,l.ptr.length?'Dx: '+l.ptr.join(', '):''].filter(Boolean).join(' · ')||'Performed']));
   if(D.providerNotes)add('Provider Notes',[],D.providerNotes);
   return out;
 }
@@ -1491,7 +1517,7 @@ function glance(v,D){
     ['Outcome measures',om],
     ['Diagnoses',D.dxList.map(x=>x.code+(x.desc?' '+x.desc:'')).join('; ')],
     ['Treatment',tx.join(' | ')],
-    ['Billing (suggested)',billLines(D).some(l=>l.dx.length)?billLines(D).map(l=>l.code+(l.units>1?' ×'+l.units:'')+(l.dx.length?' → '+l.dx.join(', '):'')).join(' | '):cptFor(D)],
+    ['Billing (suggested)',billLines(D).some(l=>l.dx.length)?billLines(D).map(l=>l.code+(l.mod?'-'+l.mod:'')+(l.units>1?' ×'+l.units:'')+(l.dx.length?' → '+l.dx.join(', '):'')).join(' | '):cptFor(D)],
     ['Plan',[D.frequency&&D.frequency+(D.duration?' for '+D.duration:''),D.reexamAt&&'re-exam at visit #'+D.reexamAt,D.returnIn&&'return '+D.returnIn,D.ms.next&&D.visitType==='Massage'&&'next session '+D.ms.next].filter(Boolean).join(' · ')]
   ];
 }

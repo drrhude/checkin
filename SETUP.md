@@ -1,5 +1,14 @@
 # CVC Check-In: Setup
 
+## Update to v20: codes point to diagnoses
+
+- **Adjustment code** is a button (98940 / 98941 / 98942). With no pick, the code that matches the charted regions is used. Picking a code that needs more regions than are charted shows a warning and stops the note from being signed. A code that's too low only warns. A region set to DNP doesn't count.
+- **Billing card:** each CPT code lists the diagnoses it points to (up to 4, in claim order). Links are suggested from the areas treated; tap to change. It flags regions or joints with no matching diagnosis, the wrong side, and 97140 in an adjusted region.
+- **Segments:** one tap opens Left / Right / Both.
+- The front desk sees each code with its diagnoses, and the signed note prints them.
+
+To update: open the Apps Script project, paste the new `apps-script/Code.gs` over the old one, Save, then **Deploy → Manage deployments → ✏️ → New version → Deploy**. The Waiting Room works before this; the front desk sees the links only after it.
+
 ## Update to v19: Daily Visit by default
 
 Charts open as **New Exam** only when the patient says they're new to the clinic (or Jane booked them as new). Before, anyone without a signed portal note opened as New Exam. The at-home paperwork link now asks "Have you been seen at our office before?" so established patients open as Daily Visit too. Paste the new `Code.gs`, then **Deploy → Manage deployments → ✏️ → New version → Deploy**.

@@ -1,5 +1,5 @@
 /**
- * CVC Check-In — Google Apps Script backend (v19: established patients who do paperwork at home open as a Daily Visit; v18: visit-recording permission in the consent form, asked once at check-in; v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
+ * CVC Check-In — Google Apps Script backend (v20: billing lines, each CPT code with the diagnoses it points to; v19: established patients who do paperwork at home open as a Daily Visit; v18: visit-recording permission in the consent form, asked once at check-in; v17: Record visit — the whole visit is transcribed in pieces and filled in as a first-pass draft; v16: voice notes — dictate a note, Gemini in the clinic's BAA-covered Google Cloud project fills the chart, 'ready to sign' drafts, 'sign it and send it' with read-back; v15: iPad keeps and resends check-ins that didn't go through, no duplicates, iPad heartbeat + front desk alert; v14: shockwave recommendation + agreement + care packet, past-visit paperwork list; v13: NeuroPath program agreement + take-home care packet, signed on paper, here, or on the iPad; v12: private gym tracker for gym.html)
  * Colleyville Chiropractic | CVC Spine
  *
  * All patient data (PHI) lives ONLY in this Google account (Sheets + Drive),
@@ -170,7 +170,7 @@ function ensureSchema_(force) {
 
 // ───────────────────────────── HTTP ─────────────────────────────
 function doGet() {
-  return json_({ ok: true, service: 'cvc-checkin', version: 19 });
+  return json_({ ok: true, service: 'cvc-checkin', version: 20 });
 }
 
 function doPost(e) {
@@ -208,7 +208,7 @@ function doPost(e) {
   }
 
   const kioskActions = {
-    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 19, providers: isDoc ? PROVIDERS : undefined }),
+    ping: () => ({ role: isDoc ? 'doctor' : 'kiosk', version: 20, providers: isDoc ? PROVIDERS : undefined }),
     forms: (r) => ({ forms: r.lang === 'es' ? FORMS_ES : FORMS }),
     lookup: lookup_, pinLookup: pinLookup_, pinAvailable: pinAvailable_, checkin: checkin_, kioskBeat: kioskBeat_,
     agreePending: agreePending_, agreeSign: agreeSign_
@@ -1017,7 +1017,14 @@ function billingOf_(pr) {
   pr = pr || {};
   const dx = (pr.dxList || []).filter(x => x && x.code).map(x => ({ code: String(x.code), desc: clip_(x.desc, 120), primary: !!x.primary }));
   dx.sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
-  return { visitType: clip_(pr.visitType, 40), cpt: clip_(pr.cpt, 200), dx: dx.slice(0, 12) };
+  return { visitType: clip_(pr.visitType, 40), cpt: clip_(pr.cpt, 200), dx: dx.slice(0, 12), lines: billLines_(pr.lines, dx) };
+}
+/** One entry per CPT line: code, units and up to 4 diagnoses it points to. Only diagnoses that are on the visit get through. */
+function billLines_(lines, dx) {
+  const on = (dx || []).map(x => x.code);
+  return (Array.isArray(lines) ? lines : []).slice(0, 15).filter(l => l && /^[0-9A-Z]{5}$/.test(String(l.code)))
+    .map(l => ({ code: String(l.code), units: Math.max(1, Math.min(20, Math.round(Number(l.units)) || 1)),
+      dx: (Array.isArray(l.dx) ? l.dx : []).map(String).filter(c => on.indexOf(c) > -1).slice(0, 4) }));
 }
 
 // ── To-Do checkmarks (the list itself lives in tasks.json in the GitHub repo) ──
@@ -1078,7 +1085,7 @@ function frontBoard_() {
     .sort((a, b) => String(a.checkedInAt).localeCompare(String(b.checkedInAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, checkedInAt: v.checkedInAt, status: v.status, room: v.room || '',
       newPatient: v.newPatient === 'Yes' && !parse_(v.subjectiveJson, {}).established, noSignIn: !!v.source && v.source !== 'kiosk',
-      draft: v.draftJson ? billingOf_({ cpt: parse_(v.draftJson, {}).cpt, dxList: parse_(v.draftJson, {}).dx }) : null }, services(v), vt(v)));
+      draft: v.draftJson ? billingOf_({ cpt: parse_(v.draftJson, {}).cpt, dxList: parse_(v.draftJson, {}).dx, lines: parse_(v.draftJson, {}).lines }) : null }, services(v), vt(v)));
   const signed = visits.filter(v => v.status === 'completed' && isToday(v.completedAt));
   const ready = signed.filter(v => !v.checkedOutAt).sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
     .map(v => Object.assign({ visitId: v.visitId, name: v.patientName, completedAt: v.completedAt, signer: v.signerName || '' },
@@ -1108,7 +1115,7 @@ function draftCodes_(req) {
   const v = visitRow_(req.visitId);
   if (v.status === 'completed' || v.status === 'removed' || v.lateEntry === 'Yes') return {};
   const dx = (Array.isArray(req.dx) ? req.dx : []).slice(0, 12).map(x => ({ code: clip_(x && x.code, 12), desc: clip_(x && x.desc, 120), primary: !!(x && x.primary) }));
-  setCells_('Visits', v._row, { draftJson: JSON.stringify({ cpt: clip_(req.cpt, 200), dx: dx, at: now_() }) });
+  setCells_('Visits', v._row, { draftJson: JSON.stringify({ cpt: clip_(req.cpt, 200), dx: dx, lines: billLines_(req.lines, dx), at: now_() }) });
   return {};
 }
 
@@ -1168,6 +1175,7 @@ function checkoutPing_(patientName, pr, signer, left, plan) {
     const text = '🧾 *Ready for checkout:* ' + who + (b.visitType ? ' · ' + b.visitType : '') +
       '\n*CPT:* ' + (b.cpt || 'none charted, ask ' + (signer && signer.name || 'the provider')) +
       '\n*Dx:* ' + (b.dx.map(x => x.code).join(', ') || '—') +
+      (b.lines.some(l => l.dx.length) ? b.lines.map(l => '\n   ' + l.code + (l.units > 1 ? ' ×' + l.units : '') + ' → ' + (l.dx.join(', ') || 'no dx linked')).join('') : '') +
       (left == null ? '' : '\n*Visits left:* ' + left + (plan ? ' (' + plan + ')' : '') + (left <= 2 ? (left === 0 ? ' ⚠️ last visit used, talk renewal' : ' ⚠️ renew soon') : ''));
     UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json; charset=UTF-8', payload: JSON.stringify({ text: text }), muteHttpExceptions: true });
   } catch (e) { console.error('Chat ping failed: ' + e); }

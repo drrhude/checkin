@@ -243,10 +243,32 @@ body.vr-on .signbar{display:none;}body.vr-on .main{padding-bottom:150px;}
   body.vo-docked .side{display:none;}body.vo-docked .main{padding-left:12px;padding-right:12px;overflow-x:hidden;}
   body.vo-docked .main .grid2,body.vo-docked .main .grid3{grid-template-columns:minmax(0,1fr);}body.vo-docked .main .card{overflow-x:auto;}}
 .vo-tog{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;color:#b9bca9;font-size:.9rem;}
+/* side picker for a segment */
+.segpop{position:fixed;z-index:120;display:none;gap:6px;background:var(--deep);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);}
+.segpop.on{display:flex;}.segpop b{color:#fff;align-self:center;padding:0 6px 0 4px;font-size:.9rem;}
+.segpop button{border:0;border-radius:8px;min-width:58px;min-height:44px;padding:0 12px;font:inherit;font-weight:700;font-size:.9rem;background:#fff;color:var(--deep);cursor:pointer;}
+.segpop button.L.cur{background:var(--olive-dk);color:#fff;}.segpop button.R.cur{background:var(--brass);color:#fff;}.segpop button.B.cur{background:var(--deep-2);color:#fff;outline:2px solid #fff;}
+.segpop button.off{background:none;color:#e9e4d6;border:1px solid rgba(255,255,255,.35);min-width:44px;}
+.seg.open{outline:3px solid var(--deep-2);outline-offset:1px;}
+/* adjustment code + billing lines */
+.cmt{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0;}
+.cmt button{border:1.5px solid var(--line,#d9d4c5);background:#fff;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;text-align:left;line-height:1.25;color:inherit;}
+.cmt button b{display:block;font-size:1rem;}.cmt button span{font-size:.76rem;color:var(--ink-sm);}
+.cmt button.fit{border-color:var(--olive-dk);}.cmt button.on{background:var(--olive-dk);border-color:var(--olive-dk);color:#fff;}.cmt button.on span{color:#fff;}
+.cmt button.on.bad{background:var(--red);border-color:var(--red);}
+.bmsg{border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.88rem;line-height:1.4;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;}
+.bmsg.stop{background:#fbe9e6;border:1.5px solid var(--red);color:#7d2116;}.bmsg.warn{background:#fbf3df;border:1.5px solid var(--brass);}.bmsg.ok{color:var(--olive-dk);padding-left:0;}
+.bmsg span{flex:1 1 240px;}
+.bline{border-top:1px solid var(--line,#e4dfd0);padding:12px 0;display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:6px 16px;}
+.bline:first-of-type{border-top:0;}.bline .c b{font-size:1.02rem;}.bline .c small{display:block;color:var(--ink-sm);font-size:.78rem;line-height:1.35;}
+.pt{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line,#d9d4c5);background:#fff;border-radius:9px;padding:7px 11px;margin:0 6px 6px 0;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;color:inherit;}
+.pt.on{background:var(--deep-2);border-color:var(--deep-2);color:#fff;}.pt i{font-style:normal;background:#fff;color:var(--deep-2);border-radius:50%;width:18px;height:18px;font-size:.72rem;display:inline-flex;align-items:center;justify-content:center;}
+@media(max-width:820px){.bline{grid-template-columns:minmax(0,1fr);}}
 details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-size:.84rem;}
 </style>
 </head>
 <body>
+<div class="segpop" id="segpop" role="dialog" aria-label="Which side?"></div>
 
 <div class="top">
   <div class="top-l">
@@ -723,42 +745,149 @@ document.addEventListener('click',e=>{
     rerender();return;}
   const t=e.target.closest('[data-t]');if(t){setP(t.dataset.t,!getP(t.dataset.t));rerender();return;}
   const x=e.target.closest('[data-x]');if(x){setP(x.dataset.x,getP(x.dataset.x)===x.dataset.v?'':x.dataset.v);rerender();return;}
-  const sg=e.target.closest('[data-seg]');if(sg){const k=sg.dataset.seg,cur=D_().adj.segs[k]||'';D_().adj.segs[k]={'':'L',L:'R',R:'B',B:''}[cur];rerender();return;}
+  const sg=e.target.closest('[data-seg]');if(sg){segTap(sg);return;}
 });
 document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId||e.target.type==='checkbox')return;setP(b,e.target.value);if(e.target.dataset.tan){const t=$('tan-trend');if(t)t.innerHTML=tanTrend(curV()||{},D_());}if(e.target.tagName==='SELECT'){e.target.classList.toggle('set',!!e.target.value);updateCPT();}});
 document.addEventListener('change',e=>{const b=e.target.dataset&&e.target.dataset.b;if(!b||!selId)return;setP(b,e.target.type==='checkbox'?e.target.checked:e.target.value);if(e.target.type==='checkbox')rerender();});
-function rerender(){const m=$('main'),y=m.scrollTop;renderChart();m.scrollTop=y;if(VO.id&&VO.id===selId&&!VO.busy&&!VO.rec)voRender();}
+// One tap on a segment opens a small bubble: Left, Right, Both. The ilium already names its side, so it just turns on and off.
+const sideOf=x=>x==='Both'?'B':x;
+let segOpen='';
+function segTap(el){const k=el.dataset.seg,il=/^Ilium (L|R)$/.exec(k),A=D_().adj.segs;
+  if(il){segClose();A[k]=A[k]?'':il[1];rerender();return;}
+  if(segOpen===k){segClose();return;}
+  segClose();segOpen=k;el.classList.add('open');const cur=sideOf(A[k]||''),p=$('segpop');
+  p.innerHTML=`<b>${k}</b>${[['L','Left'],['R','Right'],['B','Both']].map(([v,l])=>`<button type="button" class="${v}${cur===v?' cur':''}" onclick="segPick('${v}')">${l}</button>`).join('')}${cur?`<button type="button" class="off" onclick="segPick('')" aria-label="Clear ${k}">✕</button>`:''}`;
+  p.classList.add('on');segPlace();}
+/** Keeps the bubble on its segment while the page scrolls; closes it once the segment is off screen. */
+function segPlace(){const p=$('segpop'),el=document.querySelector(`[data-seg="${segOpen}"]`);if(!segOpen||!el)return;const r=el.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  if(r.bottom<0||r.top>innerHeight){segClose();return;}
+  p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';p.style.top=(r.top-h-8>8?r.top-h-8:r.bottom+8)+'px';}
+function segPick(v){const k=segOpen;segClose();if(!k||!D_())return;D_().adj.segs[k]=v;rerender();}
+function segClose(){segOpen='';const p=$('segpop');if(p)p.classList.remove('on');document.querySelectorAll('.seg.open').forEach(e=>e.classList.remove('open'));}
+document.addEventListener('pointerdown',e=>{if(segOpen&&!e.target.closest('#segpop,[data-seg]'))segClose();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')segClose();});
+document.addEventListener('scroll',segPlace,true);
+function rerender(){segClose();const m=$('main'),y=m.scrollTop;renderChart();m.scrollTop=y;if(VO.id&&VO.id===selId&&!VO.busy&&!VO.rec)voRender();}
 
 // ── CPT ──
 function spinalRegionSet(D){const r=new Set();Object.entries(D.adj.segs||{}).forEach(([k,v])=>{if(!v)return;
   if(k==='Occ'){r.add('head');r.add('cervical');}else if(/^C\d/.test(k))r.add('cervical');else if(/^T\d|Ribs/.test(k))r.add('thoracic');else if(/^L\d/.test(k))r.add('lumbar');else if(k==='Sacrum'||k==='Coccyx')r.add('sacral');else if(/^Ilium/.test(k))r.add('pelvic');});
   return r;}
-function cptFor(D){
-  if(D.visitType==='NeuroPath Exam')return 'NeuroPath exam (cash program, no CPT)';
-  if(D.visitType==='NeuroPath Visit')return 'NeuroPath visit (cash program, no CPT)';
-  const set=spinalRegionSet(D);set.delete('head');const n=set.size,c=[];
-  if(n>=5)c.push('98942');else if(n>=3)c.push('98941');else if(n>=1)c.push('98940');
-  if(Object.values(D.ext||{}).some(o=>o&&(o.L||o.R)))c.push('98943');
-  const m=D.mods||{};const MC={traction:'97012',us:'97035',tex:'97110',hc:'97010',estim:'97014',mfr:'97140'};
-  if(m.roller&&m.roller.on&&m.roller.code!=='none')c.push(m.roller.code||'97039');
-  Object.keys(MC).forEach(k=>{if(m[k]&&m[k].on)c.push(MC[k]+(k==='tex'&&m.tex.units?' ×'+m.tex.units:'')+(k==='mfr'&&m.mfr.min?' ×'+Math.max(1,Math.round(m.mfr.min/15)):''));});
-  if(D.visitType==='Massage'&&D.ms.duration)c.push('97124 ×'+Math.max(1,Math.round(D.ms.duration/15)));
-  return c.join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');
-}
-function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';syncDraft();}
+const CASH={'NeuroPath Exam':'NeuroPath exam (cash program, no CPT)','NeuroPath Visit':'NeuroPath visit (cash program, no CPT)'};
+const CMT=[['98940',1,2,'1–2 regions'],['98941',3,4,'3–4 regions'],['98942',5,5,'5 regions']];
+/** Spinal regions actually adjusted. A region set to DNP (do not adjust) never counts, even with segments marked. */
+function cmtRegions(D){const N={cervical:'Cervical',thoracic:'Thoracic',lumbar:'Lumbar',sacral:'Sacral',pelvic:'Pelvic'},t=(D.adj&&D.adj.tech)||{};
+  const set=spinalRegionSet(D);return Object.keys(N).filter(k=>set.has(k)&&t[N[k]]!=='DNP').map(k=>N[k]);}
+function cmtFit(n){const c=CMT.find(x=>n>=x[1]&&n<=x[2]);return c?c[0]:'';}
+/** The adjustment code on the visit: his pick, or the one that matches the charted regions if he hasn't picked. */
+function cmtCode(D){return (D.adj&&D.adj.code)||cmtFit(cmtRegions(D).length);}
+// What each diagnosis covers: spinal regions (C T L S P) and extremity joints, with a side when the code has one.
+const SIDE_D={1:'R',2:'L',3:''};
+function dxCovers(code){code=String(code||'').toUpperCase();let m;const j=(joint,side)=>({r:[],j:[joint],side:side||''});
+  if(m=/^M99\.[0-8](\d)/.exec(code))return [{r:['C'],j:['TMJ']},{r:['C'],j:[]},{r:['T'],j:[]},{r:['L'],j:[]},{r:['S'],j:[]},{r:['P'],j:[]},{r:[],j:['LE']},{r:[],j:['UE']},{r:['T'],j:[]},{r:[],j:[]}][m[1]];
+  if(m=/^M25\.5([1-7])([129])/.exec(code)){const J={1:'Shoulder',2:'Elbow',3:'Wrist - Hand',4:'Wrist - Hand',5:'Hip',6:'Knee',7:'Ankle - Foot'};return j(J[m[1]],SIDE_D[m[2]]);}
+  if(m=/^M75\.\d([0-3])/.exec(code))return j('Shoulder',SIDE_D[m[1]]);
+  if(m=/^M77\.[01]([0-3])/.exec(code))return j('Elbow',SIDE_D[m[1]]);
+  if(m=/^M79\.6([47])([1-3])/.exec(code))return j(m[1]==='4'?'Wrist - Hand':'Ankle - Foot',SIDE_D[m[2]]);
+  if(m=/^G56\.0([0-3])/.exec(code))return j('Wrist - Hand',SIDE_D[m[1]]);
+  if(m=/^M70\.6([0-3])/.exec(code))return j('Hip',SIDE_D[m[1]]);
+  if(m=/^M76\.6([0-3])/.exec(code))return j('Ankle - Foot',SIDE_D[m[1]]);
+  if(/^M72\.2/.test(code))return j('Ankle - Foot');
+  if(/^M26\.6/.test(code))return j('TMJ');
+  const R=[[/^(M54\.2|M54\.1[12]|M50|M47\.812|M53\.0|M53\.1|M54\.81|S13|S16|G44|R51|M48\.02)/,'C'],[/^M54\.13/,'CT'],[/^(M54\.6|M54\.14|M51\.[0-9]4|M47\.814|S23|S29)/,'T'],[/^M54\.15/,'TL'],
+    [/^(M54\.17|M51\.[0-9]7|M47\.817)/,'LS'],[/^(M54\.5|M54\.16|M54\.4|M51|M47\.816|M48\.06|S33\.5|S39\.012)/,'L'],[/^M54\.3/,'LSP'],[/^(M53\.3|M53\.2X8|S33\.[68]|M46\.1)/,'SP'],[/^M62\.830/,'TL'],[/^M62\.838/,'C']];
+  const h=R.find(x=>x[0].test(code));if(h)return {r:h[1].split(''),j:[]};
+  return null;}   // general code (nerve, myalgia, typed in): never guessed, he points it himself
+const RL={C:'Cervical',T:'Thoracic',L:'Lumbar',S:'Sacral',P:'Pelvic'},UEJ=['Shoulder','Elbow','Wrist - Hand'],LEJ=['Hip','Knee','Ankle - Foot'];
+/** Does this diagnosis support work on this target? Returns 'side' when only the side is wrong. */
+function dxFits(code,t){const c=dxCovers(code);if(!c)return false;
+  if(t.r)return c.r.includes(t.r)||(t.low&&c.r.some(x=>'SP'.includes(x)));
+  if(t.j){const all=t.j==='UE'?UEJ:t.j==='LE'?LEJ:null;
+    if(all)return c.j.some(x=>x===t.j||all.includes(x));
+    if(c.j.includes('UE')&&UEJ.includes(t.j)||c.j.includes('LE')&&LEJ.includes(t.j))return true;
+    if(!c.j.includes(t.j))return false;return !c.side||!t.side||t.side==='Bilat'||t.side===c.side?true:'side';}
+  return false;}
+const AREA_T={'Cervical':[{r:'C'}],'Upper trap':[{r:'C'}],'Thoracic':[{r:'T'}],'Lumbar':[{r:'L',low:1}],'SI / Pelvis':[{r:'P'},{r:'S'}],'Glutes':[{r:'P'},{r:'L'},{j:'Hip'}],'Shoulder':[{j:'Shoulder'}],'Elbow — lateral':[{j:'Elbow'}],'Elbow — medial':[{j:'Elbow'}],'Wrist / Hand':[{j:'Wrist - Hand'}],
+  'Hip / Greater trochanter':[{j:'Hip'}],'Hamstring':[{j:'LE'}],'Knee — patellar tendon':[{j:'Knee'}],'Knee':[{j:'Knee'}],'Calf':[{j:'LE'}],'Achilles':[{j:'Ankle - Foot'}],'Plantar fascia':[{j:'Ankle - Foot'}],'Ankle / Foot':[{j:'Ankle - Foot'}]};
+const CPT_NAME={'98940':'Spinal adjustment, 1–2 regions','98941':'Spinal adjustment, 3–4 regions','98942':'Spinal adjustment, 5 regions','98943':'Extremity adjustment','97012':'Traction','97035':'Ultrasound','97110':'Therapeutic exercise','97010':'Heat / cold','97014':'E-stim','97140':'Manual therapy','97039':'Roller table','97124':'Massage'};
+/** One entry per billed line: code, units, what was worked on. Everything (the summary, the front desk, the note) reads from here. */
+function cptLines(D){if(CASH[D.visitType])return [];const L=[],rg=cmtRegions(D),code=cmtCode(D);
+  if(code)L.push({k:'cmt',code,units:1,t:rg.map(r=>({r:Object.keys(RL).find(x=>RL[x]===r)})),all:true,where:rg.join(', ')});
+  const ex=Object.entries(D.ext||{}).filter(([,o])=>o&&(o.L||o.R));
+  if(ex.length)L.push({k:'ext',code:'98943',units:1,t:ex.map(([j,o])=>({j,side:o.L&&o.R?'Bilat':o.L?'L':'R'})),all:true,where:ex.map(([j,o])=>j+' '+(o.L&&o.R?'both':o.L?'left':'right')).join(', ')});
+  const m=D.mods||{},REG={C:[{r:'C'}],T:[{r:'T'}],L:[{r:'L',low:1}],UE:[{j:'UE'}],LE:[{j:'LE'}]};
+  const push=(k,c,units,plus)=>{const o=m[k],reg=(o.reg||[]);const t=o.area?(AREA_T[o.area]||[]).map(x=>x.j?Object.assign({side:o.side},x):x):[].concat(...reg.map(x=>REG[x]||[]));
+    L.push({k,code:c,units,plus,t,where:o.area?o.area+(o.side?' '+o.side:''):reg.map(x=>({C:'Cervical',T:'Thoracic',L:'Lumbar',UE:'Upper extremity',LE:'Lower extremity'}[x])).join(', '),reg});};
+  if(m.roller&&m.roller.on&&m.roller.code!=='none')push('roller',m.roller.code||'97039',1);
+  if(m.traction&&m.traction.on)push('traction','97012',1);if(m.us&&m.us.on)push('us','97035',1);
+  if(m.tex&&m.tex.on)push('tex','97110',+m.tex.units||1,m.tex.units);if(m.hc&&m.hc.on)push('hc','97010',1);if(m.estim&&m.estim.on)push('estim','97014',1);
+  if(m.mfr&&m.mfr.on){const u=Math.max(1,Math.round(m.mfr.min/15))||1;push('mfr','97140',u,m.mfr.min?u:0);}
+  if(D.visitType==='Massage'&&D.ms.duration){const u=Math.max(1,Math.round(D.ms.duration/15));L.push({k:'ms',code:'97124',units:u,plus:u,t:[],where:''});}
+  L.forEach(l=>{const mine=(D.ptr||{})[l.k];l.mine=!!mine;l.ptr=mine?mine.filter(c=>D.dxList.some(x=>x.code===c)):autoPtr(D,l);});
+  return L;}
+/** Suggested pointers: the primary first if it fits, then one diagnosis per area worked so each is covered, then the rest. Claims allow 4 per line. */
+function autoPtr(D,l){const dx=D.dxList.slice().sort((a,b)=>(b.primary?1:0)-(a.primary?1:0)).map(x=>x.code),out=[];
+  if(D.wellness)return dx.includes('Z00.00')?['Z00.00']:dx.slice(0,1);
+  const put=c=>{if(c&&!out.includes(c)&&out.length<4)out.push(c);},fit=(c,t)=>dxFits(c,t)===true;
+  if(!l.t.length)return [];
+  if(dx[0]&&l.t.some(t=>fit(dx[0],t)))put(dx[0]);
+  l.t.forEach(t=>{if(!out.some(c=>fit(c,t)))put(dx.find(c=>fit(c,t)));});
+  dx.forEach(c=>{if(l.t.some(t=>fit(c,t)))put(c);});return out;}
+function cptFor(D){if(CASH[D.visitType])return CASH[D.visitType];const n=cmtRegions(D).length;
+  return cptLines(D).map(l=>l.code+(l.plus?' ×'+l.plus:'')).join(' + ')+(n?` (${n} spinal region${n>1?'s':''})`:'');}
+const REGDX={Cervical:'M99.01',Thoracic:'M99.02',Lumbar:'M99.03',Sacral:'M99.04',Pelvic:'M99.05'};
+/** Billing vs. what's charted. stop = the code claims more than the note supports, so it can't be signed. warn = worth a look. */
+function billIssues(D){const out=[];if(CASH[D.visitType]||D.visitType==='Massage')return out;
+  const rg=cmtRegions(D),n=rg.length,pick=D.adj&&D.adj.code,fit=cmtFit(n),c=CMT.find(x=>x[0]===pick);
+  const have=n?`${n} region${n>1?'s':''} charted (${rg.join(', ')})`:'no regions charted';
+  if(c&&n<c[1])out.push({lvl:'stop',at:'cmt',msg:`${pick} is for ${c[3]}, but you have ${have}. If you adjusted another region, mark its segments. If not, use ${fit||'no adjustment code'}.`,fix:[fit?'Use '+fit:'Clear code',`setCmt('${fit}')`]});
+  else if(c&&n>c[2])out.push({lvl:'warn',at:'cmt',msg:`You picked ${pick} (${c[3]}), but you have ${have}. That matches ${fit}.`,fix:['Use '+fit,`setCmt('${fit}')`]});
+  const N=['cervical','thoracic','lumbar','sacral','pelvic'],set=spinalRegionSet(D),t=(D.adj&&D.adj.tech)||{};
+  N.map(x=>x[0].toUpperCase()+x.slice(1)).filter(r=>set.has(r.toLowerCase())&&t[r]==='DNP').forEach(r=>out.push({lvl:'warn',at:'cmt',msg:`${r} is set to DNP but has segments marked. It isn't counted as adjusted.`}));
+  if(D.wellness)return out;
+  const L=cptLines(D),codes=D.dxList.map(x=>x.code);
+  if(codes.length){
+    rg.forEach(r=>{const k=Object.keys(RL).find(x=>RL[x]===r);if(!codes.some(x=>dxFits(x,{r:k})===true))out.push({lvl:'warn',at:'bill',msg:`You adjusted the ${r.toLowerCase()} region, but no diagnosis covers it.`,fix:[`Add ${REGDX[r]} ${DX[REGDX[r]].toLowerCase()}`,`addDx('${REGDX[r]}')`]});});
+    L.forEach(l=>{if(l.k==='cmt'){if(!l.ptr.length&&n)out.push({lvl:'warn',at:'bill',msg:`${l.code} isn't pointing to a diagnosis.`});return;}
+      if(l.k==='ext'){l.t.forEach(x=>{const f=codes.map(c=>dxFits(c,x));if(f.includes(true))return;const nm=(x.side==='Bilat'?'':x.side==='L'?'left ':'right ')+x.j.toLowerCase().replace(' - ','/').replace('tmj','TMJ');
+        out.push({lvl:'warn',at:'bill',msg:f.includes('side')?`You adjusted the ${nm}, but the diagnosis is for the other side.`:`You adjusted the ${nm}, but no diagnosis covers it.`});});return;}
+      if(!l.ptr.length)out.push({lvl:'warn',at:'bill',msg:l.t.length?`${l.code} ${CPT_NAME[l.code]||''} (${l.where}) has no matching diagnosis. Tap one below or add it.`:`${l.code} ${CPT_NAME[l.code]||''}: pick the area treated, or tap its diagnosis below.`});});
+    const mt=L.find(l=>l.k==='mfr'),same=mt?(mt.reg||[]).filter(x=>rg.includes({C:'Cervical',T:'Thoracic',L:'Lumbar'}[x])):[];
+    if(same.length)out.push({lvl:'warn',at:'bill',msg:`97140 is charted in a region you also adjusted (${same.map(x=>({C:'Cervical',T:'Thoracic',L:'Lumbar'}[x])).join(', ')}). Payers usually bundle those together. Make sure the areas in the note are what you actually worked.`});
+  }
+  const seen={};L.forEach(l=>{if(seen[l.code])out.push({lvl:'warn',at:'bill',msg:`${l.code} is on this visit twice.`});seen[l.code]=1;});
+  return out;}
+const bmsg=x=>`<div class="bmsg ${x.lvl}"><span>${x.lvl==='stop'?'<b>Doesn\'t match.</b> ':''}${esc(x.msg)}</span>${x.fix?`<button class="btn btn-lt" style="padding:8px 14px" onclick="${esc(x.fix[1])}">${esc(x.fix[0])}</button>`:''}</div>`;
+function setCmt(c){D_().adj.code=D_().adj.code===c?'':c;rerender();}
+function cmtBody(D){const rg=cmtRegions(D),n=rg.length,fit=cmtFit(n),pick=D.adj.code||'',is=billIssues(D).filter(x=>x.at==='cmt'),bad=is.some(x=>x.lvl==='stop');
+  return `<label class="fl">Adjustment code</label><div class="cmt" style="margin-top:0">${CMT.map(([c,,,t])=>`<button type="button" class="${pick===c?'on'+(bad?' bad':''):!pick&&fit===c?'on':fit===c?'fit':''}" onclick="setCmt('${c}')"><b>${c}</b><span>${t}</span></button>`).join('')}</div>
+    ${is.map(bmsg).join('')||`<div class="bmsg ok">${n?`✓ ${n} region${n>1?'s':''} charted: ${rg.join(', ')}`:'Mark segments and the matching code lights up. Or pick the code yourself.'}</div>`}`;}
+function togglePtr(k,c){const D=D_(),l=cptLines(D).find(x=>x.k===k);if(!l)return;let p=l.ptr.slice();
+  if(p.includes(c))p=p.filter(x=>x!==c);else{if(p.length>=4){toast('A claim line can point to 4 diagnoses at most. Turn one off first.',true);return;}p.push(c);}
+  D.ptr=D.ptr||{};D.ptr[k]=p;updateCPT();}
+function resetPtr(k){const D=D_();if(D.ptr)delete D.ptr[k];updateCPT();}
+function billBody(D){const L=cptLines(D),is=billIssues(D),un=D.dxList.filter(x=>!L.some(l=>l.ptr.includes(x.code)));
+  if(!L.length)return '<div class="hint">Billable codes show up here as you chart.</div>';
+  if(!D.dxList.length)return `<div class="hint">${L.map(l=>`<b>${l.code}</b>`).join(', ')} charted. Add a diagnosis and it links up here.</div>`+is.filter(x=>x.lvl==='stop').map(bmsg).join('');
+  return is.filter(x=>x.at==='bill'||x.lvl==='stop').map(bmsg).join('')+L.map(l=>`<div class="bline"><div class="c"><b>${esc(l.code)}${l.plus?' ×'+l.plus:''}</b><small>${esc(CPT_NAME[l.code]||'')}${l.where?'<br>'+esc(l.where):''}</small></div>
+    <div>${D.dxList.map(x=>{const i=l.ptr.indexOf(x.code);return `<button type="button" class="pt${i>-1?' on':''}" title="${esc(x.desc)}" onclick="togglePtr('${l.k}','${esc(x.code)}')">${i>-1?`<i>${i+1}</i>`:''}${esc(x.code)}</button>`;}).join('')}${l.mine?`<button type="button" class="mini" onclick="resetPtr('${l.k}')">Use suggested</button>`:''}</div></div>`).join('')
+    +(un.length?`<div class="hint">Not pointed to by any code: ${un.map(x=>esc(x.code)).join(', ')}</div>`:'');}
+/** What travels with the note and to the front desk. */
+function billLines(D){return cptLines(D).map(l=>({code:l.code,units:l.units,dx:l.ptr.slice(0,4)}));}
+function updateCPT(){const D=D_();if(!D)return;const t=cptFor(D)||'No billable procedures selected';$('sb-cpt').textContent=t;const i=$('cpt-inline');if(i)i.textContent=cptFor(D)||'—';const c=$('cmt-pick');if(c)c.innerHTML=cmtBody(D);const b=$('bill-body');if(b)b.innerHTML=billBody(D);syncDraft();}
 /** Live draft codes → front desk "Checked in" card, a second or two after any change. Not final until signed. */
 const draftSent={};let draftT=null;
 function syncDraft(){const v=curV(),D=D_();if(!v||!D||v.lateEntry)return;
-  const payload={visitId:v.visitId,cpt:cptFor(D)||'',dx:D.dxList.map(x=>({code:x.code,desc:x.desc||'',primary:!!x.primary}))};
+  const payload={visitId:v.visitId,cpt:cptFor(D)||'',lines:billLines(D),dx:D.dxList.map(x=>({code:x.code,desc:x.desc||'',primary:!!x.primary}))};
   const sig=JSON.stringify(payload);if(draftSent[v.visitId]===sig)return;
   clearTimeout(draftT);draftT=setTimeout(async()=>{try{await api('draftCodes',payload);draftSent[payload.visitId]=sig;}catch(e){}},1200);}
 
 // ════════════════════ SECTIONS ════════════════════
 const TYPES={
-  'Daily Visit':['palp','adjust','ext','mods','assess','dx','response'],
-  'New Exam':['vitals','posture','rom','ortho','neuro','outcomes','palp','dx','examPlan','adjust','ext','mods'],
-  'Re-Exam':['outcomes','vitals','posture','rom','ortho','neuro','palp','dx','assess','examPlan','adjust','ext','mods'],
-  'Shockwave':['outcomes','swCheck','swFind','swDose','swPost','adjunct','assess','dx','response'],
+  'Daily Visit':['palp','adjust','ext','mods','assess','dx','bill','response'],
+  'New Exam':['vitals','posture','rom','ortho','neuro','outcomes','palp','dx','examPlan','adjust','ext','mods','bill'],
+  'Re-Exam':['outcomes','vitals','posture','rom','ortho','neuro','palp','dx','assess','examPlan','adjust','ext','mods','bill'],
+  'Shockwave':['outcomes','swCheck','swFind','swDose','swPost','adjunct','assess','dx','bill','response'],
   'Massage':['ms'],
   'NeuroPath Exam':['outcomes','npHx','npSx','npSens','npRT','npBal','npThermal','npOrtho','dx','npPlan'],
   'NeuroPath Visit':['npVisit','npSens','assess','dx','response']
@@ -1083,6 +1212,7 @@ dx:()=>{const v=curV(),D=D_();const sug=suggestDx(v,D).filter(c=>!D.dxList.some(
   ${sug.length?`<label class="fl">Suggested from complaints &amp; today's findings (tap to confirm)</label><div class="chips">${sug.map(c=>`<span class="chip sug" onclick="addDx('${c}')">+ ${c} ${esc(DX[c]||'')}</span>`).join('')}</div>`:''}
   <label class="fl">Add a diagnosis</label><select id="dx-pick" onchange="if(this.value){addDx(this.value);}" style="max-width:520px"><option value="">Pick from common chiro codes…</option>${DX_GROUPS.map(([g,cs])=>`<optgroup label="${esc(g)}">${cs.filter(c=>!D.dxList.some(x=>x.code===c)).map(c=>`<option value="${c}">${c} · ${esc(DX[c])}</option>`).join('')}</optgroup>`).join('')}</select>
   <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Not on the list? Type a code</summary><div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="dx-code" placeholder="ICD-10 (e.g., M54.50)" style="max-width:180px"><input type="text" id="dx-desc" placeholder="Description"><button class="btn btn-lt" style="padding:6px 14px" onclick="addCustomDx()">Add</button></div></details>`);},
+bill:()=>card('Billing — which diagnosis goes with which code',`<div class="hint" style="margin-bottom:6px">Linked for you from what you charted. Tap a diagnosis to turn it on or off for that code. The number is its order on the claim.</div><div id="bill-body">${billBody(D_())}</div>`),
 examPlan:()=>card('Prognosis &amp; Plan',`<div class="grid3">
   <div><label class="fl" style="margin-top:0">Prognosis</label>${sel('prognosis',['Excellent','Good','Fair','Guarded','Poor'])}</div>
   <div><label class="fl" style="margin-top:0">Chronicity</label>${sel('chronicity',['Acute (< 6 wks)','Subacute (6–12 wks)','Chronic (> 12 wks)','Recurrent'])}</div>
@@ -1092,10 +1222,10 @@ examPlan:()=>card('Prognosis &amp; Plan',`<div class="grid3">
   <label class="fl">Complicating factors</label>${chips('complicating',['None','Prior injury / surgery','Degenerative changes','Obesity','Diabetes','Osteoporosis','Occupational demands','Poor posture','Chronicity'],true)}
   <label class="fl">Home care / education</label>${chips('homeCare',['Ice','Heat','Stretches','HEP via Prehab','Ergonomics','Activity modification','Hydration','Sleep posture'],true)}`),
 adjust:()=>{const D=D_();return card('Treatment — Adjustments',`
-  <div class="hint" style="margin-bottom:8px">Tap a segment to cycle its listing: <b style="color:var(--olive-dk)">L</b> → <b style="color:var(--brass)">R</b> → <b>Both</b> → off. Then choose the technique used in that region.</div>
+  <div class="hint" style="margin-bottom:8px">Tap a segment, then pick <b style="color:var(--olive-dk)">Left</b>, <b style="color:var(--brass)">Right</b> or <b>Both</b>. Then choose the technique used in that region.</div>
   <div class="spine">${Object.keys(O.spine).map(rg=>`<span class="rg">${rg}</span>
-    <span class="segs">${O.spine[rg].map(s=>{const v=D.adj.segs[s]||'';return `<span class="seg ${v}" data-seg="${s}">${s}${v?' · '+v:''}</span>`;}).join('')}</span>
-    <span>${sel('adj.tech.'+rg,O.tech,'Technique…')}</span>`).join('')}</div>`,`<span class="cpt" id="cpt-inline">${esc(cptFor(D)||'—')}</span>`);},
+    <span class="segs">${O.spine[rg].map(s=>{const v=sideOf(D.adj.segs[s]||'');return `<span class="seg ${v}" data-seg="${s}">${s}${v&&!/^Ilium/.test(s)?' · '+(v==='B'?'Both':v):''}</span>`;}).join('')}</span>
+    <span>${sel('adj.tech.'+rg,O.tech,'Technique…')}</span>`).join('')}</div><div id="cmt-pick">${cmtBody(D)}</div>`,`<span class="cpt" id="cpt-inline">${esc(cptFor(D)||'—')}</span>`);},
 ext:()=>card('Extremity Adjusting (98943)',`<table class="tbl"><tr><th>Joint</th><th>Side</th><th>Technique</th><th>Joint</th><th>Side</th><th>Technique</th></tr>
   ${pairs(O.extJoints).map(pr=>`<tr>${pr.map(j=>j?`<td>${j}</td><td>${lr('ext.'+j)}</td><td>${sel('ext.'+j+'.tech',O.extTech,'—','s')}</td>`:'<td></td><td></td><td></td>').join('')}</tr>`).join('')}</table>`),
 mods:()=>{const m=D_().mods;const row=(k,label,opts)=>{const on=m[k]&&m[k].on;return `<div class="mod"><label class="mn">${chk('mods.'+k+'.on')}${label}</label><div class="opts${on?'':' off'}">${opts}</div></div>`;};
@@ -1135,7 +1265,7 @@ swPost:()=>card('Post-Treatment Response',`<div class="grid3"><div><label class=
   <div><label class="fl" style="margin-top:0">Tolerance</label>${chips('sw.tol',['Well','Moderate','Poor'])}</div>
   <div><label class="fl" style="margin-top:0">Est. improvement since session 1</label>${sel('sw.improve',range(0,100,10,x=>x+'%'))}</div></div>
   <label class="fl">Post-care given</label>${chips('sw.post',['Expect soreness 24–48h','Avoid NSAIDs / ice 48h','Hydrate','Activity modification'],true)}`),
-adjunct:()=>`<details class="adj card"${Object.values(D_().adj.segs).some(Boolean)||Object.values(D_().mods).some(m=>m&&m.on)?' open':''}><summary>+ Adjunct treatment (combo visit): adjustments &amp; modalities</summary><div style="margin-top:12px">${SEC.adjust()}${SEC.mods()}</div></details>`,
+adjunct:()=>`<details class="adj card"${Object.values(D_().adj.segs).some(Boolean)||D_().adj.code||Object.values(D_().mods).some(m=>m&&m.on)?' open':''}><summary>+ Adjunct treatment (combo visit): adjustments &amp; modalities</summary><div style="margin-top:12px">${SEC.adjust()}${SEC.mods()}</div></details>`,
 ms:()=>card('Massage — Areas Worked',`<table class="tbl"><tr><th>Area</th><th>Side</th><th>Area</th><th>Side</th><th>Area</th><th>Side</th></tr>
   ${triples(O.mtAreas).map(tr=>`<tr>${tr.map(a=>a?`<td>${a}</td><td>${lr('ms.areas.'+a)}</td>`:'<td></td><td></td>').join('')}</tr>`).join('')}</table>`,'<span class="hint">Pre-filled from what the patient asked for on the iPad</span>')+
   card('Session',`<div class="grid3"><div><label class="fl" style="margin-top:0">Pressure</label>${chips('ms.pressure',['Light','Medium','Firm','Deep'])}</div>
@@ -1248,6 +1378,7 @@ function renderChart(){
 function copyLast(){
   const v=curV(),lp=lastProvider(v);if(!lp){toast('No previous signed visit to copy.',true);return;}
   const D=D_();['adj','ext','mods','palp','legLength','dxList','frequency','duration','homeCare'].forEach(k=>{if(lp[k]!=null)D[k]=JSON.parse(JSON.stringify(lp[k]));});
+  if(D.adj)delete D.adj.code;   // today's code comes from today's regions
   if(lp.sw&&lp.sw.dose)D.sw.dose=JSON.parse(JSON.stringify(lp.sw.dose));
   if(lp.ms)['tech','pressure','duration','areas'].forEach(k=>{if(lp.ms[k]!=null)D.ms[k]=JSON.parse(JSON.stringify(lp.ms[k]));});
   rerender();toast('Copied treatment from last visit. Adjust anything that changed.');
@@ -1314,7 +1445,7 @@ function summarize(v,D){
   if(D.wellness)add('Visit Purpose',[],'Wellness / maintenance visit. Patient reports no current complaints. Care is preventive and not medically necessary; not billed to insurance.');
   if(used('dx')||D.dxList.length)add('Assessment — Diagnoses',D.dxList.map(x=>[x.code+(x.primary?' (primary)':''),x.desc]));
   if(used('examPlan'))add('Prognosis & Plan',[['Prognosis',D.prognosis],['Chronicity',D.chronicity],['Complicating factors',D.complicating.join(', ')],['Frequency / duration',[D.frequency,D.duration].filter(Boolean).join(' for ')],['Re-exam at visit #',D.reexamAt],['Home care / education',D.homeCare.join(', ')]]);
-  if(used('adjust')){const rows=Object.keys(O.spine).map(rg=>{const segs=O.spine[rg].filter(s=>D.adj.segs[s]).map(s=>s+' '+({L:'L',R:'R',B:'Bilat'})[D.adj.segs[s]]);return segs.length?[rg,segs.join(', ')+((D.adj.tech||{})[rg]?' · '+D.adj.tech[rg]:'')]:null;}).filter(Boolean);
+  if(used('adjust')){const rows=Object.keys(O.spine).map(rg=>{const segs=O.spine[rg].filter(s=>D.adj.segs[s]).map(s=>/^Ilium/.test(s)?s:s+' '+({L:'L',R:'R',B:'Bilat'})[sideOf(D.adj.segs[s])]);return segs.length?[rg,segs.join(', ')+((D.adj.tech||{})[rg]?' · '+D.adj.tech[rg]:'')]:null;}).filter(Boolean);
     const ext=Object.entries(D.ext||{}).filter(([j,o])=>o&&(o.L||o.R)).map(([j,o])=>j+' ('+lrTxt(o)+')'+(o.tech?' · '+o.tech:''));
     if(ext.length)rows.push(['Extremity',ext.join('; ')]);add('Treatment — Adjustments',rows);}
   if(used('mods')){const m=D.mods,rows=[];const reg=a=>(a||[]).join('/');const j=a=>a.filter(Boolean).join(' · ');
@@ -1335,7 +1466,7 @@ function summarize(v,D){
   if(used('npPlan')){const p=D.np.plan,n=NPPlan.norm(p);add('NeuroPath — Recommendation',[['Program',n.tier],['Nutrition kit',n.tier&&n.kit],['Home devices',NPPlan.devicesText(p)],['Program visits',n.tier?{none:'None (home program)',program:'12 visits, included in the program',insurance:'Billed to insurance'}[n.visits]:''],['Visit frequency',p.freq],['Re-exam',p.reexam],['Plan packet',n.tier?(npLang(curV(),p)==='es'?'Spanish':'English')+' plan sheet and packet, saved with this note':''],['Notes',p.notes]]);}
   if(used('assess'))add('Assessment',[['Response',D.response],['Dx',D.dxStatus],['Tx plan & goals',D.txStatus],['Flags',(D.flags||[]).join(', ')],['Notable findings',D.notable]]);
   if(used('response'))add('Response & Plan',[['Response to care',D.respCare],['Return',D.returnIn],['Next visit',D.nextNotes]]);
-  add('Billing',[['Suggested CPT',cptFor(D)]]);
+  add('Billing',CASH[D.visitType]||!cptLines(D).length?[['Suggested CPT',cptFor(D)]]:cptLines(D).map(l=>[l.code+(l.plus?' ×'+l.plus:'')+' '+(CPT_NAME[l.code]||''),[l.where,l.ptr.length?'Dx: '+l.ptr.join(', '):''].filter(Boolean).join(' · ')||'Performed']));
   if(D.providerNotes)add('Provider Notes',[],D.providerNotes);
   return out;
 }
@@ -1343,7 +1474,7 @@ function summarize(v,D){
 function glance(v,D){
   const s=v.subjective||{},regs=regsOf(s);
   const tx=[];
-  const rg=Object.keys(O.spine).filter(r=>O.spine[r].some(x=>D.adj.segs[x]));
+  const rg=Object.keys(O.spine).filter(r=>O.spine[r].some(x=>D.adj.segs[x])&&(D.adj.tech||{})[r]!=='DNP');
   if(rg.length)tx.push('CMT: '+rg.map(r=>r+((D.adj.tech||{})[r]?' ('+D.adj.tech[r]+')':'')).join(', '));
   const ex=Object.entries(D.ext||{}).filter(([j,o])=>o&&(o.L||o.R)).map(([j,o])=>j+' '+lrTxt(o));if(ex.length)tx.push('Extremity: '+ex.join(', '));
   const MN={traction:'Traction',us:'Ultrasound',tex:'Ther-ex',hc:'Heat/Cold',ir:'IR',estim:'E-stim',mfr:'Manual therapy/MFR',laser:'Laser',recovery:'Recovery',swm:'Shockwave'};
@@ -1360,7 +1491,7 @@ function glance(v,D){
     ['Outcome measures',om],
     ['Diagnoses',D.dxList.map(x=>x.code+(x.desc?' '+x.desc:'')).join('; ')],
     ['Treatment',tx.join(' | ')],
-    ['Billing (suggested)',cptFor(D)],
+    ['Billing (suggested)',billLines(D).some(l=>l.dx.length)?billLines(D).map(l=>l.code+(l.units>1?' ×'+l.units:'')+(l.dx.length?' → '+l.dx.join(', '):'')).join(' | '):cptFor(D)],
     ['Plan',[D.frequency&&D.frequency+(D.duration?' for '+D.duration:''),D.reexamAt&&'re-exam at visit #'+D.reexamAt,D.returnIn&&'return '+D.returnIn,D.ms.next&&D.visitType==='Massage'&&'next session '+D.ms.next].filter(Boolean).join(' · ')]
   ];
 }
@@ -1369,6 +1500,9 @@ async function signNote(opt){opt=opt||{};
   if(vrFor(v.visitId)){toast('The visit recording for this patient isn\'t finished. Finish or discard it first.',true);return false;}
   if(!cfg.signerId){toast('Choose who is signing in ⚙ Settings first.',true);if(!opt.quiet)openSettings();return false;}
   if(D.visitType!=='Massage'&&!D.dxList.length&&(opt.quiet||!confirm('No diagnosis on this note (tap Dx → Continue to carry last visit\'s over). Sign anyway?')))return false;
+  const bi=billIssues(D),halt=bi.filter(x=>x.lvl==='stop');
+  if(halt.length){toast('Not signed. '+esc(halt[0].msg),true,12000);const c=$('cmt-pick');if(c&&!opt.quiet)c.scrollIntoView({block:'center'});return false;}
+  const chk=bi.map(x=>'• '+x.msg).join('\n');
   const sc=(v.subjective||{}).claim;let correction='';
   if(sc){if(!D.claimOk&&!String(D.claimFix||'').trim()){toast('Confirm the claim codes, or describe what needs correcting, before signing.',true);return false;}
     const billed=sc.items.map(i=>i.code).filter(c=>/^9(89|7|92)/.test(c)).sort(),charted=(cptFor(D).match(/\b9\d{4}\b/g)||[]).filter((c,i,a)=>a.indexOf(c)===i).sort();
@@ -1378,9 +1512,9 @@ async function signNote(opt){opt=opt||{};
     correction=[String(D.claimFix||'').trim(),auto].filter(Boolean).join(' | ');
     if(auto&&(opt.quiet||!confirm(`Your chart doesn't match the claim:\n${auto}\n\nSign anyway? The visit will be flagged "needs claim correction".`)))return false;}
   if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!(v.subjective||{}).providerText){toast('Add the subjective before signing.',true);return false;}
-  if(!opt.quiet&&!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return false;
+  if(!opt.quiet&&!confirm(`Sign ${D.visitType} note for ${v.name} as ${cfg.signerName}?${v.lateEntry?`\n\nLATE ENTRY for ${v.dos}, signed today.`:''}${chk?`\n\nCHECK THE BILLING FIRST:\n${chk}`:''}\n\nThis creates the signed PDF and can't be edited afterwards.`))return false;
   signing=true;$('sign-btn').disabled=true;$('sign-btn').textContent='Signing…';
-  const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.glance=glance(v,D);
+  const provider=JSON.parse(JSON.stringify(D));delete provider.carePrefs;provider.cpt=cptFor(D);provider.lines=billLines(D);provider.glance=glance(v,D);
   try{
     let npPacket=null;
     if(D.visitType==='NeuroPath Exam'&&D.np.plan.tier){$('sign-btn').textContent='Building plan packet…';
@@ -1535,12 +1669,12 @@ function voApply(D,p,v){
   const lp=lastProvider(v),ad=x=>String(x||'').trim();
   const add=(k,t)=>{t=ad(t);if(t)D[k]=[ad(D[k]),t].filter(Boolean).join(' ');};
   const snap=(list,n)=>{n=Number(n);if(!n)return '';return String(list.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a));};
-  if(p.copyLast){if(lp){['adj','ext','mods','palp','legLength','dxList','frequency','duration','homeCare'].forEach(k=>{if(lp[k]!=null)D[k]=JSON.parse(JSON.stringify(lp[k]));});}else warn.push('"Same as last time": no signed visit to copy from');}
+  if(p.copyLast){if(lp){['adj','ext','mods','palp','legLength','dxList','frequency','duration','homeCare'].forEach(k=>{if(lp[k]!=null)D[k]=JSON.parse(JSON.stringify(lp[k]));});if(D.adj)delete D.adj.code;}else warn.push('"Same as last time": no signed visit to copy from');}
   if(p.visitType&&TYPES[p.visitType])D.visitType=p.visitType;
   add('subjectiveAddendum',p.subjective);
   D.adj=D.adj||{segs:{},tech:{}};
   (p.segments||[]).forEach(x=>{if(!VO_SEGS.includes(x.seg))return;
-    if(['L','R','Both'].includes(x.side))D.adj.segs[x.seg]=x.side;else warn.push(`${x.seg}: which side?`);});
+    if(['L','R','Both'].includes(x.side))D.adj.segs[x.seg]=sideOf(x.side);else warn.push(`${x.seg}: which side?`);});
   (p.techniques||[]).forEach(x=>{if(O.spine[x.region]&&O.tech.includes(x.tech))D.adj.tech[x.region]=x.tech;});
   (p.extremities||[]).forEach(x=>{if(!O.extJoints.includes(x.joint))return;const e=D.ext[x.joint]=D.ext[x.joint]||{};
     if(x.side==='L'||x.side==='Both')e.L=true;if(x.side==='R'||x.side==='Both')e.R=true;if(!x.side)warn.push(`${x.joint}: which side?`);
@@ -1575,7 +1709,7 @@ function voHydrate(v){const D=drafts[v.visitId]=newDraft(v);let w=[];
   VO.warns[v.visitId]=w;return D;}
 
 function voReadback(v,D){
-  const by={L:[],R:[],Both:[]};Object.entries(D.adj.segs||{}).forEach(([s,x])=>{if(by[x])by[x].push(s);});
+  const by={L:[],R:[],Both:[]};Object.entries(D.adj.segs||{}).forEach(([s,x])=>{x=x==='B'?'Both':x;if(by[x])by[x].push(s);});
   const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
   const segTxt=[['R','right'],['L','left'],['Both','both sides']].filter(([k])=>by[k].length).map(([k,w])=>join(by[k])+' '+w).join('; ');
   const regs=Object.keys(O.spine).filter(rg=>O.spine[rg].some(s=>D.adj.segs[s]));
@@ -1717,6 +1851,7 @@ function voMissing(v,D){const s=v.subjective||{},m=[],has=k=>TYPES[D.visitType].
     if(!regs.length&&!Object.values(D.ext||{}).some(e=>e&&(e.L||e.R)))m.push('Segments adjusted');
     const nt=regs.filter(rg=>!D.adj.tech[rg]);if(nt.length)m.push('Technique ('+nt.join(', ')+')');}
   if(has('dx')&&!D.dxList.length)m.push('Diagnoses');
+  if(billIssues(D).length)m.push('Billing check');
   if(D.visitType==='Daily Visit'){if(!D.response)m.push('Response');if(!D.prognosis)m.push('Prognosis');if(!D.returnIn)m.push('Return visit');}
   if(s.claim&&!D.claimOk)m.push('Claim codes confirmed');
   return m;}
@@ -1724,6 +1859,7 @@ function voBlockers(v,D){const b=[];
   if(!VO_SIGNABLE.includes(D.visitType))b.push(D.visitType+' notes get signed from the full chart');
   if(!cfg.signerId)b.push('pick who signs on this device in settings');
   if(!D.dxList.length)b.push('no diagnosis');
+  if(billIssues(D).some(x=>x.lvl==='stop'))b.push('the adjustment code doesn\'t match the regions charted');
   const s=v.subjective||{};if(s.claim&&!D.claimOk)b.push('the claim codes need confirming');
   if(v.source&&v.source!=='kiosk'&&!String(D.subjectiveAddendum||'').trim()&&!s.providerText)b.push('no subjective');
   if((VO.warns[v.visitId]||[]).length)b.push('some things weren\'t clear');
@@ -1906,7 +2042,7 @@ function vrRecover(){const v=curV(),r=v&&v.visitRec;if(!r||VR.cur||vrFor(v.visit
 // Anything the doctor already tapped wins over the recording. Disagreements are listed for him to settle.
 function vrKeepMine(D,p,v){const q=JSON.parse(JSON.stringify(p)),b=newDraft(v),odd=[];
   ['legLength','response','txStatus','respCare','returnIn','prognosis','frequency','duration'].forEach(k=>{if(q[k]&&D[k]&&D[k]!==b[k]){if(D[k]!==q[k])odd.push(`you tapped "${D[k]}", recording sounded like "${q[k]}"`);delete q[k];}});
-  q.segments=(q.segments||[]).filter(x=>{const m=D.adj.segs[x.seg];if(!m)return true;if(x.side!=='?'&&m!==x.side)odd.push(`${x.seg}: you tapped ${m}, recording sounded like ${x.side}`);return false;});
+  q.segments=(q.segments||[]).filter(x=>{const m=D.adj.segs[x.seg];if(!m)return true;if(x.side!=='?'&&sideOf(m)!==sideOf(x.side))odd.push(`${x.seg}: you tapped ${m==='B'?'Both':m}, recording sounded like ${x.side}`);return false;});
   q.techniques=(q.techniques||[]).filter(x=>!D.adj.tech[x.region]||D.adj.tech[x.region]===b.adj.tech[x.region]);
   q.extremities=(q.extremities||[]).filter(x=>{const e=D.ext[x.joint];return !(e&&(e.L||e.R));});
   q.modalities=(q.modalities||[]).filter(x=>!(D.mods[x.type]&&D.mods[x.type].on));

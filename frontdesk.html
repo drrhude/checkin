@@ -87,6 +87,8 @@ button,input{font-family:inherit;}
 .draft{margin-top:8px;border:1.5px dashed var(--border);border-radius:9px;padding:7px 10px;background:#fbfbf8;}
 .draft .dl{font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-sm);}
 .draft .cpt{font-size:.9rem;}
+.bl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:center;}.bl b{font-size:1.05rem;color:var(--deep);white-space:nowrap;}.bl .dx span i{font-style:normal;opacity:.65;margin-right:5px;font-size:.78em;}
+.draft .bl b{font-size:.9rem;}
 .draft .dx span{font-size:.78rem;}
 .renew{margin-top:8px;font-size:.82rem;font-weight:600;color:var(--brass-dk);}
 .renew.zero{color:var(--red);}
@@ -281,8 +283,12 @@ function mins(ts){return Math.max(0,Math.round((Date.now()-new Date(String(ts).r
 function clock(ts){const d=new Date(String(ts).replace(' ','T'));return isNaN(d)?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
 function dxHtml(dx){return dx&&dx.length?`<div class="dx">${dx.map(x=>`<span class="${x.primary?'p':''}" title="${esc(x.desc)}">${esc(x.code)}</span>`).join('')}</div>`:'<span class="warn">None charted, ask the provider</span>';}
 
+/** Each CPT code with the diagnoses to link to it in Jane, in order. */
+const hasLinks=v=>(v.lines||[]).some(l=>(l.dx||[]).length);
+function linesHtml(v){const ds=Object.fromEntries((v.dx||[]).map(x=>[x.code,x.desc]));
+  return `<div class="bl">${v.lines.map(l=>`<b>${esc(l.code)}${l.units>1?' ×'+l.units:''}</b>${l.dx.length?`<div class="dx">${l.dx.map((c,i)=>`<span title="${esc(ds[c]||'')}"><i>${i+1}</i>${esc(c)}</span>`).join('')}</div>`:'<span class="warn">No diagnosis linked, ask the provider</span>'}`).join('')}</div>`;}
 function draftHtml(d){if(!d||(!d.cpt&&!(d.dx||[]).length))return '';
-  return `<div class="draft"><div class="dl">Draft codes · don't charge yet</div>${d.cpt?`<div class="cpt">${esc(d.cpt)}</div>`:''}${(d.dx||[]).length?dxHtml(d.dx):''}</div>`;}
+  return `<div class="draft"><div class="dl">Draft codes · don't charge yet</div>${hasLinks(d)?linesHtml(d):`${d.cpt?`<div class="cpt">${esc(d.cpt)}</div>`:''}${(d.dx||[]).length?dxHtml(d.dx):''}`}</div>`;}
 function vChip(v){
   if(v.visitsLeft==null)return `<button class="vl add" onclick="openV('${esc(v.patientId)}')">＋ Track visits</button>`;
   const n=v.visitsLeft,cls=n===0?' zero':n<=2?' low':'';
@@ -299,8 +305,8 @@ function render(freshIds){
   $('ready').innerHTML=B.ready.map(v=>`<div class="card rc${freshIds.includes(v.visitId)?' fresh':''}">
     <div class="row"><div class="nm">${esc(v.name)}</div><div class="vt">${esc(v.visitType||'Visit')}</div></div>
     <div class="meta">Signed ${esc(clock(v.completedAt))}${v.signer?' by '+esc(v.signer):''}</div>
-    <div class="codes"><div class="k">CPT</div><div class="cpt">${v.cpt?esc(v.cpt):'<span class="warn">No billable codes charted, ask the provider</span>'}</div>
-      <div class="k">Dx</div><div>${dxHtml(v.dx)}</div></div>
+    <div class="codes"><div class="k">${hasLinks(v)?'CPT → Dx':'CPT'}</div>${hasLinks(v)?`<div>${linesHtml(v)}</div>`:`<div class="cpt">${v.cpt?esc(v.cpt):'<span class="warn">No billable codes charted, ask the provider</span>'}</div>`}
+      <div class="k">${hasLinks(v)?'All Dx':'Dx'}</div><div>${dxHtml(v.dx)}</div></div>
     ${vChip(v)}${renewMsg(v)}
     <div class="actions"><button class="btn go" onclick="checkout('${esc(v.visitId)}',this)">✓ Charged in Jane</button></div></div>`).join('')
     ||'<div class="empty">Nothing waiting for checkout. Signed visits show up here with their codes.</div>';

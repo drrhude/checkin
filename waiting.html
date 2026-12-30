@@ -1785,7 +1785,7 @@ function vrDraw(){const el=$('vr'),S=VR.cur,J=VR.jobs[0];document.body.classList
   el.className='vr'+(S||J||VR.ask?' on':'');
   if(VR.ask&&!S){const v=VR.ask;if(/^Yes/.test(v.recordOk||'')){el.innerHTML='<div class="s"><b>Starting the mic…</b></div>';return;}
     const no=/^No/.test(v.recordOk||'');
-    el.innerHTML=`<div class="s"><b>${no?`${esc(v.firstName||v.name)} said no to recording. Did they change their mind?`:`${esc(v.firstName||v.name)} hasn't answered the recording question. Ask: "OK if I record our visits to help with my notes?"`}</b><small>You'll only see this once. Audio isn't kept, and the text is deleted when you sign.</small></div>
+    el.innerHTML=`<div class="s"><b>${no?`${esc(v.firstName||v.name)} said no to recording. Did they change their mind?`:`${esc(v.firstName||v.name)} hasn't answered the recording question. Ask: "OK if I record our visits and use AI to help write my notes?"`}</b><small>You'll only see this once. Audio isn't kept, and the text is deleted when you sign.</small></div>
       <div class="b"><button onclick="VR.ask=null;vrDraw()">Don't record</button><button class="go" onclick="vrStart()">They said yes, start</button></div>`;return;}
   if(S){const cut=S.state==='cut',hold=S.state==='paused';if(cut)el.classList.add('bad');if(hold)el.classList.add('hold');
     el.innerHTML=`<span class="dot"></span><span class="t" id="vr-t">${vrClock(vrMs(S))}</span><span class="m" id="vr-m"${S.state==='rec'?'':' style="display:none"'}>${'<i></i>'.repeat(5)}</span>

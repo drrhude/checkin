@@ -469,7 +469,7 @@ const ES={
 'Please describe your main concern.':'Por favor describa su molestia principal.','Please check the box certifying your answers.':'Por favor marque la casilla que certifica sus respuestas.','Please check the acknowledgment to continue.':'Por favor marque el reconocimiento para continuar.',
 'Please check each section and the final acknowledgment.':'Por favor marque cada sección y el reconocimiento final.','Please check each statement and the consent to treatment.':'Por favor marque cada frase y el consentimiento para tratamiento.',
 "Please tell us whether you'll use insurance.":'Por favor díganos si usará seguro médico.','Please enter your carrier and member ID.':'Por favor ingrese su aseguradora y número de miembro.','Please check each insurance acknowledgment.':'Por favor marque cada reconocimiento del seguro.',
-'Please tap yes or no for visit recording.':'Por favor elija sí o no para la grabación de visitas.','Please check the box above your signature.':'Por favor marque la casilla arriba de su firma.','Please sign in the box.':'Por favor firme en el recuadro.',
+'Please tap yes or no for ambient documentation.':'Por favor elija sí o no para la documentación ambiental.','Please check the box above your signature.':'Por favor marque la casilla arriba de su firma.','Please sign in the box.':'Por favor firme en el recuadro.',
 "Can't reach the server. Check the Wi-Fi and try again.":'No hay conexión con el servidor. Revise el Wi-Fi e intente de nuevo.','The connection timed out. Please try again.':'La conexión tardó demasiado. Intente de nuevo.',
 'Check-in is not set up yet. Please let the front desk know.':'El registro aún no está configurado. Por favor avise a la recepción.','Unexpected response from server.':'Respuesta inesperada del servidor.'
 };
@@ -1168,11 +1168,11 @@ const VALIDATE={
     if(!S.forms.history)return need('Please check the box certifying your answers.','forms.history');return '';},
   hipaa:()=>S.forms.hipaa?'':need('Please check the acknowledgment to continue.','forms.hipaa'),
   policies:()=>{const i=S.forms.policies.findIndex(x=>!x);return i<0&&S.forms.policiesAck?'':need('Please check each section and the final acknowledgment.',i>-1?'forms.policies.'+i:'forms.policiesAck');},
-  consent:()=>{const i=S.forms.consentAcks.findIndex(x=>!x);if(i<0&&S.forms.consent&&FORMS&&FORMS.consent&&FORMS.consent.record&&!S.recordOk)return need('Please tap yes or no for visit recording.','recordOk');return i<0&&S.forms.consent?'':need('Please check each statement and the consent to treatment.',i>-1?'forms.consentAcks.'+i:'forms.consent');},
+  consent:()=>{const i=S.forms.consentAcks.findIndex(x=>!x);if(i<0&&S.forms.consent&&FORMS&&FORMS.consent&&FORMS.consent.record&&!S.recordOk)return need('Please tap yes or no for ambient documentation.','recordOk');return i<0&&S.forms.consent?'':need('Please check each statement and the consent to treatment.',i>-1?'forms.consentAcks.'+i:'forms.consent');},
   insurance:()=>{const I=S.ix.insurance;if(!I.use)return need('Please tell us whether you\'ll use insurance.','ix.insurance.use');
     if(I.use==='Yes'&&(!I.carrier||!I.memberId))return need('Please enter your carrier and member ID.',!I.carrier?'ix.insurance.carrier':'ix.insurance.memberId');
     const ai=S.forms.insuranceAcks.findIndex(x=>!x);if(I.use==='Yes'&&ai>-1)return need('Please check each insurance acknowledgment.','forms.insuranceAcks.'+ai);return '';},
-  sign:async()=>{if(!S.recordOk&&document.querySelector('[data-chip="recordOk"]'))return need('Please tap yes or no for visit recording.','recordOk');if(!S.attest)return need('Please check the box above your signature.','attest');if(sigEmpty())return need('Please sign in the box.','sel:.sigwrap');await submit();return '';}
+  sign:async()=>{if(!S.recordOk&&document.querySelector('[data-chip="recordOk"]'))return need('Please tap yes or no for ambient documentation.','recordOk');if(!S.attest)return need('Please check the box above your signature.','attest');if(sigEmpty())return need('Please sign in the box.','sel:.sigwrap');await submit();return '';}
 };
 Object.keys(OM).forEach(k=>{VALIDATE['om_'+k]=()=>{const D=OM[k];const n=S.om[k].filter(x=>x!=null&&x!=='').length;if(n>=D.items.length)return '';let i=0;while(i<D.items.length&&S.om[k][i]!=null&&S.om[k][i]!=='')i++;return need(`Please answer all ${D.items.length} questions (${n} done).`,'om.'+k+'.'+i);};});
 

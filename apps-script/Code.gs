@@ -335,7 +335,7 @@ function patientSummary_(p) {
       .map(v => ({ dos: normDob_(v.dos), pain: v.pain === '' || v.pain == null ? null : Number(v.pain) }))
       .filter(h => h.pain != null && !isNaN(h.pain)),
     prefs: parse_(p.prefsJson, null),
-    recordAsked: !!p.recordOk,   // already answered the visit-recording question
+    recordAsked: /^No|signed at check-in/.test(String(p.recordOk || '')),   // a yes only told to the provider still gets a signature at the next sign-in
     last: s ? {
       dos: lastDos, services: s.services || [], overall: s.overall || '', pain: s.pain || 0,
       regions: regions_(s), otherReg: s.otherReg || '', symptoms: s.symptoms || [],
@@ -1519,13 +1519,13 @@ const FORMS = {
     ],
     consent: 'Having been fully informed, I voluntarily consent to chiropractic examination and treatment by the doctors and staff of Colleyville Chiropractic | CVC Spine. I authorize the use of any treatments, modalities, or procedures that may be deemed clinically appropriate during the course of my care.',
     record: {
-      h: 'Ambient Clinical Documentation (Visit Audio)',
+      h: 'Ambient Clinical Documentation',
       items: [
-        'So my provider can focus on me instead of a keyboard, Colleyville Chiropractic uses ambient clinical documentation: my visit is audio recorded, and artificial intelligence (AI) software turns it into text and helps draft my chart note.',
-        'It helps my provider capture what I say in my own words. AI does not make decisions about my care. My provider reviews and signs every note. The audio is not saved, and the text is deleted from the clinic\'s charting system once my note is signed. The signed note is part of my medical record.',
-        'This is my choice and will not affect my care. My yes covers future visits, and I can pause a recording or turn this off at any time.'],
-      yes: 'Yes, use ambient documentation (audio recording and AI) at my visits',
-      no: 'No, please don\'t record my visits'
+        'So my provider can focus on me instead of a keyboard, Colleyville Chiropractic uses ambient clinical documentation. During my visit, a microphone captures our conversation, and artificial intelligence (AI) software turns it into text and helps draft my chart note.',
+        'AI is used only for documentation, not to diagnose or treat me. My provider makes all decisions about my care, and reviews and signs every note. The audio is not saved, and the text is deleted from the clinic\'s charting system once my note is signed. The signed note becomes part of my medical chart.',
+        'This is my choice and will not affect my care. My yes covers future visits, and I can ask to pause the microphone or turn this off at any time.'],
+      yes: 'Yes, use ambient documentation (microphone and AI) at my visits',
+      no: 'No, please don\'t use it at my visits'
     }
   },
   insurance: {
@@ -1627,13 +1627,13 @@ const FORMS_ES = {
     ],
     consent: 'Habiendo sido informado(a) por completo, doy mi consentimiento voluntario para recibir examen y tratamiento quiropráctico por parte de los doctores y el personal de Colleyville Chiropractic | CVC Spine. Autorizo el uso de cualquier tratamiento, modalidad o procedimiento que se considere clínicamente apropiado durante mi atención.',
     record: {
-      h: 'Documentación clínica ambiental (audio de la visita)',
+      h: 'Documentación clínica ambiental',
       items: [
-        'Para que mi proveedor pueda concentrarse en mí y no en un teclado, Colleyville Chiropractic usa documentación clínica ambiental: se graba el audio de mi visita, y un software de inteligencia artificial (IA) lo convierte en texto y ayuda a preparar mi nota clínica.',
-        'Ayuda a mi proveedor a captar lo que digo en mis propias palabras. La IA no toma decisiones sobre mi atención. Mi proveedor revisa y firma cada nota. El audio no se guarda, y el texto se borra del sistema de notas de la clínica cuando se firma mi nota. La nota firmada es parte de mi expediente médico.',
-        'Es mi decisión y no afectará mi atención. Mi sí cubre las visitas futuras, y puedo pausar una grabación o cancelar este permiso en cualquier momento.'],
-      yes: 'Sí, usen documentación ambiental (grabación de audio e IA) en mis visitas',
-      no: 'No, por favor no graben mis visitas'
+        'Para que mi proveedor pueda concentrarse en mí y no en un teclado, Colleyville Chiropractic usa documentación clínica ambiental. Durante mi visita, un micrófono capta nuestra conversación, y un software de inteligencia artificial (IA) la convierte en texto y ayuda a preparar mi nota clínica.',
+        'La IA se usa solo para la documentación, no para diagnosticarme ni tratarme. Mi proveedor toma todas las decisiones sobre mi atención, y revisa y firma cada nota. El audio no se guarda, y el texto se borra del sistema de notas de la clínica cuando se firma mi nota. La nota firmada pasa a ser parte de mi expediente médico.',
+        'Es mi decisión y no afectará mi atención. Mi sí cubre las visitas futuras, y puedo pedir que pausen el micrófono o cancelar este permiso en cualquier momento.'],
+      yes: 'Sí, usen documentación ambiental (micrófono e IA) en mis visitas',
+      no: 'No, por favor no la usen en mis visitas'
     }
   },
   insurance: {

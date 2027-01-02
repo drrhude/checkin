@@ -236,3 +236,13 @@ The link can only *submit* new-patient paperwork. It can't look anyone up or rea
 
 ## If a key leaks
 Run **`rotateKeys`** in the script editor, then re-enter the new keys in ⚙ on each device.
+
+## iPhone app (app.html)
+
+1. On the iPhone, open https://www.colleyvillechiropractic.com/portal/app/ in Safari.
+2. Share > Add to Home Screen, then open **CVC Portal** from the new icon.
+3. Enter the Apps Script URL and doctor key once (Waiting Room), and the front desk key once (Front Desk).
+   The Home Screen app keeps its own settings, separate from Safari.
+
+`app.html` is a shell: every screen is the normal portal page in a frame (`?app=1`), so changes to those pages show up in the app too.
+No Apps Script redeploy is needed.

@@ -330,7 +330,8 @@ label.f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 <div class="top">
   <div class="top-l">
     <a class="tbtn back" id="back" href="https://www.colleyvillechiropractic.com/portal/" target="_top">‹ Portal</a>
-    <script>if(/\/waiting\.html/.test(document.referrer)){const b=document.getElementById('back');b.href='waiting.html';b.textContent='‹ Back';}</script>
+    <script>if(/\/waiting\.html/.test(document.referrer)){const b=document.getElementById('back');b.href='waiting.html';b.textContent='‹ Back';}
+      if(window.self!==window.top&&/[?&]app=1/.test(location.search)){const b=document.getElementById('back');b.textContent='‹ Portal';b.onclick=e=>{e.preventDefault();parent.postMessage('cvc-app-back',location.origin);};}</script>
     <img class="top-logo" src="cvc-logo-cream.png" alt="">
     <div><div class="top-title">Mark <em>52</em></div><div class="top-sub">REBUILT 52 · Dr. Rudy</div></div>
   </div>

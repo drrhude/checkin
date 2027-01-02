@@ -474,6 +474,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--sage-lt);outline
 .print-hdr h1{font-family:'Cormorant Garamond',serif;font-size:1.35rem;color:var(--sage);}
 .print-hdr p{font-size:.76rem;color:var(--ink-sm);margin-top:2px;}
 </style>
+<style>
+/* Phone layout */
+@media screen and (max-width:700px){
+  .topbar{position:static;height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px;}
+  .tb-mark,.tb-divider,.tb-pt-name,.inapp .tb-name{display:none;}
+  .mode-tabs{width:100%;margin:0;}.mode-tab{flex:1;white-space:nowrap;padding:10px 6px;}
+  .tb-right{width:100%;margin:0;display:flex;gap:8px;}.tb-btn{flex:1;white-space:nowrap;padding:10px 6px;}
+  .step-strip{overflow-x:auto;-webkit-overflow-scrolling:touch;}.pip{flex:none;padding-left:12px;padding-right:12px;min-height:44px;}
+  .fg,.fg.two,.fg.three,.tier-grid,.visit-row,.pay-row,.pc-body,.pc-sig-grid,.qz-grid{grid-template-columns:minmax(0,1fr);}
+  .test-row,.bal-row,.ortho-row{grid-template-columns:minmax(0,1fr);}
+  .builder-wrap{padding:12px;grid-template-columns:minmax(0,1fr);}
+  .card{max-width:100%;overflow-x:auto;}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important;min-width:0;max-width:100%;}
+}
+</style>
+<script>/* opened inside app.html (the iPhone app) */if(window.self!==window.top&&/[?&]app=1/.test(location.search))document.documentElement.classList.add('inapp');</script>
 </head>
 <body>
 

@@ -1,0 +1,2 @@
+{"name":"CVC Portal","short_name":"CVC Portal","start_url":"app.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#2c2e24","theme_color":"#2c2e24",
+ "icons":[{"src":"img/app-icon-180.png","sizes":"180x180","type":"image/png"},{"src":"img/app-icon-512.png","sizes":"512x512","type":"image/png"}]}

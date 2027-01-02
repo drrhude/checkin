@@ -288,7 +288,16 @@ details.adj summary{cursor:pointer;font-weight:700;color:var(--olive-dk);font-si
   .modal{max-width:94vw;padding:18px 14px;max-height:88dvh;overflow:auto;}.toast{left:12px;right:12px;max-width:none;}
   .bk-row{display:flex;flex-wrap:wrap;}.bk-row>span:nth-child(2){order:-1;width:100%;}.bk-row>span:nth-child(3){margin-right:auto;}.bk-row .jn{width:100%;}
 }
+@media(max-width:700px){
+  /* Findings appear once L or R is tapped (or one is already set), so the muscle list is a quick scroll */
+  #chart .tbl.half td:has(.lr):not(:has(.lr .on)) + td .chips:not(:has(.chip.on)){display:none;}
+}
+.lock p{text-align:center;padding:0 24px;}
+/* Inside the iPhone app, app.html supplies the title bar, tabs and notch spacing */
+.inapp body:not(.charting) .top{display:none;}.inapp body:not(.charting) .wrap{height:100vh;height:100dvh;}
+@media(max-width:700px){.inapp .top{padding-top:8px;}.inapp .signbar{padding-bottom:10px;}}
 </style>
+<script>/* opened inside app.html (the iPhone app) */if(window.self!==window.top&&/[?&]app=1/.test(location.search))document.documentElement.classList.add('inapp');</script>
 </head>
 <body>
 <div class="segpop" id="segpop" role="dialog" aria-label="Which side?"></div>
@@ -1810,6 +1819,8 @@ function voCards(){const m={};document.querySelectorAll('#chart .card:not(.pref)
 function voShowFilled(){const val=c=>c.innerHTML,b={};Object.entries(voCards()).forEach(([k,c])=>b[k]=val(c));
   rerender();const ch=Object.entries(voCards()).filter(([k,c])=>b[k]!==val(c)).map(x=>x[1]);
   ch.forEach(c=>c.classList.add('filled'));if(ch[0])ch[0].scrollIntoView({block:'start',behavior:'smooth'});}
+/** app.html asks before it closes the voice screen, so a tab tap never cuts off a dictation */
+function voWorking(){return !!(VO.rec||VO.busy);}
 function voOpenUI(){$('vo').classList.add('open');bumpIdle();}
 function voClose(){voStopMic();try{speechSynthesis.cancel();}catch(e){}clearInterval(VO.timer);$('vo').classList.remove('open');voDock(false);VO.id=null;VO.busy=false;if(selId)rerender();}
 function voList(){if(VR.cur){vrBusyToast();return;}VO.id=null;VO.signed=VO.signed||null;voOpenUI();voDock(false);$('vo-view').classList.add('hide');$('vo-title').textContent='Voice notes';$('vo-back').classList.add('hide');

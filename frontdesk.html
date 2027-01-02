@@ -131,7 +131,15 @@ body.v-todo .board,body.v-board #todo{display:none;}
 .ipadalert button{border:1px solid var(--red);background:#fff;color:var(--red);border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:10px 16px;display:none;z-index:40;box-shadow:var(--shadow-md);max-width:90vw;}
 .toast.err{background:var(--red);}
+.inapp .top{display:none;}
+@media(max-width:700px){
+  .board{padding:14px 12px 30px;}#todo{padding-left:12px;padding-right:12px;}
+  input,select,textarea{font-size:16px!important;}   /* smaller makes iPhones zoom in on tap */
+  .td-add{flex-wrap:wrap;}.td-add input:first-child{flex:1 1 100%;}.td-add input[type=date]{flex:1;}.td-add button{padding:10px 18px;}
+  .td-item{padding-top:12px;padding-bottom:12px;}.td-x{padding:6px 12px;}
+}
 </style>
+<script>/* opened inside app.html (the iPhone app) */if(window.self!==window.top&&/[?&]app=1/.test(location.search))document.documentElement.classList.add('inapp');</script>
 </head>
 <body>
 <div class="top">
@@ -217,7 +225,9 @@ let V=null,fT=null,fRes=[];
 let cfg={},B={here:[],ready:[],out:[]},seen=new Set(),firstLoad=true,sound=false,idleT=null,busy=false;
 
 function loadCfg(){try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{};}catch(e){cfg={};}try{sound=localStorage.getItem(SND_KEY)==='1';}catch(e){}paintSound();}
-function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||'';$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';}
+function openSettings(){$('settings').classList.add('open');$('cfg-url').value=cfg.url||waitUrl();$('cfg-key').value=cfg.key||'';$('cfg-status').textContent='';}
+/** Same Google script as the Waiting Room, so reuse its address on this device. The key is still typed in. */
+function waitUrl(){try{return (JSON.parse(localStorage.getItem('cvc_waiting_cfg_v1'))||{}).url||'';}catch(e){return '';}}
 function closeSettings(){$('settings').classList.remove('open');}
 async function saveSettings(){
   const url=$('cfg-url').value.trim(),key=$('cfg-key').value.trim();$('cfg-status').textContent='Testing…';
